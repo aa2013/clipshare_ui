@@ -82,6 +82,8 @@ class _CSkeletonState extends State<CSkeleton>
         child: AnimatedBuilder(
           animation: _controller,
           builder: (context, child) {
+            // Preserve the sheen RGB while fading to avoid dark interpolation bands.
+            final transparentSheen = colors.sheen.withAlpha(0);
             final t = _controller.value;
             return Stack(
               fit: StackFit.expand,
@@ -99,9 +101,9 @@ class _CSkeletonState extends State<CSkeleton>
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            Colors.transparent,
+                            transparentSheen,
                             colors.sheen,
-                            Colors.transparent,
+                            transparentSheen,
                           ],
                         ),
                       ),
