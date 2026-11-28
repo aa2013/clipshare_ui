@@ -64,6 +64,7 @@ class CColorPicker extends StatelessWidget {
     return CPopover(
       minWidth: 120,
       maxWidth: 220,
+      padding: const EdgeInsets.all(12),
       alignEnd: alignEnd,
       triggerBuilder: (context, open, toggle) {
         return Material(
@@ -93,32 +94,38 @@ class CColorPicker extends StatelessWidget {
         );
       },
       contentBuilder: (context, close) {
-        return Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final opt in options)
-              GestureDetector(
-                onTap: () {
-                  onChanged(opt.value);
-                  close();
-                },
-                child: CTooltip(
-                  message: opt.label,
-                  child: Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      color: opt.color,
-                      borderRadius: radii.borderSm,
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (final opt in options)
+                  GestureDetector(
+                    onTap: () {
+                      onChanged(opt.value);
+                      close();
+                    },
+                    child: CTooltip(
+                      message: opt.label,
+                      child: Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: opt.color,
+                          borderRadius: radii.borderSm,
+                        ),
+                        child: (customColor == null && opt.value == value)
+                            ? Icon(Icons.check, size: 14, color: colors.onBrand)
+                            : null,
+                      ),
                     ),
-                    child: (customColor == null && opt.value == value)
-                        ? Icon(Icons.check, size: 14, color: colors.onBrand)
-                        : null,
                   ),
-                ),
-              ),
+              ],
+            ),
             if (onCustomChanged != null)
               Padding(
                 padding: const EdgeInsets.only(top: 10),

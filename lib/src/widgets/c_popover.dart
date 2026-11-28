@@ -17,6 +17,7 @@ class CPopover extends StatefulWidget {
     this.maxWidth = double.infinity,
     this.maxHeight = 320,
     this.alignEnd = false,
+    this.padding,
     this.color,
     this.sigma,
     this.borderRadius,
@@ -31,6 +32,9 @@ class CPopover extends StatefulWidget {
   final double maxWidth;
   final double maxHeight;
   final bool alignEnd;
+
+  /// Inner panel spacing; defaults to the generic menu's 6px padding.
+  final EdgeInsetsGeometry? padding;
 
   /// Panel material overrides; defaults to the generic menu glass
   /// (22% glassBg + blur 20px + saturate). Picker popovers pass the
@@ -74,7 +78,8 @@ class _CPopoverState extends State<CPopover> {
     HardwareKeyboard.instance.addHandler(_onKey);
     final overlay = Overlay.of(context);
     final panelKey = GlobalKey();
-    _entry = OverlayEntry(
+    late final OverlayEntry entry;
+    entry = OverlayEntry(
       builder: (overlayContext) {
         final colors = context.appColors;
         final radii = context.cRadii;
@@ -90,9 +95,11 @@ class _CPopoverState extends State<CPopover> {
         final triggerLeft = triggerBox.localToGlobal(Offset.zero).dx;
         final panelBox =
             panelKey.currentContext?.findRenderObject() as RenderBox?;
-        final panelWidth = panelBox != null && panelBox.hasSize
-            ? panelBox.size.width
-            : maxWidth;
+        final panelSize = panelBox != null && panelBox.hasSize
+            ? panelBox.size
+            : null;
+        final panelWidth =
+            panelSize?.width ?? widget.minWidth.clamp(0.0, maxWidth);
         final preferredLeft = widget.alignEnd
             ? triggerLeft + triggerBox.size.width - panelWidth
             : triggerLeft;
@@ -106,7 +113,7 @@ class _CPopoverState extends State<CPopover> {
           color: widget.color,
           sigma: widget.sigma,
           boxShadow: shadows.pop,
-          padding: EdgeInsets.all(sp.sp1 + 2),
+          padding: widget.padding ?? EdgeInsets.all(sp.sp1 + 2),
           child: SingleChildScrollView(
             child: DefaultTextStyle(
               style: TextStyle(fontSize: 13, color: colors.ink),
@@ -116,6 +123,11 @@ class _CPopoverState extends State<CPopover> {
         );
         // Fixed-width picker grids do not support intrinsic measurement.
         if (widget.maxWidth.isInfinite) panel = IntrinsicWidth(child: panel);
+        final measured = panelSize != null;
+        final visiblePanel = IgnorePointer(
+          ignoring: !measured,
+          child: Opacity(opacity: measured ? 1 : 0, child: panel),
+        );
         return Stack(
           // Panel shadow may extend past the overlay bounds near screen edges.
           clipBehavior: Clip.none,
@@ -144,7 +156,7 @@ class _CPopoverState extends State<CPopover> {
                     maxWidth: maxWidth,
                     maxHeight: widget.maxHeight,
                   ),
-                  child: panel,
+                  child: visiblePanel,
                 ),
               ),
             ),
@@ -152,9 +164,12 @@ class _CPopoverState extends State<CPopover> {
         );
       },
     );
-    overlay.insert(_entry!);
+    _entry = entry;
+    overlay.insert(entry);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_entry?.mounted ?? false) _entry!.markNeedsBuild();
+      if (mounted && identical(_entry, entry) && entry.mounted) {
+        entry.markNeedsBuild();
+      }
     });
     setState(() {});
   }

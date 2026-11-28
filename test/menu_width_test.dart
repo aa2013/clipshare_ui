@@ -191,6 +191,116 @@ void main() {
         }
       });
 
+      testWidgets('popover first visible frame uses the measured width', (
+        tester,
+      ) async {
+        for (final alignEnd in [false, true]) {
+          for (final maxWidth in [double.infinity, 220.0]) {
+            for (final left in [0.0, 300.0, 660.0]) {
+              await tester.pumpWidget(
+                _wrap(
+                  Stack(
+                    children: [
+                      Positioned(
+                        left: left,
+                        top: 40,
+                        width: 120,
+                        child: CPopover(
+                          alignEnd: alignEnd,
+                          maxWidth: maxWidth,
+                          triggerBuilder: (_, open, toggle) => TextButton(
+                            onPressed: toggle,
+                            child: const Text('Open popover'),
+                          ),
+                          contentBuilder: (_, close) => SizedBox(
+                            width: 220,
+                            height: 40,
+                            child: TextButton(
+                              onPressed: close,
+                              child: const Text('Panel action'),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  brightness,
+                ),
+              );
+              await tester.tap(find.text('Open popover'));
+              await tester.pump();
+              final opacity = find.ancestor(
+                of: panel,
+                matching: find.byType(Opacity),
+              );
+              expect(tester.widget<Opacity>(opacity).opacity, 0);
+              expect(find.text('Panel action').hitTestable(), findsNothing);
+
+              await tester.pump();
+              expect(tester.widget<Opacity>(opacity).opacity, 1);
+              final rect = tester.getRect(panel);
+              final preferredLeft = alignEnd ? left + 120 - rect.width : left;
+              expect(rect.left, preferredLeft.clamp(8.0, 792 - rect.width));
+              expect(rect.width, maxWidth.isInfinite ? 232 : 220);
+              expect(find.text('Panel action').hitTestable(), findsOneWidget);
+              await tester.pump(const Duration(milliseconds: 16));
+              expect(tester.getRect(panel), rect);
+              await tester.tap(find.text('Panel action'));
+              await tester.pumpAndSettle();
+              expect(panel, findsNothing);
+              expect(tester.takeException(), isNull);
+            }
+          }
+        }
+      });
+
+      testWidgets('color picker keeps 12px padding and 6px swatch gaps', (
+        tester,
+      ) async {
+        String? selected;
+        await tester.pumpWidget(
+          _wrap(
+            Center(
+              child: CColorPicker(
+                value: 'blue',
+                options: [
+                  CColorOption(
+                    value: 'blue',
+                    color: AppColors.light.brand,
+                    label: 'Blue',
+                  ),
+                  CColorOption(
+                    value: 'green',
+                    color: AppColors.light.success,
+                    label: 'Green',
+                  ),
+                ],
+                onChanged: (value) => selected = value,
+              ),
+            ),
+            brightness,
+          ),
+        );
+        await tester.tap(find.byType(CColorPicker));
+        await tester.pumpAndSettle();
+        final blue = find.byWidgetPredicate(
+          (widget) => widget is CTooltip && widget.message == 'Blue',
+        );
+        final green = find.byWidgetPredicate(
+          (widget) => widget is CTooltip && widget.message == 'Green',
+        );
+        final rect = tester.getRect(panel);
+        final blueRect = tester.getRect(blue);
+        final greenRect = tester.getRect(green);
+        expect(blueRect.top - rect.top, 12);
+        expect(blueRect.left - rect.left, 12);
+        expect(greenRect.left - blueRect.right, 6);
+        await tester.tap(green);
+        await tester.pumpAndSettle();
+        expect(selected, 'green');
+        expect(panel, findsNothing);
+      });
+
       testWidgets('popover defaults to 200 and grows with content', (
         tester,
       ) async {
@@ -214,6 +324,13 @@ void main() {
           await tester.tap(find.text('Open popover'));
           await tester.pumpAndSettle();
           expect(tester.getSize(panel).width, contentWidth == 0 ? 200 : 352);
+          if (contentWidth != 0) {
+            expect(
+              tester.getTopLeft(find.text('Wide content')) -
+                  tester.getTopLeft(panel),
+              const Offset(6, 6),
+            );
+          }
           await tester.sendKeyEvent(LogicalKeyboardKey.escape);
           await tester.pumpAndSettle();
           expect(panel, findsNothing);
