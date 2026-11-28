@@ -166,58 +166,73 @@ class _CSwitchState extends State<CSwitch> {
       enabled: _enabled,
       child: Opacity(
         opacity: _enabled ? 1.0 : 0.5,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: _enabled ? _onTap : null,
-          onHorizontalDragStart: _enabled ? _onHorizontalDragStart : null,
-          onHorizontalDragUpdate: _enabled ? _onHorizontalDragUpdate : null,
-          onHorizontalDragEnd: _enabled ? _onHorizontalDragEnd : null,
-          onHorizontalDragCancel: _enabled ? _onHorizontalDragCancel : null,
-          child: SizedBox(
-            width: _trackWidth,
-            height: _trackHeight,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                AnimatedContainer(
-                  duration: motion.trans,
-                  curve: motion.ease,
-                  decoration: BoxDecoration(
-                    color: trackColor,
-                    borderRadius: radii.borderFull,
-                  ),
-                ),
-                AnimatedPositioned(
-                  duration: _dragging ? Duration.zero : motion.trans,
-                  curve: motion.ease,
-                  left: knobLeft,
-                  top: _inset,
-                  width: _knobSize,
-                  height: _knobSize,
-                  child: AnimatedContainer(
-                    duration: motion.trans,
-                    curve: motion.ease,
-                    decoration: BoxDecoration(
-                      color: knobColor,
-                      borderRadius: radii.borderFull,
+        child: Material(
+          type: MaterialType.transparency,
+          // The tap lives on the InkWell so the press spawns the shared water
+          // ripple (web ripple hosts include .switch); the drag stays on the
+          // inner GestureDetector — the drag arena wins over the tap and the
+          // two never fight.
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            splashColor: _enabled
+                ? colors.ink.withValues(alpha: 0.16)
+                : Colors.transparent,
+            highlightColor: Colors.transparent,
+            hoverColor: Colors.transparent,
+            onTap: _enabled ? _onTap : null,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onHorizontalDragStart: _enabled ? _onHorizontalDragStart : null,
+              onHorizontalDragUpdate: _enabled ? _onHorizontalDragUpdate : null,
+              onHorizontalDragEnd: _enabled ? _onHorizontalDragEnd : null,
+              onHorizontalDragCancel: _enabled ? _onHorizontalDragCancel : null,
+              child: SizedBox(
+                width: _trackWidth,
+                height: _trackHeight,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    AnimatedContainer(
+                      duration: motion.trans,
+                      curve: motion.ease,
+                      decoration: BoxDecoration(
+                        color: trackColor,
+                        borderRadius: radii.borderFull,
+                      ),
                     ),
-                    child: _loading
-                        ? Center(
-                            child: SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.2,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  colors.brand,
+                    AnimatedPositioned(
+                      duration: _dragging ? Duration.zero : motion.trans,
+                      curve: motion.ease,
+                      left: knobLeft,
+                      top: _inset,
+                      width: _knobSize,
+                      height: _knobSize,
+                      child: AnimatedContainer(
+                        duration: motion.trans,
+                        curve: motion.ease,
+                        decoration: BoxDecoration(
+                          color: knobColor,
+                          borderRadius: radii.borderFull,
+                        ),
+                        child: _loading
+                            ? Center(
+                                child: SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      colors.brand,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ),
-                          )
-                        : null,
-                  ),
+                              )
+                            : null,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),

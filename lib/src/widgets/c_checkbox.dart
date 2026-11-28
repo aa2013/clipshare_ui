@@ -226,12 +226,20 @@ class _CCheckboxState<T> extends State<CCheckbox<T>>
                 AnimatedBuilder(
                   animation: _pop,
                   builder: (context, _) {
-                    // Pop-in on check (web @keyframes choice-pop 0.7 -> 1).
-                    final scale = Tween<double>(begin: 0.7, end: 1.0)
-                        .animate(
-                          CurvedAnimation(parent: _pop, curve: motion.easePop),
-                        )
-                        .value;
+                    // Pop-in plays only while the check transition runs (web
+                    // choice-pop). Outside the transition the mark stays at
+                    // full size — otherwise an initially checked or
+                    // indeterminate box would render stuck at 0.7.
+                    final scale = _pop.isAnimating
+                        ? Tween<double>(begin: 0.7, end: 1.0)
+                              .animate(
+                                CurvedAnimation(
+                                  parent: _pop,
+                                  curve: motion.easePop,
+                                ),
+                              )
+                              .value
+                        : 1.0;
                     return Transform.scale(
                       scale: scale,
                       child: Container(

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'
+    show HardwareKeyboard, KeyDownEvent, LogicalKeyboardKey;
 
 import '../theme/c_theme_context.dart';
 import 'c_glass_surface.dart';
@@ -46,6 +48,18 @@ class _CPopoverState extends State<CPopover> {
 
   bool get _open => _entry != null;
 
+  // Esc discards the draft and closes, matching the web popover contract.
+  bool _onKey(KeyEvent event) {
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.escape) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _open) _close();
+      });
+      return true;
+    }
+    return false;
+  }
+
   void _toggle() {
     if (_open) {
       _close();
@@ -56,6 +70,7 @@ class _CPopoverState extends State<CPopover> {
 
   void _openPanel() {
     if (_entry != null) return;
+    HardwareKeyboard.instance.addHandler(_onKey);
     final overlay = Overlay.of(context);
     _entry = OverlayEntry(
       builder: (overlayContext) {
@@ -116,6 +131,8 @@ class _CPopoverState extends State<CPopover> {
   }
 
   void _close() {
+    if (_entry == null) return;
+    HardwareKeyboard.instance.removeHandler(_onKey);
     _entry?.remove();
     _entry = null;
     if (mounted) setState(() {});
@@ -123,6 +140,7 @@ class _CPopoverState extends State<CPopover> {
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
     _entry?.remove();
     _entry = null;
     super.dispose();

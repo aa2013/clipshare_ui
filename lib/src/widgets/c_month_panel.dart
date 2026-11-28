@@ -154,49 +154,90 @@ class _CMonthPanelState extends State<CMonthPanel> {
             itemCount: 12,
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 3,
-              mainAxisExtent: 36,
-              mainAxisSpacing: 4,
-              crossAxisSpacing: 4,
+              mainAxisExtent: 56,
             ),
             itemBuilder: (context, index) {
               final cell = CMonthValue(widget.year, index + 1);
               final isStart = widget.start == cell;
               final isEnd = widget.end == cell;
               final isEdge = isStart || isEnd;
+              final isSingle =
+                  widget.start != null && widget.start == widget.end;
               final inRange =
                   widget.start != null &&
                   widget.end != null &&
                   cell.compareTo(widget.start!) > 0 &&
                   cell.compareTo(widget.end!) < 0;
               final isCurrent = cell == currentMonth;
+              // Range band (web .cmonth-band): continuous strip across the
+              // adjacent cells, start/end keep the inner half only, hidden
+              // for a single-end draft.
+              final showBand =
+                  !isSingle &&
+                  widget.start != null &&
+                  widget.end != null &&
+                  (isEdge || inRange);
 
-              return Material(
-                color: isEdge
-                    ? colors.brandFill
-                    : inRange
-                    ? colors.brandSoft
-                    : Colors.transparent,
-                borderRadius: radii.borderFull,
-                child: InkWell(
-                  borderRadius: radii.borderFull,
-                  onTap: () => widget.onSelectMonth(cell),
-                  child: Center(
-                    child: Text(
-                      _monthLabels[index],
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: isEdge || isCurrent
-                            ? FontWeight.w600
-                            : FontWeight.w400,
-                        color: isEdge
-                            ? colors.onBrand
-                            : inRange || isCurrent
-                            ? colors.brandSoftInk
-                            : colors.ink,
+              return Stack(
+                children: [
+                  if (showBand)
+                    Positioned.fill(
+                      child: Align(
+                        alignment: isStart
+                            ? Alignment.centerRight
+                            : isEnd
+                            ? Alignment.centerLeft
+                            : Alignment.center,
+                        child: FractionallySizedBox(
+                          widthFactor: isEdge ? 0.5 : 1.0,
+                          // Web band: 54 of the 56px cell height.
+                          heightFactor: 54 / 56,
+                          child: ColoredBox(
+                            color: colors.brandSoft.withValues(alpha: 0.55),
+                          ),
+                        ),
+                      ),
+                    ),
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      splashFactory: InkRipple.splashFactory,
+                      splashColor: colors.ink.withValues(alpha: 0.16),
+                      highlightColor: Colors.transparent,
+                      hoverColor: isEdge
+                          ? Colors.transparent
+                          : colors.stateHover,
+                      onTap: () => widget.onSelectMonth(cell),
+                      child: Container(
+                        height: 54,
+                        decoration: BoxDecoration(
+                          color: isEdge
+                              ? colors.brandFill
+                              : isCurrent
+                              ? colors.brandSoft
+                              : Colors.transparent,
+                          borderRadius: radii.borderFull,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          _monthLabels[index],
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: isEdge || isCurrent
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            color: isEdge
+                                ? colors.onBrand
+                                : isCurrent
+                                ? colors.brandSoftInk
+                                : colors.ink,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               );
             },
           ),

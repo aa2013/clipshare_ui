@@ -1483,31 +1483,45 @@ class _ComponentsPageState extends State<_ComponentsPage> {
       );
 
       return Container(
+        width: alignEnd ? 236 : null,
         padding: EdgeInsets.symmetric(horizontal: sp.sp3, vertical: sp.sp2),
         decoration: BoxDecoration(
           color: colors.surface2,
           borderRadius: radii.borderSm,
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (!alignEnd) ...[
-              picker,
-              SizedBox(width: sp.sp2),
-              Text('Tag', style: TextStyle(fontSize: 13, color: colors.ink)),
-              SizedBox(width: sp.sp4),
-            ] else ...[
-              Text('Tag', style: TextStyle(fontSize: 13, color: colors.ink)),
-              SizedBox(width: sp.sp2),
-              picker,
-              SizedBox(width: sp.sp4),
-            ],
-            Text(
-              'Current: $current',
-              style: TextStyle(fontSize: 12, color: colors.muted),
-            ),
-          ],
-        ),
+        // End-aligned row mirrors the web demo: the name takes the row and
+        // right-aligns so the swatch trigger sits at the far end — the
+        // end-anchored popover then opens inside the card, not off its edge.
+        child: alignEnd
+            ? Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Tag',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(fontSize: 13, color: colors.ink),
+                    ),
+                  ),
+                  SizedBox(width: sp.sp2),
+                  picker,
+                ],
+              )
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  picker,
+                  SizedBox(width: sp.sp2),
+                  Text(
+                    'Tag',
+                    style: TextStyle(fontSize: 13, color: colors.ink),
+                  ),
+                  SizedBox(width: sp.sp4),
+                  Text(
+                    'Current: $current',
+                    style: TextStyle(fontSize: 12, color: colors.muted),
+                  ),
+                ],
+              ),
       );
     }
 
@@ -1697,6 +1711,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                 CSelectionAction(
                   icon: Icons.select_all,
                   label: 'Select all',
+                  selectAll: true,
                   onPressed: () {},
                 ),
                 CSelectionAction(
@@ -1772,28 +1787,33 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                     type: CToastType.ok,
                   ),
                 ),
-                child: Column(
-                  children: [
-                    CSwatchRow(
-                      label: 'All',
-                      color: colors.brandFill,
-                      active: true,
-                      ripple: true,
-                      onTap: () {},
-                    ),
-                    CSwatchRow(
-                      label: 'Work',
-                      color: colors.info,
-                      ripple: true,
-                      onTap: () {},
-                    ),
-                    CSwatchRow(
-                      label: 'Link',
-                      color: colors.success,
-                      ripple: true,
-                      onTap: () {},
-                    ),
-                  ],
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 2, bottom: 4),
+                  child: Column(
+                    children: [
+                      CSwatchRow(
+                        label: 'All',
+                        color: colors.brandFill,
+                        active: true,
+                        ripple: true,
+                        onTap: () {},
+                      ),
+                      const SizedBox(height: 2),
+                      CSwatchRow(
+                        label: 'Work',
+                        color: colors.info,
+                        ripple: true,
+                        onTap: () {},
+                      ),
+                      const SizedBox(height: 2),
+                      CSwatchRow(
+                        label: 'Link',
+                        color: colors.success,
+                        ripple: true,
+                        onTap: () {},
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -2622,6 +2642,7 @@ class _SidebarDemoState extends State<_SidebarDemo> {
       color: Colors.transparent,
       child: InkWell(
         borderRadius: radii.borderMd,
+        hoverColor: colors.stateHover,
         onTap: () => setState(() => _active = key),
         child: Container(
           width: 40,
@@ -2643,6 +2664,7 @@ class _SidebarDemoState extends State<_SidebarDemo> {
       color: Colors.transparent,
       child: InkWell(
         borderRadius: radii.borderMd,
+        hoverColor: colors.stateHover,
         onTap: () => setState(() => _active = key),
         child: Container(
           constraints: const BoxConstraints(minHeight: 36),
@@ -2744,9 +2766,11 @@ class _SidebarDemoState extends State<_SidebarDemo> {
                 _collapsed
                     ? railButton(Icons.history, 'history')
                     : navButton(Icons.history, 'History', 'history'),
+                const SizedBox(height: 2),
                 _collapsed
                     ? railButton(Icons.devices, 'devices')
                     : navButton(Icons.devices, 'Devices', 'devices'),
+                const SizedBox(height: 2),
                 _collapsed
                     ? railButton(Icons.rule, 'rules')
                     : navButton(Icons.rule, 'Rules', 'rules'),

@@ -98,21 +98,45 @@ class CGlassSurface extends StatelessWidget {
 
     // Paint the shadow above the blur layer: the filter snapshots everything
     // already on the canvas, so a shadow painted below would be blurred into
-    // the panel interior and darken it. Drawing it last keeps it outside the
-    // border box only, matching the CSS box-shadow placement.
+    // the panel interior and darken it. A hole-punched clip keeps the shadow
+    // in the ring outside the border box only — Flutter does not clip a
+    // shadow's own rect, so an unclipped overlay would smear the blurred
+    // shadow across the translucent glass interior. Positioned.fill pins the
+    // host to the panel size (a childless DecoratedBox in a Stack collapses
+    // to 0x0 and paints nothing).
     return Stack(
       clipBehavior: Clip.none,
       children: [
         clipped,
-        IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: resolvedRadius,
-              boxShadow: boxShadow,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ClipPath(
+              clipper: _OutsidePanelClipper(resolvedRadius),
+              child: DecoratedBox(
+                decoration: BoxDecoration(boxShadow: boxShadow),
+              ),
             ),
           ),
         ),
       ],
     );
   }
+}
+
+/// Clip region = everything around the panel's rounded rect (shadow ring).
+class _OutsidePanelClipper extends CustomClipper<Path> {
+  const _OutsidePanelClipper(this.radius);
+
+  final BorderRadius radius;
+
+  @override
+  Path getClip(Size size) {
+    final outer = Path()..addRect(Offset.zero & size);
+    final inner = Path()..addRRect(radius.toRRect(Offset.zero & size));
+    return Path.combine(PathOperation.difference, outer, inner);
+  }
+
+  @override
+  bool shouldReclip(_OutsidePanelClipper oldClipper) =>
+      oldClipper.radius != radius;
 }

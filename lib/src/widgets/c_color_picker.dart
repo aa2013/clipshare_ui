@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/c_theme_context.dart';
 import 'c_popover.dart';
+import 'c_tooltip.dart';
 
 /// Preset color option for CColorPicker.
 class CColorOption {
@@ -17,6 +18,10 @@ class CColorOption {
 }
 
 /// Swatch trigger + preset color popover picker.
+///
+/// Trigger matches the web .c-color-trigger: a 24x24 rounded cell that owns
+/// the hover background and the water ripple, with the 12px color chip
+/// centered inside.
 class CColorPicker extends StatelessWidget {
   const CColorPicker({
     super.key,
@@ -54,17 +59,27 @@ class CColorPicker extends StatelessWidget {
       maxWidth: 220,
       alignEnd: alignEnd,
       triggerBuilder: (context, open, toggle) {
-        return InkWell(
-          borderRadius: radii.borderSm,
-          onTap: toggle,
-          child: Padding(
-            padding: const EdgeInsets.all(6),
-            child: Container(
-              width: 12,
-              height: 12,
-              decoration: BoxDecoration(
-                color: _activeColor,
-                borderRadius: BorderRadius.circular(3),
+        return Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: radii.borderSm,
+            splashFactory: InkRipple.splashFactory,
+            splashColor: colors.ink.withValues(alpha: 0.16),
+            highlightColor: Colors.transparent,
+            hoverColor: colors.stateHover,
+            onTap: toggle,
+            child: SizedBox(
+              width: 24,
+              height: 24,
+              child: Center(
+                child: Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: _activeColor,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
               ),
             ),
           ),
@@ -74,6 +89,7 @@ class CColorPicker extends StatelessWidget {
         return Wrap(
           spacing: 6,
           runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             for (final opt in options)
               GestureDetector(
@@ -81,7 +97,7 @@ class CColorPicker extends StatelessWidget {
                   onChanged(opt.value);
                   close();
                 },
-                child: Tooltip(
+                child: CTooltip(
                   message: opt.label,
                   child: Container(
                     width: 24,

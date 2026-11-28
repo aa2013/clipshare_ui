@@ -85,7 +85,6 @@ class _CBottomNavState extends State<CBottomNav> {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final radii = context.cRadii;
-    final sp = context.cSpacings;
     final shadows = context.cShadows;
     final motion = context.cMotion;
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -158,8 +157,9 @@ class _CBottomNavState extends State<CBottomNav> {
             ),
           ),
         Padding(
-          padding: const EdgeInsets.all(4),
+          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
           child: Row(
+            spacing: 4,
             children: [
               for (var i = 0; i < widget.items.length; i++)
                 Expanded(
@@ -168,9 +168,9 @@ class _CBottomNavState extends State<CBottomNav> {
                     item: widget.items[i],
                     selected: i == widget.selectedIndex,
                     activeFg: activeFg,
-                    inactiveFg: colors.ink2,
-                    spacing: sp.sp1 / 2,
-                    borderRadius: radii.borderLg,
+                    inactiveFg: colors.muted,
+                    spacing: 2,
+                    borderRadius: radii.borderFull,
                     onTap: () => widget.onChanged(i),
                   ),
                 ),
@@ -182,7 +182,7 @@ class _CBottomNavState extends State<CBottomNav> {
   }
 }
 
-class _BottomNavButton extends StatelessWidget {
+class _BottomNavButton extends StatefulWidget {
   const _BottomNavButton({
     super.key,
     required this.item,
@@ -203,8 +203,21 @@ class _BottomNavButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_BottomNavButton> createState() => _BottomNavButtonState();
+}
+
+class _BottomNavButtonState extends State<_BottomNavButton> {
+  bool _pressed = false;
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
-    final fg = selected ? activeFg : inactiveFg;
+    final motion = context.cMotion;
+    // Web: selected label uses the active fg; idle items sit at muted and
+    // lift to ink-2 on hover (not on the selected one).
+    final fg = widget.selected
+        ? widget.activeFg
+        : (_hovered ? context.appColors.ink2 : widget.inactiveFg);
 
     // The SizedBox is the render object the nav measures for the thumb;
     // full-width so the pill matches the web .bn-thumb cell span.
@@ -213,31 +226,46 @@ class _BottomNavButton extends StatelessWidget {
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: borderRadius,
+          borderRadius: widget.borderRadius,
           splashColor: fg.withValues(alpha: 0.16),
           highlightColor: Colors.transparent,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconTheme(
-                  data: IconThemeData(size: 20, color: fg),
-                  child: item.icon,
+          hoverColor: Colors.transparent,
+          onHover: (value) => setState(() => _hovered = value),
+          onTap: widget.onTap,
+          child: Listener(
+            onPointerDown: (_) => setState(() => _pressed = true),
+            onPointerUp: (_) => setState(() => _pressed = false),
+            onPointerCancel: (_) => setState(() => _pressed = false),
+            child: AnimatedScale(
+              // Press feedback (web .bottom-nav button:active scale 0.94).
+              scale: _pressed ? 0.94 : 1.0,
+              duration: motion.micro,
+              curve: motion.ease,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconTheme(
+                      data: IconThemeData(size: 20, color: fg),
+                      child: widget.item.icon,
+                    ),
+                    SizedBox(height: widget.spacing),
+                    Text(
+                      widget.item.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: widget.selected
+                            ? FontWeight.w500
+                            : FontWeight.w400,
+                        color: fg,
+                      ),
+                    ),
+                  ],
                 ),
-                SizedBox(height: spacing),
-                Text(
-                  item.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                    color: fg,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
