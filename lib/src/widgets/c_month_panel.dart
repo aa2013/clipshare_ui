@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../theme/c_theme_context.dart';
+import 'c_center_splash.dart';
 import 'c_icon_button.dart';
+import 'c_range_band.dart';
 import 'c_year_grid.dart';
 
 /// Normalized year-month reference for CMonthPanel and CMonthRangePicker.
@@ -172,8 +174,8 @@ class _CMonthPanelState extends State<CMonthPanel> {
                   cell.compareTo(widget.end!) < 0;
               final isCurrent = cell == currentMonth;
               // Range band (web .cmonth-band): continuous strip across the
-              // adjacent cells, start/end keep the inner half only, hidden
-              // for a single-end draft.
+              // adjacent cells; start/end keep the inner half, cut along the
+              // endpoint circle arc. Hidden for a single-end draft.
               final showBand =
                   !isSingle &&
                   widget.start != null &&
@@ -184,34 +186,29 @@ class _CMonthPanelState extends State<CMonthPanel> {
                 children: [
                   if (showBand)
                     Positioned.fill(
-                      child: Align(
-                        alignment: isStart
-                            ? Alignment.centerRight
+                      child: CRangeBand(
+                        color: colors.brandSoft.withValues(alpha: 0.55),
+                        // Web band: 54 of the 56px cell height.
+                        heightFactor: 54 / 56,
+                        edge: isStart
+                            ? CRangeBandEdge.start
                             : isEnd
-                            ? Alignment.centerLeft
-                            : Alignment.center,
-                        child: FractionallySizedBox(
-                          widthFactor: isEdge ? 0.5 : 1.0,
-                          // Web band: 54 of the 56px cell height.
-                          heightFactor: 54 / 56,
-                          child: ColoredBox(
-                            color: colors.brandSoft.withValues(alpha: 0.55),
-                          ),
-                        ),
+                            ? CRangeBandEdge.end
+                            : CRangeBandEdge.none,
+                        cutRadius: 27,
                       ),
                     ),
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      customBorder: const StadiumBorder(),
-                      splashFactory: InkRipple.splashFactory,
-                      splashColor: colors.ink.withValues(alpha: 0.16),
-                      highlightColor: Colors.transparent,
+                  Center(
+                    child: CCenterSplash(
+                      splashColor: colors.ink.withValues(alpha: 0.12),
                       hoverColor: isEdge
                           ? Colors.transparent
                           : colors.stateHover,
+                      customBorder: const CircleBorder(),
                       onTap: () => widget.onSelectMonth(cell),
                       child: Container(
+                        // 端点/当前月是普通 54 圆（web .cmonth-btn），不再整格宽药丸
+                        width: 54,
                         height: 54,
                         decoration: BoxDecoration(
                           color: isEdge
@@ -219,7 +216,7 @@ class _CMonthPanelState extends State<CMonthPanel> {
                               : isCurrent
                               ? colors.brandSoft
                               : Colors.transparent,
-                          borderRadius: radii.borderFull,
+                          shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
                         child: Text(

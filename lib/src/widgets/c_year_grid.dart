@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/c_theme_context.dart';
+import 'c_center_splash.dart';
 
 /// Scrollable 3-column year grid (1970-2100) matching ClipShare CYearGrid.
 class CYearGrid extends StatefulWidget {
@@ -80,7 +81,12 @@ class _CYearGridState extends State<CYearGrid> {
                 ? colors.brandSoft
                 : Colors.transparent,
             borderRadius: radii.borderFull,
-            child: InkWell(
+            child: CCenterSplash(
+              splashColor: colors.ink.withValues(alpha: 0.12),
+              // 实底格不给悬停底，与日/月端点格一致
+              hoverColor: selected || isCurrent
+                  ? Colors.transparent
+                  : colors.stateHover,
               borderRadius: radii.borderFull,
               onTap: () => widget.onPickYear(item),
               child: Center(

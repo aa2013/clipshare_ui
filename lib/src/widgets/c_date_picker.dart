@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../theme/c_theme_context.dart';
 import 'c_button.dart';
+import 'c_center_splash.dart';
 import 'c_icon_button.dart';
 import 'c_popover.dart';
+import 'c_range_band.dart';
 import 'c_year_grid.dart';
 
 /// Date range value for CDateRangePicker.
@@ -442,76 +444,62 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
                           day.isBefore(_end!);
                       final isToday = _sameDay(day, now);
                       // Range band (web .cdate-band): one continuous strip
-                      // across cells; start/end cells keep only the inner
-                      // half. Hidden for a single-end draft.
+                      // across cells; start/end cells keep the inner half,
+                      // cut along the endpoint circle arc. Hidden for a
+                      // single-end draft.
                       final showBand =
                           !isSingle &&
                           _start != null &&
                           _end != null &&
                           (isEdge || inRange);
-                      // ignore: avoid_print
-                      print(
-                        'day=${day.day} edge=$isEdge inRange=$inRange band=$showBand',
-                      );
                       return Stack(
                         children: [
                           if (showBand)
                             Positioned.fill(
-                              child: Align(
-                                alignment: isStart
-                                    ? Alignment.centerRight
+                              child: CRangeBand(
+                                color: colors.brandSoft.withValues(alpha: 0.55),
+                                // Web band: 35 of the 37px cell height.
+                                heightFactor: 35 / 37,
+                                edge: isStart
+                                    ? CRangeBandEdge.start
                                     : isEnd
-                                    ? Alignment.centerLeft
-                                    : Alignment.center,
-                                child: FractionallySizedBox(
-                                  widthFactor: isEdge ? 0.5 : 1.0,
-                                  // Web band: 35 of the 37px cell height.
-                                  heightFactor: 35 / 37,
-                                  child: ColoredBox(
-                                    color: colors.brandSoft.withValues(
-                                      alpha: 0.55,
-                                    ),
-                                  ),
-                                ),
+                                    ? CRangeBandEdge.end
+                                    : CRangeBandEdge.none,
+                                cutRadius: 18,
                               ),
                             ),
                           Center(
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                customBorder: const CircleBorder(),
-                                splashFactory: InkRipple.splashFactory,
-                                splashColor: colors.ink.withValues(alpha: 0.16),
-                                highlightColor: Colors.transparent,
-                                hoverColor: isEdge
-                                    ? Colors.transparent
-                                    : colors.stateHover,
-                                onTap: () => _pickDay(day),
-                                child: Container(
-                                  width: 36,
-                                  height: 36,
-                                  decoration: BoxDecoration(
+                            child: CCenterSplash(
+                              splashColor: colors.ink.withValues(alpha: 0.12),
+                              hoverColor: isEdge
+                                  ? Colors.transparent
+                                  : colors.stateHover,
+                              customBorder: const CircleBorder(),
+                              onTap: () => _pickDay(day),
+                              child: Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: isEdge
+                                      ? colors.brandFill
+                                      : isToday
+                                      ? colors.brandSoft
+                                      : Colors.transparent,
+                                  shape: BoxShape.circle,
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  '${day.day}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: isEdge || isToday
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
                                     color: isEdge
-                                        ? colors.brandFill
+                                        ? colors.onBrand
                                         : isToday
-                                        ? colors.brandSoft
-                                        : Colors.transparent,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    '${day.day}',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: isEdge || isToday
-                                          ? FontWeight.w600
-                                          : FontWeight.w400,
-                                      color: isEdge
-                                          ? colors.onBrand
-                                          : isToday
-                                          ? colors.brandSoftInk
-                                          : colors.ink,
-                                    ),
+                                        ? colors.brandSoftInk
+                                        : colors.ink,
                                   ),
                                 ),
                               ),

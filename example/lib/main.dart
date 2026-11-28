@@ -1321,7 +1321,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
           ),
           SizedBox(height: sp.sp2),
           Text(
-            '当前月用品牌淡底药丸标记；区间内连续淡底、端点实色药丸；年视图仅 1970–2100；'
+            '当前月用品牌淡底圆标记；区间内连续淡底、端点实色圆；年视图仅 1970–2100；'
             '点选只进草稿，「确定」才应用。',
             style: TextStyle(fontSize: 12, color: colors.muted),
           ),
