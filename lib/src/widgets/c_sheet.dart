@@ -1,0 +1,90 @@
+import 'package:flutter/material.dart';
+
+import '../theme/c_theme_context.dart';
+import 'c_overlay.dart';
+
+/// Mobile bottom sheet with top grip handle and solid micro-gradient panel.
+class CSheet extends StatelessWidget {
+  const CSheet({
+    super.key,
+    required this.open,
+    required this.child,
+    this.onClose,
+    this.maxHeightRatio = 0.8,
+    this.useBlur,
+    this.useGradient,
+  });
+
+  final bool open;
+  final Widget child;
+  final VoidCallback? onClose;
+  final double maxHeightRatio;
+  final bool? useBlur;
+  final bool? useGradient;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final radii = context.cRadii;
+    final sp = context.cSpacings;
+    final shadows = context.cShadows;
+    final motion = context.cMotion;
+    final material = context.cMaterial;
+    final gradientEnabled = material.resolveGradient(useGradient);
+
+    return COverlay(
+      open: open,
+      variant: COverlayVariant.sheet,
+      onClose: onClose,
+      useBlur: useBlur,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final maxH = constraints.maxHeight * maxHeightRatio;
+          return Align(
+            alignment: Alignment.bottomCenter,
+            child: AnimatedSlide(
+              offset: open ? Offset.zero : const Offset(0, 1),
+              duration: motion.overlay,
+              curve: motion.ease,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: maxH),
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    gradient: colors.resolveOverlayGradient(
+                      useGradient: gradientEnabled,
+                    ),
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(radii.overlay),
+                    ),
+                    boxShadow: shadows.overlay,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(height: sp.sp2),
+                      Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: colors.line2,
+                          borderRadius: radii.borderFull,
+                        ),
+                      ),
+                      Flexible(
+                        child: SingleChildScrollView(
+                          padding: EdgeInsets.all(sp.sp4),
+                          child: child,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

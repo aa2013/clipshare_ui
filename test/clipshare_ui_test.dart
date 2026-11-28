@@ -78,4 +78,224 @@ void main() {
       expect(decoded.material.useGradient, isTrue);
     });
   });
+
+  group('ClipShare UI widgets', () {
+    Widget wrap(Widget child, {CMaterialConfig? material}) {
+      return MaterialApp(
+        theme: CTheme.light(material: material),
+        home: Scaffold(body: Center(child: child)),
+      );
+    }
+
+    testWidgets('CButton, CIconButton, CFab, and CChip trigger callbacks', (
+      tester,
+    ) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        wrap(
+          Wrap(
+            children: [
+              CButton(label: 'Action', onPressed: () => taps++),
+              CIconButton(
+                icon: const Icon(Icons.copy),
+                onPressed: () => taps++,
+              ),
+              CFab(icon: const Icon(Icons.add), onPressed: () => taps++),
+              CChip(label: 'Tag', selected: true, onTap: () => taps++),
+            ],
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Action'));
+      await tester.tap(find.byIcon(Icons.copy));
+      await tester.tap(find.byIcon(Icons.add));
+      await tester.tap(find.text('Tag'));
+      expect(taps, 4);
+    });
+
+    testWidgets('CSwitch, CCheckbox, CRadio, CSeg, CSlider update state', (
+      tester,
+    ) async {
+      var switched = false;
+      var checked = <String>['a'];
+      var radio = 'r1';
+      var seg = 0;
+      var slider = 20.0;
+
+      await tester.pumpWidget(
+        wrap(
+          StatefulBuilder(
+            builder: (context, setState) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CSwitch(
+                    value: switched,
+                    onChanged: (v) => setState(() => switched = v),
+                  ),
+                  CCheckboxGroup<String>(
+                    values: checked,
+                    onChanged: (v) => setState(() => checked = v),
+                    children: const [
+                      CCheckbox<String>(value: 'a', label: 'A'),
+                      CCheckbox<String>(value: 'b', label: 'B'),
+                    ],
+                  ),
+                  CRadioGroup<String>(
+                    value: radio,
+                    onChanged: (v) => setState(() => radio = v),
+                    children: const [
+                      CRadio<String>(value: 'r1', label: 'R1'),
+                      CRadio<String>(value: 'r2', label: 'R2'),
+                    ],
+                  ),
+                  CSeg(
+                    selectedIndex: seg,
+                    options: const ['One', 'Two'],
+                    onChanged: (v) => setState(() => seg = v),
+                  ),
+                  CSlider(
+                    value: slider,
+                    onChanged: (v) => setState(() => slider = v),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+
+      await tester.tap(find.byType(CSwitch));
+      await tester.tap(find.text('B'));
+      await tester.tap(find.text('R2'));
+      await tester.tap(find.text('Two'));
+      await tester.pumpAndSettle();
+
+      expect(switched, isTrue);
+      expect(checked, ['a', 'b']);
+      expect(radio, 'r2');
+      expect(seg, 1);
+    });
+
+    testWidgets('CXferBar, CDeviceTag, CHistoryCard, and CDialog render', (
+      tester,
+    ) async {
+      var dialogOpen = true;
+      await tester.pumpWidget(
+        wrap(
+          StatefulBuilder(
+            builder: (context, setState) {
+              return Stack(
+                children: [
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CXferBar(value: 42, left: '12 MB', right: '2 MB/s'),
+                      const CDeviceTag(count: 3),
+                      const CDeviceTag(count: 0),
+                      CHistoryCard(
+                        kind: CHistoryKind.text,
+                        text: 'Hello ClipShare',
+                        device: 'MacBook',
+                        time: '12:00',
+                        size: '16 B',
+                        tags: const ['work'],
+                        pinned: true,
+                        unsynced: true,
+                      ),
+                    ],
+                  ),
+                  CDialog(
+                    open: dialogOpen,
+                    title: 'Confirm',
+                    message: 'Proceed?',
+                    actions: [
+                      CButton(
+                        label: 'Close',
+                        onPressed: () => setState(() => dialogOpen = false),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+
+      expect(find.text('42%'), findsNWidgets(2));
+      expect(find.text('3'), findsOneWidget);
+      expect(find.text('Hello ClipShare'), findsOneWidget);
+      expect(find.text('Confirm'), findsOneWidget);
+
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(dialogOpen, isFalse);
+    });
+
+    testWidgets(
+      'CYearGrid, CMonthPanel, CMonthRangePicker, CSelectionMenu, CTooltip render',
+      (tester) async {
+        var pickedYear = 2026;
+        CMonthValue? pickedMonth;
+        var range = const CMonthRange(
+          start: CMonthValue(2026, 3),
+          end: CMonthValue(2026, 5),
+        );
+
+        await tester.pumpWidget(
+          wrap(
+            StatefulBuilder(
+              builder: (context, setState) {
+                return SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CTooltip(
+                        message: 'Hint',
+                        child: const Text('Hover target'),
+                      ),
+                      CYearGrid(
+                        year: pickedYear,
+                        onPickYear: (y) => setState(() => pickedYear = y),
+                      ),
+                      CMonthPanel(
+                        year: pickedYear,
+                        start: range.start,
+                        end: range.end,
+                        onYearChanged: (y) => setState(() => pickedYear = y),
+                        onSelectMonth: (m) => setState(() => pickedMonth = m),
+                      ),
+                      CMonthRangePicker(
+                        value: range,
+                        onChanged: (r) => setState(() => range = r),
+                      ),
+                      CSelectionMenu(
+                        actions: [
+                          CSelectionAction(label: 'Copy', onPressed: () {}),
+                        ],
+                        child: const Text('Selectable sample'),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('2027'));
+        await tester.pump();
+        expect(pickedYear, 2027);
+
+        await tester.tap(find.text('Apr'));
+        await tester.pump();
+        expect(pickedMonth, const CMonthValue(2027, 4));
+        expect(find.text('2026-03'), findsOneWidget);
+        expect(find.text('2026-05'), findsOneWidget);
+        expect(find.text('Selectable sample'), findsOneWidget);
+      },
+    );
+  });
 }
