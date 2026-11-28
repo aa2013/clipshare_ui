@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -122,6 +124,7 @@ class _CSelectState<T> extends State<CSelect<T>> {
     final overlay = Overlay.of(context);
     final box = context.findRenderObject() as RenderBox?;
     final triggerWidth = box?.size.width ?? 120;
+    final triggerLeft = box?.localToGlobal(Offset.zero).dx ?? 0;
     _rowKeys.clear();
     for (var i = 0; i < widget.options.length; i++) {
       _rowKeys[i] = GlobalKey();
@@ -134,6 +137,41 @@ class _CSelectState<T> extends State<CSelect<T>> {
         final radii = ctx.cRadii;
         final shadows = ctx.cShadows;
         final sp = ctx.cSpacings;
+        final painter = TextPainter(
+          textDirection: Directionality.of(ctx),
+          textScaler: MediaQuery.textScalerOf(ctx),
+        );
+        final textStyle = Theme.of(ctx).textTheme.bodyMedium!
+            .copyWith(fontSize: 13);
+        double labelWidth = 0;
+        for (final option in widget.options) {
+          painter.text = TextSpan(
+            text: option.label,
+            style: textStyle.copyWith(
+              fontWeight: option.value == widget.value
+                  ? FontWeight.w500
+                  : FontWeight.w400,
+            ),
+          );
+          painter.layout();
+          labelWidth = math.max(labelWidth, painter.width);
+        }
+        if (widget.options.isEmpty) {
+          painter.text = TextSpan(text: widget.emptyText, style: textStyle);
+          painter.layout();
+          labelWidth = painter.width;
+        }
+        painter.dispose();
+        // Match the web's label-and-padding measurement, excluding icons.
+        final contentWidth = labelWidth + 12 + sp.sp4 + sp.sp2;
+        final availableWidth = math.max(
+          0.0,
+          MediaQuery.sizeOf(ctx).width - triggerLeft - 8,
+        );
+        final menuWidth = math.min(
+          math.max(120.0, math.max(triggerWidth, contentWidth)),
+          availableWidth,
+        );
         return Stack(
           // Menu shadow may extend past the overlay bounds near screen edges.
           clipBehavior: Clip.none,
@@ -154,8 +192,8 @@ class _CSelectState<T> extends State<CSelect<T>> {
                 type: MaterialType.transparency,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
-                    minWidth: triggerWidth.clamp(120.0, 280.0),
-                    maxWidth: 280,
+                    minWidth: menuWidth,
+                    maxWidth: menuWidth,
                     maxHeight: 280,
                   ),
                   child: CGlassSurface(

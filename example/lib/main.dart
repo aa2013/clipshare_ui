@@ -541,18 +541,18 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                            sampleCard(
-                              '实色',
-                              '卡片负责表面、圆角、内边距与水波纹；'
-                                  'hover / 选中仍由页面按需组合。',
-                            ),
-                            SizedBox(width: sp.sp3),
-                            sampleCard(
-                              '毛玻璃',
-                              '卡片负责表面、圆角、内边距与水波纹；'
-                                  'hover / 选中仍由页面按需组合。',
-                              tone: CCardTone.glass,
-                            ),
+                          sampleCard(
+                            '实色',
+                            '卡片负责表面、圆角、内边距与水波纹；'
+                                'hover / 选中仍由页面按需组合。',
+                          ),
+                          SizedBox(width: sp.sp3),
+                          sampleCard(
+                            '毛玻璃',
+                            '卡片负责表面、圆角、内边距与水波纹；'
+                                'hover / 选中仍由页面按需组合。',
+                            tone: CCardTone.glass,
+                          ),
                         ],
                       ),
                       SizedBox(height: sp.sp3),
@@ -1394,8 +1394,6 @@ class _ComponentsPageState extends State<_ComponentsPage> {
           demo(
             '起点对齐',
             CPopover(
-              minWidth: 180,
-              maxWidth: 220,
               triggerBuilder: (context, open, toggle) => CIconButton(
                 size: CIconButtonSize.sm,
                 icon: const Icon(Icons.more_horiz),
@@ -1454,7 +1452,6 @@ class _ComponentsPageState extends State<_ComponentsPage> {
           demo(
             '终点对齐',
             CPopover(
-              minWidth: 180,
               alignEnd: true,
               triggerBuilder: (context, open, toggle) {
                 final kindLabel = switch (_kind) {

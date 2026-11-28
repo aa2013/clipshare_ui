@@ -45,17 +45,23 @@ class CContextMenuPanel extends StatelessWidget {
     required List<CMenuEntry> entries,
   }) async {
     final overlay = Overlay.of(context);
+    final panelKey = GlobalKey();
     late OverlayEntry entry;
     entry = OverlayEntry(
       builder: (ctx) {
         final size = MediaQuery.sizeOf(ctx);
+        final panelBox =
+            panelKey.currentContext?.findRenderObject() as RenderBox?;
+        final panelSize = panelBox != null && panelBox.hasSize
+            ? panelBox.size
+            : const Size(180, 240);
         final left = globalPosition.dx.clamp(
           4.0,
-          (size.width - 190).clamp(4.0, size.width),
+          (size.width - panelSize.width - 4).clamp(4.0, size.width),
         );
         final top = globalPosition.dy.clamp(
           4.0,
-          (size.height - 240).clamp(4.0, size.height),
+          (size.height - panelSize.height - 4).clamp(4.0, size.height),
         );
         return Stack(
           // Menu shadow may extend past the overlay bounds near screen edges.
@@ -73,6 +79,7 @@ class CContextMenuPanel extends StatelessWidget {
               child: Material(
                 type: MaterialType.transparency,
                 child: CContextMenuPanel(
+                  key: panelKey,
                   entries: entries,
                   onDismiss: () => entry.remove(),
                 ),
@@ -83,6 +90,9 @@ class CContextMenuPanel extends StatelessWidget {
       },
     );
     overlay.insert(entry);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (entry.mounted) entry.markNeedsBuild();
+    });
   }
 
   @override
@@ -92,32 +102,44 @@ class CContextMenuPanel extends StatelessWidget {
     final sp = context.cSpacings;
     final shadows = context.cShadows;
 
+    final maxWidth = (MediaQuery.sizeOf(context).width - 8).clamp(
+      0.0,
+      double.infinity,
+    );
     return ConstrainedBox(
-      constraints: BoxConstraints(minWidth: minWidth, maxWidth: 260),
-      child: CGlassSurface(
-        borderRadius: radii.borderMd,
-        boxShadow: shadows.pop,
-        padding: const EdgeInsets.all(6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final entry in entries)
-              if (entry.isSeparator)
-                Container(
-                  height: 1,
-                  margin: EdgeInsets.symmetric(vertical: 4, horizontal: sp.sp2),
-                  color: colors.line,
-                )
-              else
-                _MenuItemTile(
-                  entry: entry,
-                  onTap: () {
-                    onDismiss();
-                    entry.onTap?.call();
-                  },
-                ),
-          ],
+      constraints: BoxConstraints(
+        minWidth: minWidth.clamp(0.0, maxWidth),
+        maxWidth: maxWidth,
+      ),
+      child: IntrinsicWidth(
+        child: CGlassSurface(
+          borderRadius: radii.borderMd,
+          boxShadow: shadows.pop,
+          padding: const EdgeInsets.all(6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final entry in entries)
+                if (entry.isSeparator)
+                  Container(
+                    height: 1,
+                    margin: EdgeInsets.symmetric(
+                      vertical: 4,
+                      horizontal: sp.sp2,
+                    ),
+                    color: colors.line,
+                  )
+                else
+                  _MenuItemTile(
+                    entry: entry,
+                    onTap: () {
+                      onDismiss();
+                      entry.onTap?.call();
+                    },
+                  ),
+            ],
+          ),
         ),
       ),
     );
