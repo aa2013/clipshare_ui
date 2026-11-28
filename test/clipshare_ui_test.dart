@@ -511,6 +511,22 @@ void main() {
       expect(dialogOpen, isFalse);
     });
 
+    testWidgets('CXferBar fill window tracks value', (tester) async {
+      const barWidth = 400.0;
+      Widget host(double value) =>
+          wrap(SizedBox(width: barWidth, child: CXferBar(value: value)));
+
+      await tester.pumpWidget(host(50));
+      // 首帧即落位，两层各有一份居中百分比文本
+      expect(tester.getSize(find.byType(AnimatedPositioned)).width, closeTo(200, 0.01));
+      expect(find.text('50%'), findsNWidgets(2));
+
+      await tester.pumpWidget(host(75));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byType(AnimatedPositioned)).width, closeTo(300, 0.01));
+      expect(find.text('75%'), findsNWidgets(2));
+    });
+
     testWidgets(
       'CYearGrid, CMonthPanel, CMonthRangePicker, CSelectionMenu, CTooltip render',
       (tester) async {

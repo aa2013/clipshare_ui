@@ -71,22 +71,30 @@ class CXferBar extends StatelessWidget {
         height: 22,
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final fillWidth = constraints.maxWidth * (clamped / 100);
+            final barWidth = constraints.maxWidth;
+            final fillWidth = barWidth * (clamped / 100);
             return Stack(
               fit: StackFit.expand,
               children: [
                 ColoredBox(color: colors.surface3),
                 buildLabels(colors.muted),
-                AnimatedContainer(
+                // 品牌层：裁剪窗宽=进度，内部仍按整条宽排版（OverflowBox
+                // 允许溢出），两层文本位置一致，只有窗口随进度右移，
+                // 对齐 web 的 clip-path: inset(0 calc(100% - var(--p)) 0 0)
+                AnimatedPositioned(
                   duration: motion.transLg,
                   curve: motion.easeInOut,
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
                   width: fillWidth,
                   child: ClipRect(
-                    child: Align(
+                    child: OverflowBox(
                       alignment: Alignment.centerLeft,
-                      widthFactor: 1,
+                      minWidth: 0,
+                      maxWidth: barWidth,
                       child: SizedBox(
-                        width: constraints.maxWidth,
+                        width: barWidth,
                         height: 22,
                         child: ColoredBox(
                           color: colors.brandFill,
