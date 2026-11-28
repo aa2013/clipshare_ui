@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -58,12 +59,7 @@ class CGlassSurface extends StatelessWidget {
       // Backdrop saturate (web backdrop-filter saturate) has no dart:ui
       // ImageFilter counterpart in the current SDK; blur-only is the
       // supported degradation and reads near-identical over neutral content.
-      //
-      // CanvasKit bounds the backdrop snapshot to the filtered layer, so the
-      // blur kernel samples transparent black just beyond the panel edge and
-      // drags a dark fringe inward (small panels read ~30 gray levels darker
-      // than the web). Grow the filtered area by ~3x sigma; the ClipRRect
-      // below trims the overscan back to the panel bounds.
+      // Preserve the expanded CanvasKit filter bounds at rounded edges.
       final margin = (resolvedSigma * 3).clamp(24.0, 96.0);
       content = Stack(
         clipBehavior: Clip.none,
@@ -96,24 +92,30 @@ class CGlassSurface extends StatelessWidget {
       return clipped;
     }
 
-    // Paint the shadow above the blur layer: the filter snapshots everything
-    // already on the canvas, so a shadow painted below would be blurred into
-    // the panel interior and darken it. A hole-punched clip keeps the shadow
-    // in the ring outside the border box only — Flutter does not clip a
-    // shadow's own rect, so an unclipped overlay would smear the blurred
-    // shadow across the translucent glass interior. Positioned.fill pins the
-    // host to the panel size (a childless DecoratedBox in a Stack collapses
-    // to 0x0 and paints nothing).
+    final shadowExtent = boxShadow!.fold<double>(1, (current, shadow) {
+      final offset = math.max(shadow.offset.dx.abs(), shadow.offset.dy.abs());
+      return math.max(
+        current,
+        offset + shadow.blurSigma * 3 + shadow.spreadRadius.abs() + 1,
+      );
+    });
     return Stack(
       clipBehavior: Clip.none,
+      fit: StackFit.passthrough,
       children: [
         clipped,
-        Positioned.fill(
+        // Paint after the backdrop, with a full-size canvas for the shadow.
+        Positioned(
+          left: -shadowExtent,
+          top: -shadowExtent,
+          right: -shadowExtent,
+          bottom: -shadowExtent,
           child: IgnorePointer(
-            child: ClipPath(
-              clipper: _OutsidePanelClipper(resolvedRadius),
-              child: DecoratedBox(
-                decoration: BoxDecoration(boxShadow: boxShadow),
+            child: CustomPaint(
+              painter: _CGlassShadowPainter(
+                borderRadius: resolvedRadius,
+                shadows: boxShadow!,
+                inset: shadowExtent,
               ),
             ),
           ),
@@ -123,20 +125,50 @@ class CGlassSurface extends StatelessWidget {
   }
 }
 
-/// Clip region = everything around the panel's rounded rect (shadow ring).
-class _OutsidePanelClipper extends CustomClipper<Path> {
-  const _OutsidePanelClipper(this.radius);
+class _CGlassShadowPainter extends CustomPainter {
+  const _CGlassShadowPainter({
+    required this.borderRadius,
+    required this.shadows,
+    required this.inset,
+  });
 
-  final BorderRadius radius;
+  final BorderRadius borderRadius;
+  final List<BoxShadow> shadows;
+  final double inset;
 
   @override
-  Path getClip(Size size) {
-    final outer = Path()..addRect(Offset.zero & size);
-    final inner = Path()..addRRect(radius.toRRect(Offset.zero & size));
-    return Path.combine(PathOperation.difference, outer, inner);
+  void paint(Canvas canvas, Size size) {
+    final panelBounds = Rect.fromLTWH(
+      inset,
+      inset,
+      size.width - inset * 2,
+      size.height - inset * 2,
+    );
+    if (panelBounds.isEmpty) return;
+
+    final panel = borderRadius.toRRect(panelBounds);
+    // Clear the panel interior in an isolated layer to keep its shadow off the glass.
+    canvas.saveLayer(Offset.zero & size, Paint());
+    for (final shadow in shadows) {
+      final shadowPanel = panel
+          .inflate(shadow.spreadRadius)
+          .shift(shadow.offset);
+      canvas.drawRRect(shadowPanel, shadow.toPaint());
+    }
+    canvas.drawRRect(panel, Paint()..blendMode = BlendMode.clear);
+    canvas.restore();
   }
 
   @override
-  bool shouldReclip(_OutsidePanelClipper oldClipper) =>
-      oldClipper.radius != radius;
+  bool shouldRepaint(covariant _CGlassShadowPainter oldDelegate) {
+    if (oldDelegate.borderRadius != borderRadius ||
+        oldDelegate.inset != inset ||
+        oldDelegate.shadows.length != shadows.length) {
+      return true;
+    }
+    for (var i = 0; i < shadows.length; i++) {
+      if (oldDelegate.shadows[i] != shadows[i]) return true;
+    }
+    return false;
+  }
 }

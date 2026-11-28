@@ -1,6 +1,173 @@
+import 'dart:ui' as ui;
+
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+const _glassPanelBounds = Rect.fromLTWH(100, 84, 120, 88);
+
+Map<String, Offset> _glassProbePoints(BorderRadius radius) {
+  const panel = _glassPanelBounds;
+  // Stay near the rounded corner while leaving an antialiasing margin, so normal edge blending is not treated as contamination.
+  Offset cornerInset(Radius corner) => Offset(corner.x * 0.3 + 3, corner.y * 0.3 + 3);
+  final topRight = cornerInset(radius.topRight);
+  final bottomLeft = cornerInset(radius.bottomLeft);
+  return {
+    'inside center': panel.center,
+    'inside left': panel.centerLeft + const Offset(2, 0),
+    'inside right': panel.centerRight - const Offset(3, 0),
+    'inside top': panel.topCenter + const Offset(0, 2),
+    'inside bottom': panel.bottomCenter - const Offset(0, 3),
+    'inside top-left corner': panel.topLeft + cornerInset(radius.topLeft),
+    'inside top-right corner':
+        panel.topRight + Offset(-topRight.dx, topRight.dy),
+    'inside bottom-right corner':
+        panel.bottomRight - cornerInset(radius.bottomRight),
+    'inside bottom-left corner':
+        panel.bottomLeft + Offset(bottomLeft.dx, -bottomLeft.dy),
+    'outside left': panel.centerLeft - const Offset(4, 0),
+    'outside right': panel.centerRight + const Offset(3, 0),
+    'outside top': panel.topCenter - const Offset(0, 4),
+    'outside bottom': panel.bottomCenter + const Offset(0, 3),
+    'untouched background': const Offset(16, 16),
+  };
+}
+
+void _expectGlassPixel(
+  List<int> actual,
+  Color expected, {
+  required String reason,
+}) {
+  final argb = expected.toARGB32();
+  final channels = [
+    (argb >> 16) & 0xff,
+    (argb >> 8) & 0xff,
+    argb & 0xff,
+    (argb >> 24) & 0xff,
+  ];
+  for (var channel = 0; channel < channels.length; channel++) {
+    expect(
+      actual[channel],
+      closeTo(channels[channel], 2),
+      reason: '$reason, absolute RGBA channel $channel',
+    );
+  }
+}
+
+Future<Map<String, List<int>>> _captureGlassSamples(
+  WidgetTester tester, {
+  required ThemeData theme,
+  required Color background,
+  required BorderRadius radius,
+  required List<BoxShadow>? shadows,
+  required Map<String, Offset> points,
+}) async {
+  final key = UniqueKey();
+  final link = LayerLink();
+  final entries = [
+    OverlayEntry(
+      builder: (_) => Stack(
+        children: [
+          Positioned.fill(child: ColoredBox(color: background)),
+          Positioned(
+            left: _glassPanelBounds.left,
+            top: _glassPanelBounds.top - 24,
+            width: _glassPanelBounds.width,
+            height: 24,
+            child: CompositedTransformTarget(
+              link: link,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ],
+      ),
+    ),
+    OverlayEntry(
+      builder: (_) => Stack(
+        clipBehavior: Clip.none,
+        children: [
+          CompositedTransformFollower(
+            link: link,
+            showWhenUnlinked: false,
+            targetAnchor: Alignment.bottomLeft,
+            followerAnchor: Alignment.topLeft,
+            child: Material(
+              type: MaterialType.transparency,
+              child: SizedBox.fromSize(
+                size: _glassPanelBounds.size,
+                child: CGlassSurface(
+                  borderRadius: radius,
+                  boxShadow: shadows,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  ];
+  try {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 320,
+              height: 256,
+              // Capture the shared ancestor of the page background and the real overlay to preserve the backdrop input.
+              child: RepaintBoundary(
+                key: key,
+                child: Overlay(initialEntries: entries),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(CGlassSurface)), _glassPanelBounds.size);
+    expect(
+      tester.getTopLeft(find.byType(CGlassSurface)),
+      tester.getTopLeft(find.byKey(key)) + _glassPanelBounds.topLeft,
+    );
+    final boundary = tester.renderObject<RenderRepaintBoundary>(
+      find.byKey(key),
+    );
+    return (await tester.runAsync(() async {
+      final image = await boundary.toImage(pixelRatio: 1);
+      try {
+        final bytes = (await image.toByteData(
+          format: ui.ImageByteFormat.rawRgba,
+        ))!;
+        return {
+          for (final point in points.entries)
+            point.key: [
+              for (var channel = 0; channel < 4; channel++)
+                bytes.getUint8(
+                  (point.value.dy.floor() * image.width +
+                              point.value.dx.floor()) *
+                          4 +
+                      channel,
+                ),
+            ],
+        };
+      } finally {
+        image.dispose();
+      }
+    }))!;
+  } finally {
+    for (final entry in entries) {
+      entry.remove();
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+    for (final entry in entries) {
+      entry.dispose();
+    }
+  }
+}
 
 void main() {
   group('CTheme', () {
@@ -85,6 +252,116 @@ void main() {
         theme: CTheme.light(material: material),
         home: Scaffold(body: Center(child: child)),
       );
+    }
+
+    for (final brightness in Brightness.values) {
+      for (final blur in [true, false]) {
+        testWidgets(
+          'CGlassSurface ${brightness.name} blur=$blur keeps shadows outside',
+          (tester) async {
+            final previousDisableShadows = debugDisableShadows;
+            debugDisableShadows = false;
+            addTearDown(() => debugDisableShadows = previousDisableShadows);
+            final material = CMaterialConfig(useBlur: blur);
+            final theme = brightness == Brightness.light
+                ? CTheme.light(material: material)
+                : CTheme.dark(material: material);
+            final colors = theme.extension<AppColors>()!;
+            final pop = theme.extension<CShadows>()!.pop;
+            final shadowColor = pop.first.color.withValues(alpha: 0.6);
+            final scenarios = [
+              (name: 'pop', radius: BorderRadius.circular(8), shadows: pop),
+              (
+                name: 'negative offset, spread, asymmetric corners',
+                radius: const BorderRadius.only(
+                  topLeft: Radius.circular(24),
+                  topRight: Radius.elliptical(12, 20),
+                  bottomRight: Radius.circular(18),
+                  bottomLeft: Radius.elliptical(20, 12),
+                ),
+                shadows: [
+                  BoxShadow(
+                    color: shadowColor,
+                    offset: const Offset(-10, -8),
+                    blurRadius: 16,
+                    spreadRadius: 4,
+                  ),
+                ],
+              ),
+              (
+                name: 'horizontal offset, negative spread',
+                radius: BorderRadius.circular(16),
+                shadows: [
+                  BoxShadow(
+                    color: shadowColor,
+                    offset: const Offset(12, 0),
+                    blurRadius: 18,
+                    spreadRadius: -2,
+                  ),
+                ],
+              ),
+            ];
+            final expectedPanel = blur
+                ? Color.alphaBlend(colors.glassBg, colors.surface)
+                : colors.surface;
+
+            try {
+              for (final scenario in scenarios) {
+                final points = _glassProbePoints(scenario.radius);
+                Future<Map<String, List<int>>> capture(
+                  List<BoxShadow>? shadows,
+                ) => _captureGlassSamples(
+                  tester,
+                  theme: theme,
+                  background: colors.surface,
+                  radius: scenario.radius,
+                  shadows: shadows,
+                  points: points,
+                );
+
+                final withoutShadow = await capture(null);
+                final withShadow = await capture(scenario.shadows);
+                for (final name in points.keys) {
+                  final reason = '${scenario.name}, $name';
+                  final baseline = withoutShadow[name]!;
+                  final actual = withShadow[name]!;
+                  if (name.startsWith('inside')) {
+                    // Check absolute colors so both shadowed and unshadowed cases cannot pass with the same gray contamination.
+                    _expectGlassPixel(baseline, expectedPanel, reason: reason);
+                    _expectGlassPixel(actual, expectedPanel, reason: reason);
+                    for (var channel = 0; channel < actual.length; channel++) {
+                      expect(
+                        actual[channel],
+                        closeTo(baseline[channel], 1),
+                        reason: '$reason, shadow changed channel $channel',
+                      );
+                    }
+                  } else {
+                    _expectGlassPixel(baseline, colors.surface, reason: reason);
+                    expect(
+                      actual[3],
+                      255,
+                      reason: '$reason, background erased',
+                    );
+                    if (name.startsWith('outside')) {
+                      expect(
+                        actual.take(3).reduce((a, b) => a + b),
+                        lessThan(baseline.take(3).reduce((a, b) => a + b)),
+                        reason: '$reason, external shadow missing',
+                      );
+                    } else {
+                      _expectGlassPixel(actual, colors.surface, reason: reason);
+                    }
+                  }
+                }
+              }
+            } finally {
+              debugDisableShadows = previousDisableShadows;
+            }
+          },
+          timeout: const Timeout(Duration(seconds: 30)),
+        );
+      }
     }
 
     testWidgets('CButton, CIconButton, CFab, and CChip trigger callbacks', (

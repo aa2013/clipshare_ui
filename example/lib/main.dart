@@ -475,7 +475,8 @@ class _ComponentsPageState extends State<_ComponentsPage> {
       String body, {
       CCardTone tone = CCardTone.plain,
     }) {
-      return Expanded(
+      return Flexible(
+        fit: FlexFit.loose,
         child: CCard(
           tone: tone,
           child: Column(
@@ -537,10 +538,9 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                             sampleCard(
                               '实色',
                               '卡片负责表面、圆角、内边距与水波纹；'
@@ -553,8 +553,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                                   'hover / 选中仍由页面按需组合。',
                               tone: CCardTone.glass,
                             ),
-                          ],
-                        ),
+                        ],
                       ),
                       SizedBox(height: sp.sp3),
                       CCard(

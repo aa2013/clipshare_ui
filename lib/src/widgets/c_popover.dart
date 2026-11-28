@@ -12,7 +12,8 @@ class CPopover extends StatefulWidget {
     required this.triggerBuilder,
     required this.contentBuilder,
     this.gap = 6,
-    this.minWidth = 200,
+    // Match the web popover's compact minimum; content can still grow to maxWidth.
+    this.minWidth = 120,
     this.maxWidth = 280,
     this.maxHeight = 320,
     this.alignEnd = false,
