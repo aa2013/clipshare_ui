@@ -21,11 +21,19 @@ class CDatePicker extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.placeholder = 'Select date',
+    this.weekdayLabels = const ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+    this.cancelLabel = 'Cancel',
+    this.confirmLabel = 'Confirm',
   });
 
   final DateTime? value;
   final ValueChanged<DateTime?> onChanged;
   final String placeholder;
+
+  /// Weekday headers in Monday-first order (web FIRST_DAY_OF_WEEK = 1).
+  final List<String> weekdayLabels;
+  final String cancelLabel;
+  final String confirmLabel;
 
   String _format(DateTime d) {
     final m = d.month.toString().padLeft(2, '0');
@@ -87,6 +95,9 @@ class CDatePicker extends StatelessWidget {
             initialStart: value,
             initialEnd: value,
             rangeMode: false,
+            weekdayLabels: weekdayLabels,
+            cancelLabel: cancelLabel,
+            confirmLabel: confirmLabel,
             onCancel: close,
             onConfirm: (start, _) {
               onChanged(start);
@@ -115,12 +126,20 @@ class CDateRangePicker extends StatelessWidget {
     required this.onChanged,
     this.startPlaceholder = 'Start date',
     this.endPlaceholder = 'End date',
+    this.weekdayLabels = const ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+    this.cancelLabel = 'Cancel',
+    this.confirmLabel = 'Confirm',
   });
 
   final CDateRange value;
   final ValueChanged<CDateRange> onChanged;
   final String startPlaceholder;
   final String endPlaceholder;
+
+  /// Weekday headers in Monday-first order (web FIRST_DAY_OF_WEEK = 1).
+  final List<String> weekdayLabels;
+  final String cancelLabel;
+  final String confirmLabel;
 
   String _format(DateTime d) {
     final m = d.month.toString().padLeft(2, '0');
@@ -213,6 +232,9 @@ class CDateRangePicker extends StatelessWidget {
               initialStart: value.start,
               initialEnd: value.end,
               rangeMode: true,
+              weekdayLabels: weekdayLabels,
+              cancelLabel: cancelLabel,
+              confirmLabel: confirmLabel,
               onCancel: close,
               onConfirm: (start, end) {
                 if (start != null && end != null) {
@@ -241,6 +263,9 @@ class _CalendarPopoverBody extends StatefulWidget {
     required this.initialStart,
     required this.initialEnd,
     required this.rangeMode,
+    required this.weekdayLabels,
+    required this.cancelLabel,
+    required this.confirmLabel,
     required this.onCancel,
     required this.onConfirm,
   });
@@ -248,6 +273,9 @@ class _CalendarPopoverBody extends StatefulWidget {
   final DateTime? initialStart;
   final DateTime? initialEnd;
   final bool rangeMode;
+  final List<String> weekdayLabels;
+  final String cancelLabel;
+  final String confirmLabel;
   final VoidCallback onCancel;
   final void Function(DateTime? start, DateTime? end) onConfirm;
 
@@ -387,7 +415,7 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
               mainAxisExtent: 37,
             ),
             children: [
-              for (final w in const ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
+              for (final w in widget.weekdayLabels)
                 Center(
                   child: Text(
                     w,
@@ -404,7 +432,9 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
                       final isEnd = _end != null && _sameDay(day, _end!);
                       final isEdge = isStart || isEnd;
                       final isSingle =
-                          _start != null && _sameDay(_start!, _end!);
+                          _start != null &&
+                          _end != null &&
+                          _sameDay(_start!, _end!);
                       final inRange =
                           _start != null &&
                           _end != null &&
@@ -419,6 +449,10 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
                           _start != null &&
                           _end != null &&
                           (isEdge || inRange);
+                      // ignore: avoid_print
+                      print(
+                        'day=${day.day} edge=$isEdge inRange=$inRange band=$showBand',
+                      );
                       return Stack(
                         children: [
                           if (showBand)
@@ -494,14 +528,14 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
             CButton(
-              label: 'Cancel',
+              label: widget.cancelLabel,
               size: CButtonSize.sm,
               tone: CButtonTone.plain,
               onPressed: widget.onCancel,
             ),
             SizedBox(width: sp.sp1),
             CButton(
-              label: 'Confirm',
+              label: widget.confirmLabel,
               size: CButtonSize.sm,
               onPressed: () => widget.onConfirm(_start, _end),
             ),

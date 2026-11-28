@@ -16,6 +16,7 @@ class CTooltip extends StatefulWidget {
     super.key,
     required this.message,
     required this.child,
+    this.rich,
     this.placement = CTooltipPlacement.above,
     this.waitDuration = const Duration(milliseconds: 120),
     this.disabled = false,
@@ -26,6 +27,10 @@ class CTooltip extends StatefulWidget {
   final CTooltipPlacement placement;
   final Duration waitDuration;
   final bool disabled;
+
+  /// Rich panel body (icon + title + body on the web); falls back to a plain
+  /// [message] text when null.
+  final Widget? rich;
 
   @override
   State<CTooltip> createState() => _CTooltipState();
@@ -44,7 +49,9 @@ class _CTooltipState extends State<CTooltip> {
   bool get _open => _entry != null;
 
   void _show() {
-    if (widget.disabled || widget.message.isEmpty || _open) return;
+    if (widget.disabled || (widget.message.isEmpty && widget.rich == null)) {
+      return;
+    }
     _placement = widget.placement;
     _timer = Timer(widget.waitDuration, () {
       _entry = OverlayEntry(builder: _buildPanel);
@@ -150,14 +157,16 @@ class _CTooltipState extends State<CTooltip> {
                 color: colors.glassBg,
                 boxShadow: shadows.pop,
                 padding: EdgeInsets.symmetric(horizontal: sp.sp3, vertical: 6),
-                child: Text(
-                  widget.message,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: colors.ink,
-                    height: 1.35,
-                  ),
-                ),
+                child:
+                    widget.rich ??
+                    Text(
+                      widget.message,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colors.ink,
+                        height: 1.35,
+                      ),
+                    ),
               ),
             ),
           ),

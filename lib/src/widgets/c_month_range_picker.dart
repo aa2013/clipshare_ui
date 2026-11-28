@@ -23,12 +23,33 @@ class CMonthRangePicker extends StatelessWidget {
     required this.onChanged,
     this.startPlaceholder = 'Start month',
     this.endPlaceholder = 'End month',
+    this.cancelLabel = 'Cancel',
+    this.confirmLabel = 'Confirm',
+    this.monthLabels = const [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ],
   });
 
   final CMonthRange value;
   final ValueChanged<CMonthRange> onChanged;
   final String startPlaceholder;
   final String endPlaceholder;
+  final String cancelLabel;
+  final String confirmLabel;
+
+  /// Month cell labels, January first (web formats via Intl per locale).
+  final List<String> monthLabels;
 
   @override
   Widget build(BuildContext context) {
@@ -103,6 +124,9 @@ class CMonthRangePicker extends StatelessWidget {
           contentBuilder: (context, close) => _MonthRangePopoverBody(
             initialStart: value.start,
             initialEnd: value.end,
+            cancelLabel: cancelLabel,
+            confirmLabel: confirmLabel,
+            monthLabels: monthLabels,
             onCancel: close,
             onConfirm: (start, end) {
               if (start != null && end != null) {
@@ -129,12 +153,18 @@ class _MonthRangePopoverBody extends StatefulWidget {
   const _MonthRangePopoverBody({
     required this.initialStart,
     required this.initialEnd,
+    required this.cancelLabel,
+    required this.confirmLabel,
+    required this.monthLabels,
     required this.onCancel,
     required this.onConfirm,
   });
 
   final CMonthValue? initialStart;
   final CMonthValue? initialEnd;
+  final String cancelLabel;
+  final String confirmLabel;
+  final List<String> monthLabels;
   final VoidCallback onCancel;
   final void Function(CMonthValue? start, CMonthValue? end) onConfirm;
 
@@ -179,6 +209,7 @@ class _MonthRangePopoverBodyState extends State<_MonthRangePopoverBody> {
           year: _year,
           start: _start,
           end: _end,
+          monthLabels: widget.monthLabels,
           onYearChanged: (next) => setState(() => _year = next),
           onSelectMonth: _pickMonth,
         ),
@@ -187,14 +218,14 @@ class _MonthRangePopoverBodyState extends State<_MonthRangePopoverBody> {
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
             CButton(
-              label: 'Cancel',
+              label: widget.cancelLabel,
               size: CButtonSize.sm,
               tone: CButtonTone.plain,
               onPressed: widget.onCancel,
             ),
             SizedBox(width: sp.sp1),
             CButton(
-              label: 'Confirm',
+              label: widget.confirmLabel,
               size: CButtonSize.sm,
               onPressed: () => widget.onConfirm(_start, _end),
             ),

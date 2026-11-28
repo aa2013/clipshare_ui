@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/c_theme_context.dart';
 
@@ -39,11 +40,21 @@ class _CSliderState extends State<CSlider> {
   static const double _knobSize = 16;
   static const Duration _bubbleLinger = Duration(milliseconds: 120);
 
+  final FocusNode _focusNode = FocusNode(debugLabel: 'CSlider');
   bool _hoveringRail = false;
   bool _hoveringThumb = false;
   bool _dragging = false;
+  // Keyboard-focus state (web :focus-visible): only keyboard interaction
+  // lights it, so a mouse click that also focuses keeps the bubble hidden.
+  bool _keyboardFocused = false;
   bool _bubbleOpen = false;
   Timer? _hideTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.onKeyEvent = _onKey;
+  }
 
   bool get _enabled => !widget.disabled && widget.onChanged != null;
 
@@ -61,7 +72,7 @@ class _CSliderState extends State<CSlider> {
   }
 
   void _syncBubble() {
-    if (_hoveringThumb || _dragging) {
+    if (_hoveringThumb || _dragging || _keyboardFocused) {
       _hideTimer?.cancel();
       _hideTimer = null;
       if (!_bubbleOpen) setState(() => _bubbleOpen = true);
@@ -71,6 +82,42 @@ class _CSliderState extends State<CSlider> {
         if (mounted) setState(() => _bubbleOpen = false);
       });
     }
+  }
+
+  /// Web parity: ArrowLeft/Down step back, ArrowRight/Up step forward,
+  /// Home/End jump to the endpoints. Bubble follows the keyboard focus.
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    if (!_enabled || _span <= 0) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    double? next;
+    switch (key) {
+      case LogicalKeyboardKey.arrowLeft:
+      case LogicalKeyboardKey.arrowDown:
+        next = widget.value - widget.step;
+        break;
+      case LogicalKeyboardKey.arrowRight:
+      case LogicalKeyboardKey.arrowUp:
+        next = widget.value + widget.step;
+        break;
+      case LogicalKeyboardKey.home:
+        next = widget.min;
+        break;
+      case LogicalKeyboardKey.end:
+        next = widget.max;
+        break;
+      default:
+        return KeyEventResult.ignored;
+    }
+    final committed = _quantize(next);
+    if (committed != widget.value) {
+      widget.onChanged?.call(committed);
+    }
+    setState(() => _keyboardFocused = true);
+    _syncBubble();
+    return KeyEventResult.handled;
   }
 
   double _quantize(double raw) {
@@ -97,6 +144,7 @@ class _CSliderState extends State<CSlider> {
   @override
   void dispose() {
     _hideTimer?.cancel();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -160,12 +208,20 @@ class _CSliderState extends State<CSlider> {
                   child: GestureDetector(
                     behavior: HitTestBehavior.translucent,
                     onTapDown: _enabled
-                        ? (details) =>
-                              _commitFromDx(details.localPosition.dx, railWidth)
+                        ? (details) {
+                            _focusNode.requestFocus();
+                            setState(() => _keyboardFocused = false);
+                            _syncBubble();
+                            _commitFromDx(details.localPosition.dx, railWidth);
+                          }
                         : null,
                     onHorizontalDragStart: _enabled
                         ? (details) {
-                            setState(() => _dragging = true);
+                            _focusNode.requestFocus();
+                            setState(() {
+                              _dragging = true;
+                              _keyboardFocused = false;
+                            });
                             _syncBubble();
                             _commitFromDx(details.localPosition.dx, railWidth);
                           }
@@ -186,117 +242,132 @@ class _CSliderState extends State<CSlider> {
                             _syncBubble();
                           }
                         : null,
-                    child: SizedBox(
-                      height: 24,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        alignment: Alignment.centerLeft,
-                        children: [
-                          AnimatedContainer(
-                            duration: motion.micro,
-                            height: 4,
-                            width: railWidth,
-                            decoration: BoxDecoration(
-                              color: _enabled && _hoveringRail
-                                  ? colors.surface3
-                                  : colors.surface2,
-                              borderRadius: radii.borderFull,
+                    child: Focus(
+                      focusNode: _focusNode,
+                      onFocusChange: (focused) {
+                        if (!focused && mounted) {
+                          setState(() => _keyboardFocused = false);
+                          _syncBubble();
+                        }
+                      },
+                      child: SizedBox(
+                        height: 24,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          alignment: Alignment.centerLeft,
+                          children: [
+                            AnimatedContainer(
+                              duration: motion.micro,
+                              height: 4,
+                              width: railWidth,
+                              decoration: BoxDecoration(
+                                color: _enabled && _hoveringRail
+                                    ? colors.surface3
+                                    : colors.surface2,
+                                borderRadius: radii.borderFull,
+                              ),
                             ),
-                          ),
-                          AnimatedContainer(
-                            duration: _dragging ? Duration.zero : motion.micro,
-                            height: 4,
-                            width: thumbCenter,
-                            decoration: BoxDecoration(
-                              color: _enabled ? null : colors.faint,
-                              gradient: _enabled ? activeGradient : null,
-                              borderRadius: radii.borderFull,
+                            AnimatedContainer(
+                              duration: _dragging
+                                  ? Duration.zero
+                                  : motion.micro,
+                              height: 4,
+                              width: thumbCenter,
+                              decoration: BoxDecoration(
+                                color: _enabled ? null : colors.faint,
+                                gradient: _enabled ? activeGradient : null,
+                                borderRadius: radii.borderFull,
+                              ),
                             ),
-                          ),
-                          AnimatedPositioned(
-                            duration: _dragging ? Duration.zero : motion.micro,
-                            left: thumbCenter - _knobSize / 2,
-                            top: 4,
-                            width: _knobSize,
-                            height: _knobSize,
-                            child: MouseRegion(
-                              onEnter: _enabled
-                                  ? (_) {
-                                      setState(() => _hoveringThumb = true);
-                                      _syncBubble();
-                                    }
-                                  : null,
-                              onExit: _enabled
-                                  ? (_) {
-                                      setState(() => _hoveringThumb = false);
-                                      _syncBubble();
-                                    }
-                                  : null,
-                              child: Stack(
-                                clipBehavior: Clip.none,
-                                alignment: Alignment.center,
-                                children: [
-                                  AnimatedScale(
-                                    scale: dotScale,
-                                    duration: motion.micro,
-                                    curve: motion.ease,
-                                    child: Container(
-                                      width: _knobSize,
-                                      height: _knobSize,
-                                      decoration: BoxDecoration(
-                                        color: _enabled ? null : colors.faint,
-                                        gradient: _enabled
-                                            ? activeGradient
-                                            : null,
-                                        shape: BoxShape.circle,
-                                        boxShadow: _enabled
-                                            ? [
-                                                if (_hoveringThumb || _dragging)
-                                                  BoxShadow(
-                                                    color: colors.brandHoverBg,
-                                                    spreadRadius: _dragging
-                                                        ? 4
-                                                        : 3,
-                                                  ),
-                                                ...shadows.pop.take(1),
-                                              ]
-                                            : null,
+                            AnimatedPositioned(
+                              duration: _dragging
+                                  ? Duration.zero
+                                  : motion.micro,
+                              left: thumbCenter - _knobSize / 2,
+                              top: 4,
+                              width: _knobSize,
+                              height: _knobSize,
+                              child: MouseRegion(
+                                onEnter: _enabled
+                                    ? (_) {
+                                        setState(() => _hoveringThumb = true);
+                                        _syncBubble();
+                                      }
+                                    : null,
+                                onExit: _enabled
+                                    ? (_) {
+                                        setState(() => _hoveringThumb = false);
+                                        _syncBubble();
+                                      }
+                                    : null,
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  alignment: Alignment.center,
+                                  children: [
+                                    AnimatedScale(
+                                      scale: dotScale,
+                                      duration: motion.micro,
+                                      curve: motion.ease,
+                                      child: Container(
+                                        width: _knobSize,
+                                        height: _knobSize,
+                                        decoration: BoxDecoration(
+                                          color: _enabled ? null : colors.faint,
+                                          gradient: _enabled
+                                              ? activeGradient
+                                              : null,
+                                          shape: BoxShape.circle,
+                                          boxShadow: _enabled
+                                              ? [
+                                                  if (_hoveringThumb ||
+                                                      _dragging)
+                                                    BoxShadow(
+                                                      color:
+                                                          colors.brandHoverBg,
+                                                      spreadRadius: _dragging
+                                                          ? 4
+                                                          : 3,
+                                                    ),
+                                                  ...shadows.pop.take(1),
+                                                ]
+                                              : null,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  Positioned(
-                                    bottom: _knobSize + 10,
-                                    child: IgnorePointer(
-                                      child: AnimatedOpacity(
-                                        opacity: _bubbleOpen ? 1.0 : 0.0,
-                                        duration: motion.micro,
-                                        child: Container(
-                                          padding: EdgeInsets.symmetric(
-                                            horizontal: sp.sp2,
-                                            vertical: 3,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: colors.brandSoft,
-                                            borderRadius: radii.borderMd,
-                                            boxShadow: shadows.pop,
-                                          ),
-                                          child: Text(
-                                            _format(widget.value),
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w500,
-                                              color: colors.brandSoftInk,
+                                    Positioned(
+                                      bottom: _knobSize + 10,
+                                      child: IgnorePointer(
+                                        child: AnimatedOpacity(
+                                          opacity: _bubbleOpen ? 1.0 : 0.0,
+                                          duration: motion.micro,
+                                          child: Container(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: sp.sp2,
+                                              vertical: 3,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: colors.brandSoft,
+                                              borderRadius: radii.borderMd,
+                                              boxShadow: shadows.pop,
+                                            ),
+                                            child: Text(
+                                              _format(widget.value),
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w500,
+                                                color: colors.brandSoftInk,
+                                              ),
                                             ),
                                           ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),

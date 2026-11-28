@@ -38,6 +38,20 @@ class CMonthPanel extends StatefulWidget {
     this.end,
     this.minYear = 1970,
     this.maxYear = 2100,
+    this.monthLabels = const [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ],
   });
 
   final int year;
@@ -48,27 +62,15 @@ class CMonthPanel extends StatefulWidget {
   final int minYear;
   final int maxYear;
 
+  /// Month cell labels, January first (web formats via Intl per locale).
+  final List<String> monthLabels;
+
   @override
   State<CMonthPanel> createState() => _CMonthPanelState();
 }
 
 class _CMonthPanelState extends State<CMonthPanel> {
   bool _yearMode = false;
-
-  static const _monthLabels = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -221,7 +223,7 @@ class _CMonthPanelState extends State<CMonthPanel> {
                         ),
                         alignment: Alignment.center,
                         child: Text(
-                          _monthLabels[index],
+                          widget.monthLabels[index],
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: isEdge || isCurrent

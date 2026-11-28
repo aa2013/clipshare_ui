@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/c_theme_context.dart';
 import 'c_glass_surface.dart';
@@ -19,6 +20,12 @@ class CSelectOption<T> {
 }
 
 /// Text-trigger dropdown selector with glass menu and left selection indicator.
+///
+/// Keyboard parity with the web CSelect: arrows cycle the highlight (closed
+/// loop, skipping disabled options), Home/End jump, Enter/Space commit, Esc
+/// closes, Tab closes and lets focus traversal proceed. Pointer-open starts
+/// without a highlight (hover drives it); keyboard-open presets the selected
+/// option, or the first pickable one.
 class CSelect<T> extends StatefulWidget {
   const CSelect({
     super.key,
@@ -43,10 +50,24 @@ class CSelect<T> extends StatefulWidget {
 
 class _CSelectState<T> extends State<CSelect<T>> {
   final LayerLink _link = LayerLink();
+  final FocusNode _focusNode = FocusNode(debugLabel: 'CSelect');
+  final Map<int, GlobalKey> _rowKeys = {};
+
   OverlayEntry? _entry;
+  // Keyboard highlight; -1 = none (pointer-open starts unhighlighted, hover
+  // takes over — same visual language as the web .is-active row).
+  int _active = -1;
   bool _hovered = false;
 
   bool get _open => _entry != null;
+
+  @override
+  void initState() {
+    super.initState();
+    // Attach on the node itself (same proven pattern as CRadio); the Focus
+    // widget's onKeyEvent param would fight the one InkWell installs.
+    _focusNode.onKeyEvent = _onKey;
+  }
 
   CSelectOption<T>? get _selectedOption {
     for (final option in widget.options) {
@@ -55,27 +76,64 @@ class _CSelectState<T> extends State<CSelect<T>> {
     return null;
   }
 
+  bool _pickable(int index) {
+    if (index < 0 || index >= widget.options.length) return false;
+    return !widget.options[index].disabled;
+  }
+
+  /// Closed-loop step from [from] by [step], skipping disabled options.
+  int _stepTo(int from, int step) {
+    final total = widget.options.length;
+    if (total == 0) return -1;
+    final start = from < 0 ? (step > 0 ? -1 : 0) : from;
+    for (var offset = 1; offset <= total; offset++) {
+      final candidate = ((start + step * offset) % total + total) % total;
+      if (_pickable(candidate)) return candidate;
+    }
+    return -1;
+  }
+
+  int get _firstPickable => _stepTo(-1, 1);
+  int get _lastPickable => _stepTo(widget.options.length, -1);
+
+  /// Initial highlight when opened from the keyboard: the selected option if
+  /// pickable, otherwise the first pickable one.
+  int get _initialActive {
+    final index = widget.options.indexWhere(
+      (option) => option.value == widget.value,
+    );
+    return _pickable(index) ? index : _firstPickable;
+  }
+
   void _toggle() {
     if (widget.disabled) return;
+    // Mirror native button behavior: clicking moves focus onto the trigger so
+    // the keyboard flow can continue from there.
+    _focusNode.requestFocus();
     if (_open) {
       _close();
     } else {
-      _openMenu();
+      _openMenu(keyboard: false);
     }
   }
 
-  void _openMenu() {
+  void _openMenu({required bool keyboard}) {
     if (_entry != null) return;
     final overlay = Overlay.of(context);
     final box = context.findRenderObject() as RenderBox?;
     final triggerWidth = box?.size.width ?? 120;
+    _rowKeys.clear();
+    for (var i = 0; i < widget.options.length; i++) {
+      _rowKeys[i] = GlobalKey();
+    }
+    setState(() => _active = keyboard ? _initialActive : -1);
 
     _entry = OverlayEntry(
       builder: (ctx) {
-        final colors = context.appColors;
-        final radii = context.cRadii;
-        final shadows = context.cShadows;
-        final sp = context.cSpacings;
+        final colors = ctx.appColors;
+        final radii = ctx.cRadii;
+        final shadows = ctx.cShadows;
+        final sp = ctx.cSpacings;
         return Stack(
           // Menu shadow may extend past the overlay bounds near screen edges.
           clipBehavior: Clip.none,
@@ -122,12 +180,19 @@ class _CSelectState<T> extends State<CSelect<T>> {
                               children: [
                                 for (final option in widget.options)
                                   _SelectOptionRow<T>(
+                                    key:
+                                        _rowKeys[widget.options.indexOf(
+                                          option,
+                                        )],
                                     option: option,
+                                    active:
+                                        widget.options.indexOf(option) ==
+                                        _active,
                                     selected: option.value == widget.value,
-                                    onTap: () {
-                                      _close();
-                                      widget.onChanged(option.value);
-                                    },
+                                    onHover: () => _hoverIndex(
+                                      widget.options.indexOf(option),
+                                    ),
+                                    onTap: () => _pick(option),
                                   ),
                               ],
                             ),
@@ -142,18 +207,113 @@ class _CSelectState<T> extends State<CSelect<T>> {
     );
     overlay.insert(_entry!);
     setState(() {});
+    if (keyboard && _active >= 0) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _scrollActiveIntoView(),
+      );
+    }
+  }
+
+  void _hoverIndex(int index) {
+    if (widget.options[index].disabled) return;
+    setState(() => _active = index);
+    _entry?.markNeedsBuild();
+  }
+
+  void _scrollActiveIntoView() {
+    final key = _rowKeys[_active];
+    final rowContext = key?.currentContext;
+    if (rowContext == null) return;
+    Scrollable.ensureVisible(
+      rowContext,
+      duration: const Duration(milliseconds: 120),
+      alignment: 0.1,
+    );
+  }
+
+  void _pick(CSelectOption<T> option) {
+    if (option.disabled) return;
+    _close();
+    widget.onChanged(option.value);
+  }
+
+  /// Keyboard flow, mirroring the web onTriggerKeydownAll: closed state opens
+  /// (with preset highlight), open state navigates the highlight.
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    if (widget.disabled) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    if (!_open) {
+      switch (key) {
+        case LogicalKeyboardKey.arrowDown:
+        case LogicalKeyboardKey.arrowUp:
+        case LogicalKeyboardKey.enter:
+        case LogicalKeyboardKey.space:
+          _openMenu(keyboard: true);
+          return KeyEventResult.handled;
+        default:
+          return KeyEventResult.ignored;
+      }
+    }
+    switch (key) {
+      case LogicalKeyboardKey.arrowDown:
+        setState(
+          () => _active = _active < 0 ? _firstPickable : _stepTo(_active, 1),
+        );
+        _scrollActiveIntoView();
+        _entry?.markNeedsBuild();
+        return KeyEventResult.handled;
+      case LogicalKeyboardKey.arrowUp:
+        setState(
+          () => _active = _active < 0 ? _lastPickable : _stepTo(_active, -1),
+        );
+        _scrollActiveIntoView();
+        _entry?.markNeedsBuild();
+        return KeyEventResult.handled;
+      case LogicalKeyboardKey.home:
+        if (widget.options.isEmpty) return KeyEventResult.handled;
+        setState(() => _active = _firstPickable);
+        _scrollActiveIntoView();
+        _entry?.markNeedsBuild();
+        return KeyEventResult.handled;
+      case LogicalKeyboardKey.end:
+        if (widget.options.isEmpty) return KeyEventResult.handled;
+        setState(() => _active = _lastPickable);
+        _scrollActiveIntoView();
+        _entry?.markNeedsBuild();
+        return KeyEventResult.handled;
+      case LogicalKeyboardKey.enter:
+      case LogicalKeyboardKey.space:
+        if (!_pickable(_active)) return KeyEventResult.handled;
+        _pick(widget.options[_active]);
+        return KeyEventResult.handled;
+      case LogicalKeyboardKey.escape:
+        _close();
+        return KeyEventResult.handled;
+      case LogicalKeyboardKey.tab:
+        // Close but let the default focus traversal proceed.
+        _close();
+        return KeyEventResult.ignored;
+      default:
+        return KeyEventResult.ignored;
+    }
   }
 
   void _close() {
     _entry?.remove();
     _entry = null;
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() => _active = -1);
+    }
   }
 
   @override
   void dispose() {
     _entry?.remove();
     _entry = null;
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -186,6 +346,7 @@ class _CSelectState<T> extends State<CSelect<T>> {
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
+            focusNode: _focusNode,
             borderRadius: radii.borderMd,
             splashColor: widget.disabled
                 ? Colors.transparent
@@ -238,13 +399,18 @@ class _CSelectState<T> extends State<CSelect<T>> {
 
 class _SelectOptionRow<T> extends StatefulWidget {
   const _SelectOptionRow({
+    super.key,
     required this.option,
+    required this.active,
     required this.selected,
+    required this.onHover,
     required this.onTap,
   });
 
   final CSelectOption<T> option;
+  final bool active;
   final bool selected;
+  final VoidCallback onHover;
   final VoidCallback onTap;
 
   @override
@@ -252,8 +418,6 @@ class _SelectOptionRow<T> extends StatefulWidget {
 }
 
 class _SelectOptionRowState<T> extends State<_SelectOptionRow<T>> {
-  bool _hovered = false;
-
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
@@ -270,7 +434,9 @@ class _SelectOptionRowState<T> extends State<_SelectOptionRow<T>> {
     return Container(
       height: 32,
       decoration: BoxDecoration(
-        color: _hovered && !disabled ? colors.stateHover : Colors.transparent,
+        color: widget.active && !disabled
+            ? colors.stateHover
+            : Colors.transparent,
         borderRadius: radii.borderSm,
       ),
       child: Material(
@@ -284,7 +450,9 @@ class _SelectOptionRowState<T> extends State<_SelectOptionRow<T>> {
           hoverColor: Colors.transparent,
           onHover: disabled
               ? null
-              : (value) => setState(() => _hovered = value),
+              : (value) {
+                  if (value) widget.onHover();
+                },
           onTap: disabled ? null : widget.onTap,
           child: Stack(
             alignment: Alignment.centerLeft,
