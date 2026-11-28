@@ -55,9 +55,34 @@ class CGlassSurface extends StatelessWidget {
     );
 
     if (blurEnabled && resolvedSigma > 0) {
-      content = BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: resolvedSigma, sigmaY: resolvedSigma),
-        child: content,
+      // Backdrop saturate (web backdrop-filter saturate) has no dart:ui
+      // ImageFilter counterpart in the current SDK; blur-only is the
+      // supported degradation and reads near-identical over neutral content.
+      //
+      // CanvasKit bounds the backdrop snapshot to the filtered layer, so the
+      // blur kernel samples transparent black just beyond the panel edge and
+      // drags a dark fringe inward (small panels read ~30 gray levels darker
+      // than the web). Grow the filtered area by ~3x sigma; the ClipRRect
+      // below trims the overscan back to the panel bounds.
+      final margin = (resolvedSigma * 3).clamp(24.0, 96.0);
+      content = Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: -margin,
+            top: -margin,
+            right: -margin,
+            bottom: -margin,
+            child: BackdropFilter(
+              filter: ImageFilter.blur(
+                sigmaX: resolvedSigma,
+                sigmaY: resolvedSigma,
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+          content,
+        ],
       );
     }
 
@@ -71,12 +96,23 @@ class CGlassSurface extends StatelessWidget {
       return clipped;
     }
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: resolvedRadius,
-        boxShadow: boxShadow,
-      ),
-      child: clipped,
+    // Paint the shadow above the blur layer: the filter snapshots everything
+    // already on the canvas, so a shadow painted below would be blurred into
+    // the panel interior and darken it. Drawing it last keeps it outside the
+    // border box only, matching the CSS box-shadow placement.
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        clipped,
+        IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: resolvedRadius,
+              boxShadow: boxShadow,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

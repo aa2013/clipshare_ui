@@ -40,9 +40,9 @@ class CMonthRangePicker extends StatelessWidget {
     Widget buildTrigger(String text, bool empty, VoidCallback onTap) {
       return Material(
         color: colors.surface2,
-        borderRadius: radii.borderLg,
+        borderRadius: radii.borderMd,
         child: InkWell(
-          borderRadius: radii.borderLg,
+          borderRadius: radii.borderMd,
           onTap: onTap,
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: sp.sp3, vertical: sp.sp2),
@@ -76,6 +76,9 @@ class CMonthRangePicker extends StatelessWidget {
           minWidth: 264,
           maxWidth: 288,
           maxHeight: 340,
+          color: colors.surface.withValues(alpha: 0.52),
+          sigma: 7,
+          borderRadius: radii.borderLg,
           triggerBuilder: (context, open, toggle) {
             return Row(
               mainAxisSize: MainAxisSize.min,

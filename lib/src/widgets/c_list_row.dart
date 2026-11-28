@@ -73,7 +73,7 @@ class CListRow extends StatelessWidget {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        borderRadius: radii.borderLg,
+        borderRadius: radii.borderMd,
         splashFactory: enableRipple
             ? InkRipple.splashFactory
             : NoSplash.splashFactory,

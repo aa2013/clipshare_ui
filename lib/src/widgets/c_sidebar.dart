@@ -33,14 +33,15 @@ class CSidebar extends StatelessWidget {
       curve: motion.ease,
       width: width,
       color: backgroundColor,
-      clipBehavior: Clip.hardEdge,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ?brand,
-          Expanded(child: SingleChildScrollView(child: body)),
-          ?footer,
-        ],
+      child: ClipRect(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ?brand,
+            Expanded(child: SingleChildScrollView(child: body)),
+            ?footer,
+          ],
+        ),
       ),
     );
   }

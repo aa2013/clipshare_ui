@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../theme/c_theme_context.dart';
@@ -66,9 +68,14 @@ class _CBottomNavState extends State<CBottomNav> {
     if (containerBox == null || targetBox == null || !targetBox.hasSize) return;
 
     final offset = targetBox.localToGlobal(Offset.zero, ancestor: containerBox);
+    final left = offset.dx;
+    final width = targetBox.size.width;
+    // Parent rebuilds fire this every frame while scrolling; skip the
+    // setState when the thumb geometry did not actually change.
+    if (_hasLayout && left == _thumbLeft && width == _thumbWidth) return;
     setState(() {
-      _thumbLeft = offset.dx;
-      _thumbWidth = targetBox.size.width;
+      _thumbLeft = left;
+      _thumbWidth = width;
       _hasLayout = true;
       _animateThumb = animate;
     });
@@ -82,18 +89,25 @@ class _CBottomNavState extends State<CBottomNav> {
     final shadows = context.cShadows;
     final motion = context.cMotion;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final material = context.cMaterial;
 
+    // DEBUG: temporary red pill to isolate geometry vs tint color.
     final pillColor = isDark
         ? colors.ink.withValues(alpha: 0.14)
         : colors.brand.withValues(alpha: 0.12);
     final activeFg = isDark ? colors.onBrand : colors.brandSoftInk;
+    // Pill-sized layer hits the CanvasKit dark-fringe issue hard; overscan
+    // the second-pass frost the same way CGlassSurface does.
+    final frostMargin = (material.glassSigmaSm * 3).clamp(24.0, 96.0);
 
     return Stack(
+      // Let the dock's pop shadow extend past the nav bounds unclipped.
+      clipBehavior: Clip.none,
       children: [
         Positioned.fill(
           child: CGlassSurface(
             small: true,
-            borderRadius: radii.borderXl,
+            borderRadius: radii.borderFull,
             boxShadow: shadows.pop,
             child: const SizedBox.expand(),
           ),
@@ -106,12 +120,40 @@ class _CBottomNavState extends State<CBottomNav> {
             top: 4,
             bottom: 4,
             width: _thumbWidth,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: pillColor,
-                  borderRadius: radii.borderLg,
-                ),
+            child: ClipRRect(
+              borderRadius: radii.borderFull,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // Sized base: a childless DecoratedBox would collapse the
+                  // Stack to 0x0 under the loose Stack-fit constraints.
+                  const SizedBox.expand(),
+                  Positioned(
+                    left: -frostMargin,
+                    top: -frostMargin,
+                    right: -frostMargin,
+                    bottom: -frostMargin,
+                    child: BackdropFilter(
+                      // Second-pass frost on the selection pill (web
+                      // .bn-thumb).
+                      filter: ImageFilter.blur(
+                        sigmaX: material.glassSigmaSm,
+                        sigmaY: material.glassSigmaSm,
+                      ),
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: pillColor,
+                          borderRadius: radii.borderFull,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -164,34 +206,39 @@ class _BottomNavButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = selected ? activeFg : inactiveFg;
 
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        borderRadius: borderRadius,
-        splashColor: fg.withValues(alpha: 0.16),
-        highlightColor: Colors.transparent,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconTheme(
-                data: IconThemeData(size: 20, color: fg),
-                child: item.icon,
-              ),
-              SizedBox(height: spacing),
-              Text(
-                item.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                  color: fg,
+    // The SizedBox is the render object the nav measures for the thumb;
+    // full-width so the pill matches the web .bn-thumb cell span.
+    return SizedBox(
+      width: double.infinity,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: borderRadius,
+          splashColor: fg.withValues(alpha: 0.16),
+          highlightColor: Colors.transparent,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconTheme(
+                  data: IconThemeData(size: 20, color: fg),
+                  child: item.icon,
                 ),
-              ),
-            ],
+                SizedBox(height: spacing),
+                Text(
+                  item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    color: fg,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

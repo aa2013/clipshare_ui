@@ -70,11 +70,11 @@ class _CIconButtonState extends State<CIconButton> {
       curve: motion.ease,
       width: boxSize,
       height: boxSize,
-      decoration: BoxDecoration(color: bgColor, borderRadius: radii.borderLg),
+      decoration: BoxDecoration(color: bgColor, borderRadius: radii.borderMd),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: radii.borderLg,
+          borderRadius: radii.borderMd,
           splashColor: fgColor.withValues(alpha: 0.16),
           highlightColor: Colors.transparent,
           hoverColor: Colors.transparent,

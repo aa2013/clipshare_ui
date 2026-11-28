@@ -83,12 +83,12 @@ class _CChipState extends State<CChip> {
     return AnimatedContainer(
       duration: motion.microLg,
       curve: motion.easePop,
-      decoration: BoxDecoration(color: bgColor, borderRadius: radii.borderLg),
+      decoration: BoxDecoration(color: bgColor, borderRadius: radii.borderMd),
       child: interactive
           ? Material(
               type: MaterialType.transparency,
               child: InkWell(
-                borderRadius: radii.borderLg,
+                borderRadius: radii.borderMd,
                 splashColor: fgColor.withValues(alpha: 0.16),
                 highlightColor: Colors.transparent,
                 hoverColor: Colors.transparent,

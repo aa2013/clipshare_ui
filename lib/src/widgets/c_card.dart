@@ -54,7 +54,7 @@ class CCard extends StatelessWidget {
     final radii = context.cRadii;
     final material = context.cMaterial;
 
-    final resolvedRadius = borderRadius ?? radii.borderLg;
+    final resolvedRadius = borderRadius ?? radii.borderMd;
     final resolvedPadding = _resolvePadding(context);
     final isInteractive = onTap != null || onLongPress != null;
     final enableRipple = ripple ?? isInteractive;

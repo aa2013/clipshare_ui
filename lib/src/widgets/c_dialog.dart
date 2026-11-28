@@ -81,7 +81,7 @@ class CDialog extends StatelessWidget {
                     SizedBox(height: sp.sp2),
                     Text(
                       message!,
-                      style: TextStyle(fontSize: 13, color: colors.muted),
+                      style: TextStyle(fontSize: 14, color: colors.ink2),
                     ),
                   ],
                   if (body != null) ...[

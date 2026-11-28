@@ -47,12 +47,12 @@ class _CFoldState extends State<CFold> {
           constraints: const BoxConstraints(minHeight: 36),
           decoration: BoxDecoration(
             color: _hovered ? colors.stateHover : Colors.transparent,
-            borderRadius: radii.borderLg,
+            borderRadius: radii.borderMd,
           ),
           child: Material(
             type: MaterialType.transparency,
             child: InkWell(
-              borderRadius: radii.borderLg,
+              borderRadius: radii.borderMd,
               splashColor: colors.ink.withValues(alpha: 0.12),
               highlightColor: Colors.transparent,
               hoverColor: Colors.transparent,

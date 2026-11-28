@@ -14,6 +14,9 @@ class CPopover extends StatefulWidget {
     this.maxWidth = 280,
     this.maxHeight = 320,
     this.alignEnd = false,
+    this.color,
+    this.sigma,
+    this.borderRadius,
   });
 
   final Widget Function(BuildContext context, bool open, VoidCallback toggle)
@@ -25,6 +28,13 @@ class CPopover extends StatefulWidget {
   final double maxWidth;
   final double maxHeight;
   final bool alignEnd;
+
+  /// Panel material overrides; defaults to the generic menu glass
+  /// (22% glassBg + blur 20px + saturate). Picker popovers pass the
+  /// dedicated 52% surface + blur 14px material from the web prototype.
+  final Color? color;
+  final double? sigma;
+  final BorderRadius? borderRadius;
 
   @override
   State<CPopover> createState() => _CPopoverState();
@@ -54,6 +64,8 @@ class _CPopoverState extends State<CPopover> {
         final shadows = context.cShadows;
         final sp = context.cSpacings;
         return Stack(
+          // Panel shadow may extend past the overlay bounds near screen edges.
+          clipBehavior: Clip.none,
           children: [
             Positioned.fill(
               child: GestureDetector(
@@ -80,7 +92,9 @@ class _CPopoverState extends State<CPopover> {
                     maxHeight: widget.maxHeight,
                   ),
                   child: CGlassSurface(
-                    borderRadius: radii.borderLg,
+                    borderRadius: widget.borderRadius ?? radii.borderMd,
+                    color: widget.color,
+                    sigma: widget.sigma,
                     boxShadow: shadows.pop,
                     padding: EdgeInsets.all(sp.sp1 + 2),
                     child: SingleChildScrollView(

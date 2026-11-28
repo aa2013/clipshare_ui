@@ -28,6 +28,7 @@ export 'src/widgets/c_fold.dart';
 export 'src/widgets/c_glass_surface.dart';
 export 'src/widgets/c_history_card.dart';
 export 'src/widgets/c_icon_button.dart';
+export 'src/widgets/c_input.dart';
 export 'src/widgets/c_list_row.dart';
 export 'src/widgets/c_mobile_bar.dart';
 export 'src/widgets/c_month_panel.dart';

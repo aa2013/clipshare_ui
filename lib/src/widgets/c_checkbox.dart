@@ -101,9 +101,11 @@ class CCheckbox<T> extends StatefulWidget {
 }
 
 class _CCheckboxState<T> extends State<CCheckbox<T>>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   bool _hovered = false;
+  bool _wasChecked = false;
   late final AnimationController _controller;
+  late final AnimationController _pop;
 
   @override
   void initState() {
@@ -112,11 +114,16 @@ class _CCheckboxState<T> extends State<CCheckbox<T>>
       vsync: this,
       duration: const Duration(milliseconds: 200),
     );
+    _pop = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 200),
+    );
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _pop.dispose();
     super.dispose();
   }
 
@@ -137,11 +144,23 @@ class _CCheckboxState<T> extends State<CCheckbox<T>>
     final isActive = isChecked || widget.indeterminate;
     final gradientEnabled = material.resolveGradient(widget.useGradient);
 
-    if (isChecked && !widget.indeterminate) {
+    // Animations fire exactly once per state transition (web: stroke
+    // transition + choice-pop keyframe). The mark background itself swaps
+    // instantly: CSS cannot transition between a color and a gradient, and
+    // lerping BoxDecoration would fade both sides through transparent,
+    // flashing the box nearly blank mid-way.
+    final checkedNow = isChecked && !widget.indeterminate;
+    if (checkedNow && !_wasChecked) {
       _controller.forward();
-    } else {
+      _pop.forward(from: 0);
+    } else if (!checkedNow && _wasChecked && !widget.indeterminate) {
+      _controller.reverse();
+      _pop.value = 0;
+    } else if (!checkedNow && _wasChecked) {
+      // Checked -> indeterminate: un-draw the stroke, keep the pop scale.
       _controller.reverse();
     }
+    _wasChecked = checkedNow;
 
     final BoxDecoration markDecoration;
     if (isDisabled) {
@@ -189,7 +208,7 @@ class _CCheckboxState<T> extends State<CCheckbox<T>>
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: radii.borderLg,
+          borderRadius: radii.borderMd,
           splashColor: isDisabled
               ? Colors.transparent
               : colors.ink.withValues(alpha: 0.12),
@@ -204,38 +223,50 @@ class _CCheckboxState<T> extends State<CCheckbox<T>>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AnimatedContainer(
-                  duration: motion.micro,
-                  curve: motion.ease,
-                  width: 18,
-                  height: 18,
-                  decoration: markDecoration,
-                  child: Center(
-                    child: widget.indeterminate
-                        ? Container(
-                            width: 10,
-                            height: 2,
-                            decoration: BoxDecoration(
-                              color: markFg,
-                              borderRadius: radii.borderFull,
-                            ),
-                          )
-                        : AnimatedBuilder(
-                            animation: _controller,
-                            builder: (context, _) {
-                              return CustomPaint(
-                                size: const Size(12, 12),
-                                painter: _CheckPainter(
-                                  progress: CurvedAnimation(
-                                    parent: _controller,
-                                    curve: motion.ease,
-                                  ).value,
-                                  color: markFg,
+                AnimatedBuilder(
+                  animation: _pop,
+                  builder: (context, _) {
+                    // Pop-in on check (web @keyframes choice-pop 0.7 -> 1).
+                    final scale = Tween<double>(begin: 0.7, end: 1.0)
+                        .animate(
+                          CurvedAnimation(parent: _pop, curve: motion.easePop),
+                        )
+                        .value;
+                    return Transform.scale(
+                      scale: scale,
+                      child: Container(
+                        width: 18,
+                        height: 18,
+                        decoration: markDecoration,
+                        child: Center(
+                          child: widget.indeterminate
+                              ? Container(
+                                  width: 10,
+                                  height: 2,
+                                  decoration: BoxDecoration(
+                                    color: markFg,
+                                    borderRadius: radii.borderFull,
+                                  ),
+                                )
+                              : AnimatedBuilder(
+                                  animation: _controller,
+                                  builder: (context, _) {
+                                    return CustomPaint(
+                                      size: const Size(12, 12),
+                                      painter: _CheckPainter(
+                                        progress: CurvedAnimation(
+                                          parent: _controller,
+                                          curve: motion.ease,
+                                        ).value,
+                                        color: markFg,
+                                      ),
+                                    );
+                                  },
                                 ),
-                              );
-                            },
-                          ),
-                  ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
                 if (labelWidget != null) ...[
                   SizedBox(width: sp.sp2),

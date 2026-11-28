@@ -1,41 +1,183 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../theme/c_theme_context.dart';
+import 'c_glass_surface.dart';
 
-/// Lightweight glass tooltip matching ClipShare CTooltip.
-class CTooltip extends StatelessWidget {
+/// Tooltip placement side, mirroring the web CTooltip directions.
+enum CTooltipPlacement { above, below, left, right }
+
+/// Lightweight glass tooltip matching ClipShare CTooltip: hover/long-press
+/// free (read-only), directional placement with edge flip to the opposite
+/// side, shown after [waitDuration].
+class CTooltip extends StatefulWidget {
   const CTooltip({
     super.key,
     required this.message,
     required this.child,
+    this.placement = CTooltipPlacement.above,
     this.waitDuration = const Duration(milliseconds: 120),
     this.disabled = false,
   });
 
   final String message;
   final Widget child;
+  final CTooltipPlacement placement;
   final Duration waitDuration;
   final bool disabled;
 
   @override
-  Widget build(BuildContext context) {
-    if (disabled || message.isEmpty) return child;
-    final colors = context.appColors;
-    final radii = context.cRadii;
-    final sp = context.cSpacings;
-    final shadows = context.cShadows;
+  State<CTooltip> createState() => _CTooltipState();
+}
 
-    return Tooltip(
-      message: message,
-      waitDuration: waitDuration,
-      padding: EdgeInsets.symmetric(horizontal: sp.sp3, vertical: 6),
-      decoration: BoxDecoration(
-        color: colors.glassBg,
-        borderRadius: radii.borderSm,
-        boxShadow: shadows.pop,
-      ),
-      textStyle: TextStyle(fontSize: 12, color: colors.ink, height: 1.35),
-      child: child,
+class _CTooltipState extends State<CTooltip> {
+  static const _gap = 8.0;
+  static const _edge = 8.0;
+
+  final LayerLink _link = LayerLink();
+  final GlobalKey _tipKey = GlobalKey();
+  OverlayEntry? _entry;
+  Timer? _timer;
+  late CTooltipPlacement _placement;
+
+  bool get _open => _entry != null;
+
+  void _show() {
+    if (widget.disabled || widget.message.isEmpty || _open) return;
+    _placement = widget.placement;
+    _timer = Timer(widget.waitDuration, () {
+      _entry = OverlayEntry(builder: _buildPanel);
+      Overlay.of(context).insert(_entry!);
+      // Flip away from the viewport edge once the panel has a size.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _flipIfNeeded());
+    });
+  }
+
+  void _hide() {
+    _timer?.cancel();
+    _timer = null;
+    _entry?.remove();
+    _entry = null;
+  }
+
+  void _flipIfNeeded() {
+    final box = context.findRenderObject() as RenderBox?;
+    final tip = _tipKey.currentContext?.findRenderObject() as RenderBox?;
+    if (!mounted || box == null || tip == null || !tip.hasSize) return;
+    final origin = box.localToGlobal(Offset.zero);
+    final screen = MediaQuery.sizeOf(context);
+    final room = (
+      above: origin.dy,
+      below: screen.height - origin.dy - box.size.height,
+      left: origin.dx,
+      right: screen.width - origin.dx - box.size.width,
     );
+    final need = (
+      above: tip.size.height + _gap + _edge,
+      below: tip.size.height + _gap + _edge,
+      left: tip.size.width + _gap + _edge,
+      right: tip.size.width + _gap + _edge,
+    );
+    final flipped = switch (_placement) {
+      CTooltipPlacement.above =>
+        room.above < need.above && room.below > room.above
+            ? CTooltipPlacement.below
+            : _placement,
+      CTooltipPlacement.below =>
+        room.below < need.below && room.above > room.below
+            ? CTooltipPlacement.above
+            : _placement,
+      CTooltipPlacement.left =>
+        room.left < need.left && room.right > room.left
+            ? CTooltipPlacement.right
+            : _placement,
+      CTooltipPlacement.right =>
+        room.right < need.right && room.left > room.right
+            ? CTooltipPlacement.left
+            : _placement,
+    };
+    if (flipped != _placement && _open) {
+      setState(() => _placement = flipped);
+      _entry!.markNeedsBuild();
+    }
+  }
+
+  Widget _buildPanel(BuildContext overlayContext) {
+    final colors = overlayContext.appColors;
+    final radii = overlayContext.cRadii;
+    final shadows = overlayContext.cShadows;
+    final sp = overlayContext.cSpacings;
+
+    final (target, follower, offset) = switch (_placement) {
+      CTooltipPlacement.above => (
+        Alignment.topCenter,
+        Alignment.bottomCenter,
+        const Offset(0, -_gap),
+      ),
+      CTooltipPlacement.below => (
+        Alignment.bottomCenter,
+        Alignment.topCenter,
+        const Offset(0, _gap),
+      ),
+      CTooltipPlacement.left => (
+        Alignment.centerLeft,
+        Alignment.centerRight,
+        const Offset(-_gap, 0),
+      ),
+      CTooltipPlacement.right => (
+        Alignment.centerRight,
+        Alignment.centerLeft,
+        const Offset(_gap, 0),
+      ),
+    };
+
+    return Stack(
+      children: [
+        IgnorePointer(
+          child: CompositedTransformFollower(
+            link: _link,
+            targetAnchor: target,
+            followerAnchor: follower,
+            offset: offset,
+            showWhenUnlinked: false,
+            child: Material(
+              type: MaterialType.transparency,
+              child: CGlassSurface(
+                key: _tipKey,
+                small: true,
+                borderRadius: radii.borderMd,
+                color: colors.glassBg,
+                boxShadow: shadows.pop,
+                padding: EdgeInsets.symmetric(horizontal: sp.sp3, vertical: 6),
+                child: Text(
+                  widget.message,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: colors.ink,
+                    height: 1.35,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => _show(),
+      onExit: (_) => _hide(),
+      child: CompositedTransformTarget(link: _link, child: widget.child),
+    );
+  }
+
+  @override
+  void dispose() {
+    _hide();
+    super.dispose();
   }
 }

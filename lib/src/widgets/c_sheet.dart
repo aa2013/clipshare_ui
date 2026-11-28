@@ -40,44 +40,50 @@ class CSheet extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final maxH = constraints.maxHeight * maxHeightRatio;
-          return Align(
-            alignment: Alignment.bottomCenter,
-            child: AnimatedSlide(
-              offset: open ? Offset.zero : const Offset(0, 1),
-              duration: motion.overlay,
-              curve: motion.ease,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: maxH),
-                child: Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    gradient: colors.resolveOverlayGradient(
-                      useGradient: gradientEnabled,
-                    ),
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(radii.overlay),
-                    ),
-                    boxShadow: shadows.overlay,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(height: sp.sp2),
-                      Container(
-                        width: 36,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: colors.line2,
-                          borderRadius: radii.borderFull,
-                        ),
+          return Padding(
+            padding: EdgeInsets.only(
+              left: sp.sp2,
+              right: sp.sp2,
+              bottom: sp.sp2,
+            ),
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: AnimatedSlide(
+                offset: open ? Offset.zero : const Offset(0, 1.1),
+                duration: motion.overlay,
+                curve: motion.ease,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: maxH),
+                  child: Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      gradient: colors.resolveOverlayGradient(
+                        useGradient: gradientEnabled,
                       ),
-                      Flexible(
-                        child: SingleChildScrollView(
-                          padding: EdgeInsets.all(sp.sp4),
-                          child: child,
+                      borderRadius: radii.borderOverlay,
+                      boxShadow: shadows.overlay,
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(height: sp.sp2),
+                        Container(
+                          width: 36,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: colors.line2,
+                            borderRadius: radii.borderFull,
+                          ),
                         ),
-                      ),
-                    ],
+                        Flexible(
+                          child: SingleChildScrollView(
+                            padding: EdgeInsets.all(sp.sp4),
+                            child: child,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

@@ -58,10 +58,10 @@ class CColorPicker extends StatelessWidget {
           borderRadius: radii.borderSm,
           onTap: toggle,
           child: Padding(
-            padding: const EdgeInsets.all(4),
+            padding: const EdgeInsets.all(6),
             child: Container(
-              width: 14,
-              height: 14,
+              width: 12,
+              height: 12,
               decoration: BoxDecoration(
                 color: _activeColor,
                 borderRadius: BorderRadius.circular(3),

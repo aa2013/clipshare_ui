@@ -153,7 +153,7 @@ class _CRadioState<T> extends State<CRadio<T>> {
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: radii.borderLg,
+          borderRadius: radii.borderMd,
           splashColor: isDisabled
               ? Colors.transparent
               : colors.ink.withValues(alpha: 0.12),
@@ -168,9 +168,9 @@ class _CRadioState<T> extends State<CRadio<T>> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AnimatedContainer(
-                  duration: motion.micro,
-                  curve: motion.ease,
+                // Instant decoration swap (web background has no transition;
+                // a color<->gradient lerp would flash through transparent).
+                Container(
                   width: 18,
                   height: 18,
                   decoration: markDecoration,

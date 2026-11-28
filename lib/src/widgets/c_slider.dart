@@ -277,7 +277,7 @@ class _CSliderState extends State<CSlider> {
                                           ),
                                           decoration: BoxDecoration(
                                             color: colors.brandSoft,
-                                            borderRadius: radii.borderSm,
+                                            borderRadius: radii.borderMd,
                                             boxShadow: shadows.pop,
                                           ),
                                           child: Text(

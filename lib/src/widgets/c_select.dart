@@ -77,6 +77,8 @@ class _CSelectState<T> extends State<CSelect<T>> {
         final shadows = context.cShadows;
         final sp = context.cSpacings;
         return Stack(
+          // Menu shadow may extend past the overlay bounds near screen edges.
+          clipBehavior: Clip.none,
           children: [
             Positioned.fill(
               child: GestureDetector(
@@ -99,7 +101,7 @@ class _CSelectState<T> extends State<CSelect<T>> {
                     maxHeight: 280,
                   ),
                   child: CGlassSurface(
-                    borderRadius: radii.borderLg,
+                    borderRadius: radii.borderMd,
                     boxShadow: shadows.pop,
                     padding: const EdgeInsets.all(6),
                     child: widget.options.isEmpty
@@ -179,12 +181,12 @@ class _CSelectState<T> extends State<CSelect<T>> {
           color: (_hovered || _open) && !widget.disabled
               ? colors.stateHover
               : Colors.transparent,
-          borderRadius: radii.borderLg,
+          borderRadius: radii.borderMd,
         ),
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
-            borderRadius: radii.borderLg,
+            borderRadius: radii.borderMd,
             splashColor: widget.disabled
                 ? Colors.transparent
                 : fg.withValues(alpha: 0.14),

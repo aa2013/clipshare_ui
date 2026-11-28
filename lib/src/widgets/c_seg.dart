@@ -79,14 +79,14 @@ class _CSegState extends State<CSeg> {
     final padding = widget.tabs ? EdgeInsets.zero : const EdgeInsets.all(2);
     final thumbTop = widget.tabs ? 0.0 : 2.0;
     final thumbBottom = widget.tabs ? 0.0 : 2.0;
-    final thumbRadius = widget.tabs ? radii.borderLg : radii.borderSm;
+    final thumbRadius = widget.tabs ? radii.borderMd : radii.borderSm;
     final thumbColor = widget.tabs ? colors.brandSoft : colors.surface;
 
     return Container(
       padding: padding,
       decoration: widget.tabs
           ? null
-          : BoxDecoration(color: colors.surface2, borderRadius: radii.borderLg),
+          : BoxDecoration(color: colors.surface2, borderRadius: radii.borderMd),
       child: Stack(
         children: [
           if (_hasLayout)
@@ -169,7 +169,7 @@ class _SegItemState extends State<_SegItem> {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        borderRadius: widget.tabs ? radii.borderLg : radii.borderSm,
+        borderRadius: widget.tabs ? radii.borderMd : radii.borderSm,
         splashColor: widget.disabled
             ? Colors.transparent
             : fgColor.withValues(alpha: 0.14),

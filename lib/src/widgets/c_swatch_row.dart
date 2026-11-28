@@ -48,11 +48,11 @@ class _CSwatchRowState extends State<CSwatchRow> {
       duration: motion.micro,
       curve: motion.ease,
       constraints: const BoxConstraints(minHeight: 36),
-      decoration: BoxDecoration(color: bgColor, borderRadius: radii.borderLg),
+      decoration: BoxDecoration(color: bgColor, borderRadius: radii.borderMd),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: radii.borderLg,
+          borderRadius: radii.borderMd,
           splashFactory: enableRipple
               ? InkRipple.splashFactory
               : NoSplash.splashFactory,

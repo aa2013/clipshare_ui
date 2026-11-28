@@ -58,6 +58,8 @@ class CContextMenuPanel extends StatelessWidget {
           (size.height - 240).clamp(4.0, size.height),
         );
         return Stack(
+          // Menu shadow may extend past the overlay bounds near screen edges.
+          clipBehavior: Clip.none,
           children: [
             Positioned.fill(
               child: GestureDetector(
@@ -93,7 +95,7 @@ class CContextMenuPanel extends StatelessWidget {
     return ConstrainedBox(
       constraints: BoxConstraints(minWidth: minWidth, maxWidth: 260),
       child: CGlassSurface(
-        borderRadius: radii.borderLg,
+        borderRadius: radii.borderMd,
         boxShadow: shadows.pop,
         padding: const EdgeInsets.all(6),
         child: Column(

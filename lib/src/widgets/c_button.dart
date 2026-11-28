@@ -117,12 +117,12 @@ class _CButtonState extends State<CButton> {
       ),
       decoration: BoxDecoration(
         color: _hovered && enabled ? hoverBg : Colors.transparent,
-        borderRadius: radii.borderLg,
+        borderRadius: radii.borderMd,
       ),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: radii.borderLg,
+          borderRadius: radii.borderMd,
           splashColor: fgColor.withValues(alpha: 0.16),
           highlightColor: Colors.transparent,
           hoverColor: Colors.transparent,

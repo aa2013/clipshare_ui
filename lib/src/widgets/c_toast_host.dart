@@ -125,7 +125,7 @@ class _ToastBubble extends StatelessWidget {
     };
 
     return CGlassSurface(
-      borderRadius: radii.borderLg,
+      borderRadius: radii.borderFull,
       boxShadow: shadows.pop,
       padding: EdgeInsets.symmetric(horizontal: sp.sp3, vertical: sp.sp2),
       child: Row(

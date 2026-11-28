@@ -46,12 +46,15 @@ class CDatePicker extends StatelessWidget {
           minWidth: 272,
           maxWidth: 296,
           maxHeight: 372,
+          color: colors.surface.withValues(alpha: 0.52),
+          sigma: 7,
+          borderRadius: radii.borderLg,
           triggerBuilder: (context, open, toggle) {
             return Material(
               color: colors.surface2,
-              borderRadius: radii.borderLg,
+              borderRadius: radii.borderMd,
               child: InkWell(
-                borderRadius: radii.borderLg,
+                borderRadius: radii.borderMd,
                 onTap: toggle,
                 child: Padding(
                   padding: EdgeInsets.symmetric(
@@ -135,9 +138,9 @@ class CDateRangePicker extends StatelessWidget {
     Widget buildTrigger(String text, bool empty, VoidCallback onTap) {
       return Material(
         color: colors.surface2,
-        borderRadius: radii.borderLg,
+        borderRadius: radii.borderMd,
         child: InkWell(
-          borderRadius: radii.borderLg,
+          borderRadius: radii.borderMd,
           onTap: onTap,
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: sp.sp3, vertical: sp.sp2),
@@ -150,11 +153,15 @@ class CDateRangePicker extends StatelessWidget {
                   color: colors.muted,
                 ),
                 SizedBox(width: sp.sp2),
-                Text(
-                  text,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: empty ? colors.faint : colors.ink,
+                Flexible(
+                  child: Text(
+                    text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: empty ? colors.faint : colors.ink,
+                    ),
                   ),
                 ),
               ],
@@ -167,44 +174,53 @@ class CDateRangePicker extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        CPopover(
-          minWidth: 272,
-          maxWidth: 296,
-          maxHeight: 372,
-          triggerBuilder: (context, open, toggle) {
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                buildTrigger(
-                  value.start != null
-                      ? _format(value.start!)
-                      : startPlaceholder,
-                  value.start == null,
-                  toggle,
-                ),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: sp.sp2),
-                  child: Text('–', style: TextStyle(color: colors.muted)),
-                ),
-                buildTrigger(
-                  value.end != null ? _format(value.end!) : endPlaceholder,
-                  value.end == null,
-                  toggle,
-                ),
-              ],
-            );
-          },
-          contentBuilder: (context, close) => _CalendarPopoverBody(
-            initialStart: value.start,
-            initialEnd: value.end,
-            rangeMode: true,
-            onCancel: close,
-            onConfirm: (start, end) {
-              if (start != null && end != null) {
-                onChanged(CDateRange(start: start, end: end));
-              }
-              close();
+        Flexible(
+          child: CPopover(
+            minWidth: 272,
+            maxWidth: 296,
+            maxHeight: 372,
+            color: colors.surface.withValues(alpha: 0.52),
+            sigma: 7,
+            borderRadius: radii.borderLg,
+            triggerBuilder: (context, open, toggle) {
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: buildTrigger(
+                      value.start != null
+                          ? _format(value.start!)
+                          : startPlaceholder,
+                      value.start == null,
+                      toggle,
+                    ),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: sp.sp2),
+                    child: Text('–', style: TextStyle(color: colors.muted)),
+                  ),
+                  Flexible(
+                    child: buildTrigger(
+                      value.end != null ? _format(value.end!) : endPlaceholder,
+                      value.end == null,
+                      toggle,
+                    ),
+                  ),
+                ],
+              );
             },
+            contentBuilder: (context, close) => _CalendarPopoverBody(
+              initialStart: value.start,
+              initialEnd: value.end,
+              rangeMode: true,
+              onCancel: close,
+              onConfirm: (start, end) {
+                if (start != null && end != null) {
+                  onChanged(CDateRange(start: start, end: end));
+                }
+                close();
+              },
+            ),
           ),
         ),
         if (hasAny) ...[
@@ -285,7 +301,8 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
 
     final firstDay = DateTime(_month.year, _month.month, 1);
     final daysInMonth = DateTime(_month.year, _month.month + 1, 0).day;
-    final leadingEmpty = firstDay.weekday % 7;
+    // Monday-first week order (web FIRST_DAY_OF_WEEK = Monday).
+    final leadingEmpty = firstDay.weekday - 1;
     final cells = <DateTime?>[
       for (var i = 0; i < leadingEmpty; i++) null,
       for (var d = 1; d <= daysInMonth; d++)
@@ -367,7 +384,7 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             children: [
-              for (final w in const ['S', 'M', 'T', 'W', 'T', 'F', 'S'])
+              for (final w in const ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
                 Center(
                   child: Text(
                     w,
