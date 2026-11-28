@@ -16,7 +16,9 @@ class ClipShareUiExampleApp extends StatefulWidget {
 
 class _ClipShareUiExampleAppState extends State<ClipShareUiExampleApp> {
   ThemeMode _themeMode = ThemeMode.light;
-  CThemeConfig _config = CThemeConfig.standard;
+  // Kept non-trivial so the example exercises CTheme.fromConfig; the ColorTuner
+  // itself is a design-system-page tool on the web, not a components section.
+  final CThemeConfig _config = CThemeConfig.standard;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +33,6 @@ class _ClipShareUiExampleAppState extends State<ClipShareUiExampleApp> {
       ),
       home: _ComponentsPage(
         themeMode: _themeMode,
-        config: _config,
         onToggleTheme: () {
           setState(() {
             _themeMode = _themeMode == ThemeMode.light
@@ -39,14 +40,13 @@ class _ClipShareUiExampleAppState extends State<ClipShareUiExampleApp> {
                 : ThemeMode.light;
           });
         },
-        onConfigChanged: (next) => setState(() => _config = next),
-        onResetConfig: () => setState(() => _config = CThemeConfig.standard),
       ),
     );
   }
 }
 
-/// Section card mirroring the web DemoSection wrapper.
+/// Section card mirroring the web DemoSection wrapper (CCard md: 12px pad,
+/// 8px radius; head title 14/600 + desc 13 muted).
 class _Section extends StatelessWidget {
   const _Section({this.title, this.desc, required this.child});
 
@@ -59,7 +59,8 @@ class _Section extends StatelessWidget {
     final colors = context.appColors;
     final sp = context.cSpacings;
     return Container(
-      padding: EdgeInsets.all(sp.sp4),
+      width: double.infinity,
+      padding: EdgeInsets.all(sp.sp3),
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: context.cRadii.borderMd,
@@ -78,7 +79,7 @@ class _Section extends StatelessWidget {
             ),
           if (desc != null) ...[
             SizedBox(height: sp.sp1),
-            Text(desc!, style: TextStyle(fontSize: 12, color: colors.muted)),
+            Text(desc!, style: TextStyle(fontSize: 13, color: colors.muted)),
           ],
           if (title != null) SizedBox(height: sp.sp4),
           child,
@@ -88,7 +89,7 @@ class _Section extends StatelessWidget {
   }
 }
 
-/// Small muted caption above demo groups.
+/// Small muted caption above demo groups (web .size-label / .demo-label).
 class _Caption extends StatelessWidget {
   const _Caption(this.text);
 
@@ -103,7 +104,7 @@ class _Caption extends StatelessWidget {
   }
 }
 
-/// Column wrapper used by multi-column sections.
+/// Column wrapper used by multi-column sections (web .cols / .col).
 class _Col extends StatelessWidget {
   const _Col({required this.children, this.maxWidth = 300, this.gap = 8});
 
@@ -128,20 +129,48 @@ class _Col extends StatelessWidget {
   }
 }
 
+/// Label + control field pair (web .field).
+class _Field extends StatelessWidget {
+  const _Field(this.label, this.child);
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final sp = context.cSpacings;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(fontSize: 12, color: context.appColors.muted),
+        ),
+        SizedBox(height: sp.sp1),
+        child,
+      ],
+    );
+  }
+}
+
+/// Two-column demo layout (web .cols: wrap with sp-6 gap).
+class _Cols extends StatelessWidget {
+  const _Cols({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final sp = context.cSpacings;
+    return Wrap(spacing: sp.sp6, runSpacing: sp.sp4, children: children);
+  }
+}
+
 class _ComponentsPage extends StatefulWidget {
-  const _ComponentsPage({
-    required this.themeMode,
-    required this.config,
-    required this.onToggleTheme,
-    required this.onConfigChanged,
-    required this.onResetConfig,
-  });
+  const _ComponentsPage({required this.themeMode, required this.onToggleTheme});
 
   final ThemeMode themeMode;
-  final CThemeConfig config;
   final VoidCallback onToggleTheme;
-  final ValueChanged<CThemeConfig> onConfigChanged;
-  final VoidCallback onResetConfig;
 
   @override
   State<_ComponentsPage> createState() => _ComponentsPageState();
@@ -218,26 +247,26 @@ class _ComponentsPageState extends State<_ComponentsPage> {
       globalPosition: position,
       entries: [
         CMenuEntry.item(
-          label: 'Open',
+          label: '打开',
           icon: const Icon(Icons.open_in_new),
-          onTap: () => _toastBottom.show('Opened', type: CToastType.ok),
+          onTap: () => _toastBottom.show('已打开', type: CToastType.ok),
         ),
         CMenuEntry.item(
-          label: 'Copy',
+          label: '复制',
           icon: const Icon(Icons.content_copy),
-          onTap: () => _toastBottom.show('Copied', type: CToastType.ok),
+          onTap: () => _toastBottom.show('已复制到剪贴板', type: CToastType.ok),
         ),
         CMenuEntry.item(
-          label: 'Pin',
+          label: '置顶',
           icon: const Icon(Icons.push_pin),
-          onTap: () => _toastBottom.show('Pinned', type: CToastType.ok),
+          onTap: () => _toastBottom.show('已置顶', type: CToastType.ok),
         ),
         CMenuEntry.separator(),
         CMenuEntry.item(
-          label: 'Delete',
+          label: '删除',
           icon: const Icon(Icons.delete_outline),
           danger: true,
-          onTap: () => _toastBottom.show('Deleted', type: CToastType.err),
+          onTap: () => _toastBottom.show('已删除', type: CToastType.err),
         ),
       ],
     );
@@ -249,7 +278,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
     final sp = context.cSpacings;
 
     return Scaffold(
-      backgroundColor: colors.bg,
+      backgroundColor: Colors.transparent,
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(52),
         child: Material(
@@ -271,7 +300,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                   ),
                   SizedBox(width: sp.sp2),
                   Text(
-                    'ClipShare UI Showcase',
+                    'ClipShare UI',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -285,7 +314,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                           ? Icons.light_mode_outlined
                           : Icons.dark_mode_outlined,
                     ),
-                    tooltip: 'Toggle theme',
+                    tooltip: '切换主题',
                     onPressed: widget.onToggleTheme,
                   ),
                   SizedBox(width: sp.sp2),
@@ -297,6 +326,44 @@ class _ComponentsPageState extends State<_ComponentsPage> {
       ),
       body: Stack(
         children: [
+          // Mesh stage backdrop (web body::before: stage base + 3 glows).
+          Positioned.fill(child: ColoredBox(color: colors.stageBase)),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(-0.84, -0.92),
+                  radius: 0.9,
+                  colors: [colors.stageCyan, Colors.transparent],
+                  stops: const [0, 0.72],
+                ),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0.28, -0.52),
+                  radius: 0.85,
+                  colors: [colors.stageViolet, Colors.transparent],
+                  stops: const [0, 0.74],
+                ),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0.92, 0.92),
+                  radius: 0.85,
+                  colors: [colors.stageBlue, Colors.transparent],
+                  stops: const [0, 0.72],
+                ),
+              ),
+            ),
+          ),
           SingleChildScrollView(
             child: Center(
               child: ConstrainedBox(
@@ -304,7 +371,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                 child: Padding(
                   padding: EdgeInsets.symmetric(
                     horizontal: sp.sp6,
-                    vertical: sp.sp6,
+                    vertical: sp.sp8,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -317,7 +384,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                               style: TextStyle(color: colors.brand),
                             ),
                             TextSpan(
-                              text: 'Components',
+                              text: '组件库',
                               style: TextStyle(color: colors.ink),
                             ),
                           ],
@@ -329,10 +396,9 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                       ),
                       SizedBox(height: sp.sp2),
                       Text(
-                        'All widgets are live implementations (ripple, sliding '
-                        'indicators, 300ms overlays, async switch states) — '
-                        'no screenshots.',
-                        style: TextStyle(fontSize: 12, color: colors.muted),
+                        '全部组件均为真实交互（水波纹 / 滑动指示器 / 300ms 浮层 / '
+                        '异步进度为实装行为，非截图）。',
+                        style: TextStyle(fontSize: 13, color: colors.muted),
                       ),
                       SizedBox(height: sp.sp6),
                       _cardSection(),
@@ -380,8 +446,6 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                       _skeletonSection(),
                       _gap(),
                       _rowsSection(),
-                      _gap(),
-                      _tunerSection(),
                     ],
                   ),
                 ),
@@ -436,8 +500,8 @@ class _ComponentsPageState extends State<_ComponentsPage> {
     return _Section(
       title: 'Card',
       desc:
-          '8px radius + 12px padding. Plain and glass materials, '
-          'ripple / tap / long-press / right-click on the interactive card.',
+          '统一 8px 圆角与 12px 内容内边距；同一组件提供实色与毛玻璃两种材质，'
+          '内建水波纹与单击 / 长按 / 右键事件',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -454,10 +518,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                         gradient: RadialGradient(
                           center: const Alignment(-0.7, -0.6),
                           radius: 0.8,
-                          colors: [
-                            colors.brand2.withValues(alpha: 0.35),
-                            Colors.transparent,
-                          ],
+                          colors: [colors.stageCyan, Colors.transparent],
                         ),
                       ),
                     ),
@@ -468,10 +529,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                         gradient: RadialGradient(
                           center: const Alignment(0.7, 0.7),
                           radius: 0.8,
-                          colors: [
-                            const Color(0xFF8B7FF0).withValues(alpha: 0.30),
-                            Colors.transparent,
-                          ],
+                          colors: [colors.stageViolet, Colors.transparent],
                         ),
                       ),
                     ),
@@ -484,15 +542,15 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             sampleCard(
-                              'Plain',
-                              'Surface, radius, padding and ripple; hover and '
-                                  'selection use page-level tints.',
+                              '实色',
+                              '卡片负责表面、圆角、内边距与水波纹；'
+                                  'hover / 选中仍由页面按需组合。',
                             ),
                             SizedBox(width: sp.sp3),
                             sampleCard(
-                              'Glass',
-                              'Frosted glass card; the mesh stage behind shows '
-                                  'through the blur.',
+                              '毛玻璃',
+                              '卡片负责表面、圆角、内边距与水波纹；'
+                                  'hover / 选中仍由页面按需组合。',
                               tone: CCardTone.glass,
                             ),
                           ],
@@ -501,21 +559,17 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                       SizedBox(height: sp.sp3),
                       CCard(
                         ripple: true,
-                        onTap: () => _toastBottom.show(
-                          'Card clicked',
-                          type: CToastType.ok,
-                        ),
-                        onLongPress: () => _toastBottom.show(
-                          'Card long-pressed',
-                          type: CToastType.warn,
-                        ),
+                        onTap: () =>
+                            _toastBottom.show('单击', type: CToastType.ok),
+                        onLongPress: () =>
+                            _toastBottom.show('长按', type: CToastType.warn),
                         onSecondaryTapDown: (details) =>
                             _showPageMenu(context, details.globalPosition),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Interactive',
+                              '交互卡',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
@@ -524,8 +578,8 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                             ),
                             SizedBox(height: sp.sp1),
                             Text(
-                              'Tap, long-press 0.5s, right-click for menu; '
-                              'ripple expands from pointer position.',
+                              '单击、长按 0.5s、右键分别触发事件；'
+                              '水波纹随 pointerdown 扩散',
                               style: TextStyle(
                                 fontSize: 13,
                                 color: colors.ink2,
@@ -545,11 +599,11 @@ class _ComponentsPageState extends State<_ComponentsPage> {
             spacing: sp.sp2,
             runSpacing: sp.sp2,
             children: const [
-              CChip(label: '--r · 8px radius'),
-              CChip(label: 'card pad · 12px'),
-              CChip(label: 'compact · 8px'),
-              CChip(label: 'group list · 0'),
-              CChip(label: 'row gap · 12px'),
+              CChip(label: '--r · 8px 圆角'),
+              CChip(label: '内容卡 12px'),
+              CChip(label: '紧凑卡 8px'),
+              CChip(label: '分组列表卡 0'),
+              CChip(label: '卡间距 12px'),
             ],
           ),
         ],
@@ -561,30 +615,30 @@ class _ComponentsPageState extends State<_ComponentsPage> {
   Widget _buttonsSection() {
     final sp = context.cSpacings;
 
-    Widget row(CButtonSize size) {
+    Widget row(CButtonSize size, IconData trailingIcon, String trailingLabel) {
       return Wrap(
         spacing: sp.sp2,
         runSpacing: sp.sp2,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          CButton(label: 'Primary', size: size, onPressed: () {}),
+          CButton(label: '主操作', size: size, onPressed: () {}),
           CButton(
-            label: 'Plain',
+            label: '常规',
             size: size,
             tone: CButtonTone.plain,
             onPressed: () {},
           ),
           CButton(
-            label: 'Danger',
+            label: '删除',
             size: size,
             tone: CButtonTone.danger,
             onPressed: () {},
           ),
-          CButton(label: 'Disabled', size: size, onPressed: null),
+          CButton(label: '禁用', size: size, onPressed: null),
           CButton(
-            label: 'New rule',
+            label: trailingLabel,
             size: size,
-            leading: const Icon(Icons.add),
+            leading: Icon(trailingIcon),
             onPressed: () {},
           ),
         ],
@@ -592,45 +646,52 @@ class _ComponentsPageState extends State<_ComponentsPage> {
     }
 
     return _Section(
-      title: 'Buttons',
+      title: '按钮',
       desc:
-          'Three sizes (L36 / M32 default / S28) · tones: brand / plain / '
-          'danger · text-style buttons with press ripple.',
+          '三档尺寸（L36 / M32 默认 / S28）· 语义色 tone：brand / plain / '
+          'danger · 全员文本式圆角，按下有水波纹',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const _Caption('Large · 36'),
           SizedBox(height: sp.sp1),
-          row(CButtonSize.lg),
+          row(CButtonSize.lg, Icons.add, '新建规则'),
           SizedBox(height: sp.sp3),
-          const _Caption('Medium · 32 (default)'),
+          const _Caption('Medium · 32（默认）'),
           SizedBox(height: sp.sp1),
-          row(CButtonSize.md),
+          row(CButtonSize.md, Icons.sync, '重新同步'),
           SizedBox(height: sp.sp3),
           const _Caption('Small · 28'),
           SizedBox(height: sp.sp1),
-          row(CButtonSize.sm),
+          row(CButtonSize.sm, Icons.content_copy, '复制'),
           SizedBox(height: sp.sp3),
-          const _Caption('Icon buttons · 32 / 28'),
+          const _Caption('图标按钮 · 32 / 28'),
           SizedBox(height: sp.sp1),
           Wrap(
             spacing: sp.sp2,
             runSpacing: sp.sp2,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              CIconButton(icon: const Icon(Icons.more_vert), onPressed: () {}),
+              CIconButton(
+                icon: const Icon(Icons.more_vert),
+                tooltip: '更多',
+                onPressed: () {},
+              ),
               CIconButton(
                 icon: const Icon(Icons.content_copy),
+                tooltip: '复制',
                 onPressed: () {},
               ),
               CIconButton(
                 icon: const Icon(Icons.push_pin),
                 selected: true,
+                tooltip: '已置顶',
                 onPressed: () {},
               ),
               CIconButton(
                 size: CIconButtonSize.sm,
                 icon: const Icon(Icons.more_horiz),
+                tooltip: '更多',
                 onPressed: () {},
               ),
             ],
@@ -650,13 +711,11 @@ class _ComponentsPageState extends State<_ComponentsPage> {
       Icons.folder_outlined,
       Icons.sms_outlined,
     ];
-    const chipLabels = ['All 128', 'Text 86', 'Image 24', 'File 12', 'SMS 6'];
+    const chipLabels = ['全部 128', '文本 86', '图片 24', '文件 12', '短信 6'];
 
     return _Section(
-      title: 'Chips & Segmented',
-      desc:
-          'Chips toggle single selection; segmented control and tabs share '
-          'the 350ms sliding indicator.',
+      title: '胶囊与分段',
+      desc: 'chip 可单选可静态；下方分段控件与页签共用 350ms 滑动指示器',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -674,8 +733,8 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                   selected: _chip == i,
                   onTap: () => setState(() => _chip = i),
                 ),
-              const CChip(label: '#link'),
-              const CChip(label: '#work'),
+              const CChip(label: '#链接'),
+              const CChip(label: '#工作'),
             ],
           ),
           SizedBox(height: sp.sp3),
@@ -686,13 +745,13 @@ class _ComponentsPageState extends State<_ComponentsPage> {
             children: [
               CSeg(
                 selectedIndex: _seg,
-                options: const ['All', 'Online', 'Offline'],
+                options: const ['全部', '在线', '离线'],
                 onChanged: (i) => setState(() => _seg = i),
               ),
               CSeg(
                 selectedIndex: _tab,
                 tabs: true,
-                options: const ['History', 'Receive', 'Send'],
+                options: const ['历史', '接收', '发送'],
                 onChanged: (i) => setState(() => _tab = i),
               ),
             ],
@@ -722,26 +781,50 @@ class _ComponentsPageState extends State<_ComponentsPage> {
       );
     }
 
+    Widget asyncSwitchLine(
+      String label,
+      bool value,
+      ValueChanged<bool> set,
+      Duration delay,
+      bool succeed,
+    ) {
+      return Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 13, color: colors.ink),
+            ),
+          ),
+          SizedBox(width: sp.sp3),
+          CSwitch(
+            value: value,
+            onChanged: set,
+            onAsyncChanged: (v) async {
+              await Future<void>.delayed(delay);
+              return succeed;
+            },
+          ),
+        ],
+      );
+    }
+
     return _Section(
-      title: 'Inputs & Switches',
-      desc:
-          'Focus ring grows 0→1.5px @250ms; switches are M3 style with '
-          'async loading and failure fallback.',
-      child: Wrap(
-        spacing: sp.sp6,
-        runSpacing: sp.sp4,
+      title: '输入与开关',
+      desc: '输入聚焦环 0→1.5px @250ms；开关为 M3 大圆钮，异步时圆钮内播不确定进度弧',
+      child: _Cols(
         children: [
           _Col(
             maxWidth: 280,
             gap: sp.sp3,
             children: [
               CInput(
-                placeholder: 'Search clipboard content...',
+                placeholder: '搜索剪贴板内容…',
                 prefixIcon: const Icon(Icons.search),
               ),
-              CInput(label: 'Rule name', initialValue: 'Extract links and tag'),
+              CInput(label: '规则名称', initialValue: '提取链接并打标签'),
               switchLine(
-                'Auto sync',
+                '自动同步',
                 _autoSync,
                 () => setState(() => _autoSync = !_autoSync),
               ),
@@ -752,56 +835,28 @@ class _ComponentsPageState extends State<_ComponentsPage> {
             gap: sp.sp3,
             children: [
               CInput(
-                label: 'Pattern (regex)',
+                label: '识别规则（正则）',
                 initialValue: r'(https?://[^\s]+)',
                 mono: true,
               ),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Cloud backup (async ok)',
-                      style: TextStyle(fontSize: 13, color: colors.ink),
-                    ),
-                  ),
-                  SizedBox(width: sp.sp3),
-                  CSwitch(
-                    value: _cloudBackup,
-                    onChanged: (v) => setState(() => _cloudBackup = v),
-                    onAsyncChanged: (v) async {
-                      await Future<void>.delayed(
-                        const Duration(milliseconds: 900),
-                      );
-                      return true;
-                    },
-                  ),
-                ],
+              asyncSwitchLine(
+                '云端备份（5s 异步）',
+                _cloudBackup,
+                (v) => setState(() => _cloudBackup = v),
+                const Duration(milliseconds: 5000),
+                true,
               ),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Experimental (async fail)',
-                      style: TextStyle(fontSize: 13, color: colors.ink),
-                    ),
-                  ),
-                  SizedBox(width: sp.sp3),
-                  CSwitch(
-                    value: _expChannel,
-                    onChanged: (v) => setState(() => _expChannel = v),
-                    onAsyncChanged: (v) async {
-                      await Future<void>.delayed(
-                        const Duration(milliseconds: 900),
-                      );
-                      return false;
-                    },
-                  ),
-                ],
+              asyncSwitchLine(
+                '实验通道（失败演示）',
+                _expChannel,
+                (v) => setState(() => _expChannel = v),
+                const Duration(milliseconds: 1200),
+                false,
               ),
               Text(
-                'Async switches land on the target state immediately, show a '
-                'progress arc inside the knob, and bounce back with a red '
-                'flash on failure.',
+                '圆钮可拖拽换边：拖动时轨道越过中点即预览目标色，过中点松手才取反'
+                '（等同一次点击），拖回原侧松手不提交；异步档点击先滑动落位并起进度弧，'
+                '失败才回弹原位。',
                 style: TextStyle(fontSize: 12, color: colors.muted),
               ),
             ],
@@ -819,30 +874,29 @@ class _ComponentsPageState extends State<_ComponentsPage> {
     final indeterminate = _content.isNotEmpty && !allChecked;
 
     return _Section(
-      title: 'Radio & Checkbox',
+      title: '单选与复选',
       desc:
-          'Unselected gray fill, selected 135° brand gradient with pop '
-          'entrance; borderless throughout.',
-      child: Wrap(
-        spacing: sp.sp6,
-        runSpacing: sp.sp4,
+          '选择控件：未选中为浅灰实色底，选中为 135° 品牌微渐变（浅蓝→浅紫，'
+          '与 Logo/滑块同源）配白色图形，全程无边框；勾选与圆点进入带回弹动效，'
+          '复选框另有半选态可用于全选联动',
+      child: _Cols(
         children: [
           _Col(
             maxWidth: 280,
             gap: sp.sp1,
             children: [
-              const _Caption('Trigger timing (radio)'),
+              const _Caption('触发时机（单选组）'),
               SizedBox(height: sp.sp1),
               CRadioGroup<String>(
                 value: _radioTrigger,
                 onChanged: (v) => setState(() => _radioTrigger = v),
                 children: const [
-                  CRadio<String>(value: 'after_copy', label: 'After copy'),
-                  CRadio<String>(value: 'notify', label: 'Notify only'),
-                  CRadio<String>(value: 'manual', label: 'Manual'),
+                  CRadio<String>(value: 'after_copy', label: '复制后'),
+                  CRadio<String>(value: 'notify', label: '新通知时'),
+                  CRadio<String>(value: 'manual', label: '手动触发'),
                   CRadio<String>(
                     value: 'off',
-                    label: 'Disabled option',
+                    label: '已停用（选项禁用）',
                     disabled: true,
                   ),
                 ],
@@ -853,12 +907,12 @@ class _ComponentsPageState extends State<_ComponentsPage> {
             maxWidth: 280,
             gap: sp.sp1,
             children: [
-              const _Caption('Sync content (checkbox)'),
+              const _Caption('同步内容类型（复选组）'),
               SizedBox(height: sp.sp1),
               CCheckbox(
                 checked: allChecked,
                 indeterminate: indeterminate,
-                label: 'Select all',
+                label: '全选',
                 onChanged: (v) => setState(() {
                   _content = v ? ['text', 'image', 'file'] : [];
                 }),
@@ -867,9 +921,9 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                 values: _content,
                 onChanged: (v) => setState(() => _content = v),
                 children: const [
-                  CCheckbox<String>(value: 'text', label: 'Text'),
-                  CCheckbox<String>(value: 'image', label: 'Image'),
-                  CCheckbox<String>(value: 'file', label: 'File'),
+                  CCheckbox<String>(value: 'text', label: '文本'),
+                  CCheckbox<String>(value: 'image', label: '图片'),
+                  CCheckbox<String>(value: 'file', label: '文件'),
                 ],
               ),
             ],
@@ -878,28 +932,23 @@ class _ComponentsPageState extends State<_ComponentsPage> {
             maxWidth: 280,
             gap: sp.sp1,
             children: [
-              const _Caption('Standalone states'),
+              const _Caption('独立复选框状态'),
               SizedBox(height: sp.sp1),
-              const CCheckbox(checked: true, label: 'Default checked'),
+              const CCheckbox(checked: true, label: '默认选中'),
               const CCheckbox(
                 checked: false,
-                label: 'Disabled unchecked',
+                label: '禁用 · 未选中',
                 disabled: true,
               ),
-              const CCheckbox(
-                checked: true,
-                label: 'Disabled checked',
-                disabled: true,
-              ),
+              const CCheckbox(checked: true, label: '禁用 · 选中', disabled: true),
               const CCheckbox(
                 checked: false,
                 indeterminate: true,
-                label: 'Indeterminate',
+                label: '半选状态',
               ),
               SizedBox(height: sp.sp2),
               Text(
-                'Arrow keys switch within one group; cancel only plays the '
-                'reverse transition.',
+                '方向键可在单选组内切换；取消只做反向过渡，回弹仅属于选中。',
                 style: TextStyle(fontSize: 12, color: colors.muted),
               ),
             ],
@@ -914,31 +963,19 @@ class _ComponentsPageState extends State<_ComponentsPage> {
     final sp = context.cSpacings;
     final colors = context.appColors;
 
-    Widget field(String label, Widget slider) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: TextStyle(fontSize: 12, color: colors.muted)),
-          slider,
-        ],
-      );
-    }
-
     return _Section(
-      title: 'Slider',
+      title: '滑块',
       desc:
-          'Gradient dot fills from the left; value bubble fades in above '
-          'the dot on hover or drag.',
-      child: Wrap(
-        spacing: sp.sp6,
-        runSpacing: sp.sp4,
+          '单值滑动选择：起止刻度贴轨两侧，进度与圆点实时同步；'
+          '悬停圆点或拖动时，数值气泡在圆点上方淡入跟随',
+      child: _Cols(
         children: [
           _Col(
             maxWidth: 300,
             gap: sp.sp3,
             children: [
-              field(
-                'Volume',
+              _Field(
+                '音量',
                 CSlider(
                   value: _volume,
                   min: 0,
@@ -946,8 +983,8 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                   onChanged: (v) => setState(() => _volume = v),
                 ),
               ),
-              field(
-                'Temperature',
+              _Field(
+                '温度',
                 CSlider(
                   value: _temp,
                   min: -10,
@@ -962,9 +999,9 @@ class _ComponentsPageState extends State<_ComponentsPage> {
             maxWidth: 300,
             gap: sp.sp3,
             children: [
-              field('Disabled', const CSlider(value: 64, disabled: true)),
-              field(
-                'Without end ticks',
+              _Field('禁用', const CSlider(value: 64, disabled: true)),
+              _Field(
+                '无刻度',
                 CSlider(
                   value: _bare,
                   showStartTick: false,
@@ -973,8 +1010,8 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                 ),
               ),
               Text(
-                'Bubble shows on hover/drag; arrow keys step, Home/End jump '
-                'to ends; start/end ticks hide independently.',
+                '悬停圆点或按下拖动时显示数值气泡；支持方向键步进、Home/End 跳到端点；'
+                '起止刻度可分别独立隐藏。',
                 style: TextStyle(fontSize: 12, color: colors.muted),
               ),
             ],
@@ -989,87 +1026,108 @@ class _ComponentsPageState extends State<_ComponentsPage> {
     final sp = context.cSpacings;
     final colors = context.appColors;
 
-    Widget field(String label, Widget control) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: TextStyle(fontSize: 12, color: colors.muted)),
-          SizedBox(height: sp.sp1),
-          control,
-        ],
-      );
-    }
+    void announce(String label) =>
+        _toastBottom.show('当前选择：$label', type: CToastType.ok);
 
     return _Section(
-      title: 'Select',
+      title: '下拉选择',
       desc:
-          'Lightweight text trigger + frosted panel with 250ms fade; '
-          'flips at window edges, supports keyboard and long lists.',
-      child: Wrap(
-        spacing: sp.sp6,
-        runSpacing: sp.sp4,
+          '单选下拉：轻量文本式触发器 + 毛玻璃面板，250ms 淡入并按窗口边缘翻转避让；'
+          '支持键盘、禁用项与空态，大屏小屏同一形态',
+      child: _Cols(
         children: [
           _Col(
             maxWidth: 300,
             gap: sp.sp3,
             children: [
-              field(
-                'Category',
+              _Field(
+                '下拉选择',
                 CSelect<String>(
                   value: _category,
-                  placeholder: 'Select category',
+                  placeholder: '选择类别',
                   options: const [
                     CSelectOption(
                       value: 'all',
-                      label: 'All content',
+                      label: '全部内容',
                       icon: Icon(Icons.sort),
                     ),
                     CSelectOption(
                       value: 'text',
-                      label: 'Text',
+                      label: '文本',
                       icon: Icon(Icons.text_snippet),
                     ),
                     CSelectOption(
                       value: 'image',
-                      label: 'Image',
+                      label: '图片',
                       icon: Icon(Icons.image_outlined),
                     ),
                     CSelectOption(
                       value: 'file',
-                      label: 'File',
+                      label: '文件',
                       icon: Icon(Icons.folder_outlined),
                     ),
                     CSelectOption(
                       value: 'sms',
-                      label: 'SMS',
+                      label: '短信',
                       icon: Icon(Icons.sms_outlined),
                     ),
                   ],
-                  onChanged: (v) => setState(() => _category = v),
+                  onChanged: (v) {
+                    setState(() => _category = v);
+                    final label = switch (v) {
+                      'all' => '全部内容',
+                      'text' => '文本',
+                      'image' => '图片',
+                      'file' => '文件',
+                      _ => '短信',
+                    };
+                    announce(label);
+                  },
                 ),
               ),
-              field(
-                'No options',
+              _Field(
+                '来源设备（禁用）',
                 CSelect<String>(
                   value: null,
-                  placeholder: 'Select category',
+                  placeholder: '全部设备',
+                  disabled: true,
+                  options: const [
+                    CSelectOption(value: 'd1', label: 'Pixel 9'),
+                    CSelectOption(value: 'd2', label: 'Kite 的 MacBook'),
+                    CSelectOption(value: 'd3', label: '工作台主机'),
+                    CSelectOption(value: 'd4', label: 'iPad Air'),
+                    CSelectOption(
+                      value: 'd5',
+                      label: '旧平板（已解绑）',
+                      disabled: true,
+                    ),
+                  ],
+                  onChanged: (_) {},
+                ),
+              ),
+              _Field(
+                '没有可选项',
+                CSelect<String>(
+                  value: null,
+                  placeholder: '选择类别',
+                  emptyText: '没有可选项',
                   options: const [],
                   onChanged: (_) {},
                 ),
               ),
-              field(
-                'Long list',
+              _Field(
+                '长列表',
                 CSelect<String>(
                   value: _longSelect,
-                  placeholder: 'Select option',
+                  placeholder: '选择类别',
                   options: [
                     for (var i = 0; i < 24; i++)
-                      CSelectOption(
-                        value: 'l$i',
-                        label: 'Option ${two(i + 1)}',
-                      ),
+                      CSelectOption(value: 'l$i', label: '选项 ${two(i + 1)}'),
                   ],
-                  onChanged: (v) => setState(() => _longSelect = v),
+                  onChanged: (v) {
+                    setState(() => _longSelect = v);
+                    announce('选项 ${two(int.parse(v.substring(1)))}');
+                  },
                 ),
               ),
             ],
@@ -1078,43 +1136,60 @@ class _ComponentsPageState extends State<_ComponentsPage> {
             maxWidth: 300,
             gap: sp.sp3,
             children: [
-              field(
-                'Devices (disabled)',
+              _Field(
+                '选择设备',
                 CSelect<String>(
-                  value: 'all',
-                  disabled: true,
-                  placeholder: 'All devices',
+                  value: 'd1',
+                  placeholder: '全部设备',
                   options: const [
-                    CSelectOption(value: 'd1', label: 'MacBook Pro'),
-                    CSelectOption(value: 'd2', label: 'Pixel 9'),
-                    CSelectOption(value: 'd3', label: 'Windows PC'),
-                    CSelectOption(value: 'd4', label: 'iPad Pro'),
+                    CSelectOption(value: 'd1', label: 'Pixel 9'),
+                    CSelectOption(value: 'd2', label: 'Kite 的 MacBook'),
+                    CSelectOption(value: 'd3', label: '工作台主机'),
+                    CSelectOption(value: 'd4', label: 'iPad Air'),
                     CSelectOption(
                       value: 'd5',
-                      label: 'Linux box',
+                      label: '旧平板（已解绑）',
                       disabled: true,
                     ),
                   ],
-                  onChanged: (_) {},
+                  onChanged: (v) {
+                    final label = switch (v) {
+                      'd1' => 'Pixel 9',
+                      'd2' => 'Kite 的 MacBook',
+                      'd3' => '工作台主机',
+                      'd4' => 'iPad Air',
+                      _ => '旧平板（已解绑）',
+                    };
+                    announce(label);
+                  },
                 ),
               ),
-              field(
-                'Sync status',
+              _Field(
+                '同步状态',
                 CSelect<String>(
                   value: _status,
-                  placeholder: 'Select status',
+                  placeholder: '选择类别',
                   options: const [
-                    CSelectOption(value: 'all', label: 'All'),
-                    CSelectOption(value: 'synced', label: 'Synced'),
-                    CSelectOption(value: 'pending', label: 'Pending'),
-                    CSelectOption(value: 'failed', label: 'Failed'),
+                    CSelectOption(value: 'all', label: '全部状态'),
+                    CSelectOption(value: 'synced', label: '已同步'),
+                    CSelectOption(value: 'pending', label: '未同步'),
+                    CSelectOption(value: 'failed', label: '失败'),
                   ],
-                  onChanged: (v) => setState(() => _status = v),
+                  onChanged: (v) {
+                    setState(() => _status = v);
+                    final label = switch (v) {
+                      'all' => '全部状态',
+                      'synced' => '已同步',
+                      'pending' => '未同步',
+                      _ => '失败',
+                    };
+                    announce(label);
+                  },
                 ),
               ),
               Text(
-                'Panel height clamps at 280px; disabled rows stop hover and '
-                'selection; empty panels follow the hint width.',
+                '面板打开时按方向键移动高亮，回车提交、Esc 收起；页面滚动或点击空白处'
+                '自动关闭，选项过多时面板内部滚动。',
                 style: TextStyle(fontSize: 12, color: colors.muted),
               ),
             ],
@@ -1142,44 +1217,54 @@ class _ComponentsPageState extends State<_ComponentsPage> {
     );
 
     return _Section(
-      title: 'Date range',
+      title: '日期范围',
       desc:
-          'Two trigger fields share one month popover; confirm writes '
-          'back, cancel / Esc / outside click discards the draft.',
-      child: Wrap(
-        spacing: sp.sp6,
-        runSpacing: sp.sp4,
+          '两个触发框共用一个单月 popover：起止在同一面板点选，跨月用翻月完成；'
+          '点选进草稿，底部「确定」才写回，「取消」/Esc/外部点击丢弃草稿',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Col(
-            maxWidth: 380,
-            gap: sp.sp2,
+          _Cols(
             children: [
-              const _Caption('Range'),
-              CDateRangePicker(
-                value: _dateRange,
-                onChanged: (r) => setState(() => _dateRange = r),
+              _Col(
+                maxWidth: 380,
+                gap: sp.sp2,
+                children: [
+                  const _Caption('范围选择'),
+                  CDateRangePicker(
+                    value: _dateRange,
+                    onChanged: (r) => setState(() => _dateRange = r),
+                    weekdayLabels: const ['一', '二', '三', '四', '五', '六', '日'],
+                    cancelLabel: '取消',
+                    confirmLabel: '确定',
+                  ),
+                  readout(
+                    '当前：${fmt(_dateRange.start)} → ${fmt(_dateRange.end)}',
+                  ),
+                ],
               ),
-              readout(
-                'Selected: ${fmt(_dateRange.start)} → ${fmt(_dateRange.end)}',
+              _Col(
+                maxWidth: 380,
+                gap: sp.sp2,
+                children: [
+                  const _Caption('单日期'),
+                  CDatePicker(
+                    value: _singleDate,
+                    onChanged: (d) => setState(() => _singleDate = d),
+                    weekdayLabels: const ['一', '二', '三', '四', '五', '六', '日'],
+                    cancelLabel: '取消',
+                    confirmLabel: '确定',
+                  ),
+                  readout('当前：${fmt(_singleDate)}'),
+                ],
               ),
             ],
           ),
-          _Col(
-            maxWidth: 380,
-            gap: sp.sp2,
-            children: [
-              const _Caption('Single date'),
-              CDatePicker(
-                value: _singleDate,
-                onChanged: (d) => setState(() => _singleDate = d),
-              ),
-              readout('Selected: ${fmt(_singleDate)}'),
-              Text(
-                'Click the title to jump years in the scrollable year grid; '
-                'range bands only draw with both ends picked.',
-                style: TextStyle(fontSize: 12, color: colors.muted),
-              ),
-            ],
+          SizedBox(height: sp.sp2),
+          Text(
+            '今天用品牌淡底圆标记；区间内连续淡底、端点实色圆；年视图仅 1970–2100；'
+            '点选只进草稿，「确定」才应用。',
+            style: TextStyle(fontSize: 12, color: colors.muted),
           ),
         ],
       ),
@@ -1192,29 +1277,53 @@ class _ComponentsPageState extends State<_ComponentsPage> {
     final colors = context.appColors;
 
     return _Section(
-      title: 'Month range',
-      desc: 'Single-year panel; cross-year ranges finish by paging years.',
-      child: _Col(
-        maxWidth: 380,
-        gap: sp.sp2,
+      title: '月份范围',
+      desc:
+          '两个触发框共用一个单年 popover：起止在同一面板点选，跨年用翻年完成；'
+          '点选进草稿，底部「确定」才写回，「取消」/Esc/外部点击丢弃草稿',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _Caption('Range'),
-          CMonthRangePicker(
-            value: _monthRange,
-            onChanged: (r) => setState(() => _monthRange = r),
+          _Col(
+            maxWidth: 380,
+            gap: sp.sp2,
+            children: [
+              const _Caption('范围选择'),
+              CMonthRangePicker(
+                value: _monthRange,
+                onChanged: (r) => setState(() => _monthRange = r),
+                cancelLabel: '取消',
+                confirmLabel: '确定',
+                monthLabels: const [
+                  '1月',
+                  '2月',
+                  '3月',
+                  '4月',
+                  '5月',
+                  '6月',
+                  '7月',
+                  '8月',
+                  '9月',
+                  '10月',
+                  '11月',
+                  '12月',
+                ],
+              ),
+              Text(
+                '当前：${_monthRange.start?.format() ?? '—'} → '
+                '${_monthRange.end?.format() ?? '—'}',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: colors.muted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
           ),
+          SizedBox(height: sp.sp2),
           Text(
-            'Selected: ${_monthRange.start?.format() ?? '—'} → '
-            '${_monthRange.end?.format() ?? '—'}',
-            style: TextStyle(
-              fontSize: 12,
-              color: colors.muted,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          Text(
-            'Months pick start then end; incomplete drafts are discarded on '
-            'cancel.',
+            '当前月用品牌淡底药丸标记；区间内连续淡底、端点实色药丸；年视图仅 1970–2100；'
+            '点选只进草稿，「确定」才应用。',
             style: TextStyle(fontSize: 12, color: colors.muted),
           ),
         ],
@@ -1261,123 +1370,132 @@ class _ComponentsPageState extends State<_ComponentsPage> {
       );
     }
 
+    Widget demo(String label, Widget trigger) => SizedBox(
+      width: 150,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _Caption(label),
+          SizedBox(height: sp.sp2),
+          trigger,
+        ],
+      ),
+    );
+
     return _Section(
-      title: 'Popover',
+      title: '浮层 Popover',
       desc:
-          'Start- and end-aligned panels: an action menu and a selectable '
-          'radio list.',
+          '轻量浮层：点击触发器展开毛玻璃面板，支持起点 / 终点对齐与空间不足自动翻转；'
+          '外部点击、Esc 或滚动时关闭',
       child: Wrap(
         spacing: sp.sp8,
         runSpacing: sp.sp4,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(width: 56, child: _Caption('Start')),
-              SizedBox(width: sp.sp3),
-              CPopover(
-                minWidth: 180,
-                maxWidth: 220,
-                triggerBuilder: (context, open, toggle) => CIconButton(
-                  size: CIconButtonSize.sm,
-                  icon: const Icon(Icons.more_horiz),
-                  onPressed: toggle,
-                ),
-                contentBuilder: (context, close) => Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    menuRow(
-                      icon: Icons.open_in_new,
-                      label: 'Open',
-                      onTap: () {
-                        close();
-                        _toastBottom.show('Opened', type: CToastType.ok);
-                      },
-                    ),
-                    menuRow(
-                      icon: Icons.content_copy,
-                      label: 'Copy',
-                      onTap: () {
-                        close();
-                        _toastBottom.show('Copied', type: CToastType.ok);
-                      },
-                    ),
-                    menuRow(
-                      icon: Icons.push_pin,
-                      label: 'Pin',
-                      onTap: () {
-                        close();
-                        _toastBottom.show('Pinned', type: CToastType.ok);
-                      },
-                    ),
-                    Container(
-                      height: 1,
-                      margin: EdgeInsets.symmetric(
-                        vertical: 4,
-                        horizontal: sp.sp2,
-                      ),
-                      color: colors.line,
-                    ),
-                    menuRow(
-                      icon: Icons.delete_outline,
-                      label: 'Delete',
-                      danger: true,
-                      onTap: () {
-                        close();
-                        _toastBottom.show('Deleted', type: CToastType.err);
-                      },
-                    ),
-                  ],
-                ),
+          demo(
+            '起点对齐',
+            CPopover(
+              minWidth: 180,
+              maxWidth: 220,
+              triggerBuilder: (context, open, toggle) => CIconButton(
+                size: CIconButtonSize.sm,
+                icon: const Icon(Icons.more_horiz),
+                tooltip: '更多',
+                onPressed: toggle,
               ),
-            ],
+              contentBuilder: (context, close) => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  menuRow(
+                    icon: Icons.open_in_new,
+                    label: '打开',
+                    onTap: () {
+                      close();
+                      _toastBottom.show('已打开', type: CToastType.ok);
+                    },
+                  ),
+                  menuRow(
+                    icon: Icons.content_copy,
+                    label: '复制',
+                    onTap: () {
+                      close();
+                      _toastBottom.show('已复制到剪贴板', type: CToastType.ok);
+                    },
+                  ),
+                  menuRow(
+                    icon: Icons.push_pin,
+                    label: '置顶',
+                    onTap: () {
+                      close();
+                      _toastBottom.show('已置顶', type: CToastType.ok);
+                    },
+                  ),
+                  Container(
+                    height: 1,
+                    margin: EdgeInsets.symmetric(
+                      vertical: 4,
+                      horizontal: sp.sp2,
+                    ),
+                    color: colors.line,
+                  ),
+                  menuRow(
+                    icon: Icons.delete_outline,
+                    label: '删除',
+                    danger: true,
+                    onTap: () {
+                      close();
+                      _toastBottom.show('已删除', type: CToastType.err);
+                    },
+                  ),
+                ],
+              ),
+            ),
           ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(width: 56, child: _Caption('End')),
-              SizedBox(width: sp.sp3),
-              CPopover(
-                minWidth: 180,
-                alignEnd: true,
-                triggerBuilder: (context, open, toggle) {
-                  final kindLabel = switch (_kind) {
-                    'all' => 'All',
-                    'text' => 'Text',
-                    'image' => 'Image',
-                    _ => 'File',
-                  };
-                  return CChip(
-                    leading: const Icon(Icons.filter_alt, size: 16),
-                    label: kindLabel,
-                    onTap: toggle,
-                  );
-                },
-                contentBuilder: (context, close) => Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final option in const [
-                      ('all', 'All', Icons.sort),
-                      ('text', 'Text', Icons.text_snippet),
-                      ('image', 'Image', Icons.image_outlined),
-                      ('file', 'File', Icons.folder_outlined),
-                    ])
-                      _selectableMenuRow(
-                        icon: option.$3,
-                        label: option.$2,
-                        selected: _kind == option.$1,
-                        onTap: () {
-                          setState(() => _kind = option.$1);
-                          close();
-                        },
-                      ),
-                  ],
-                ),
+          demo(
+            '终点对齐',
+            CPopover(
+              minWidth: 180,
+              alignEnd: true,
+              triggerBuilder: (context, open, toggle) {
+                final kindLabel = switch (_kind) {
+                  'all' => '全部',
+                  'text' => '文本',
+                  'image' => '图片',
+                  _ => '文件',
+                };
+                return CChip(
+                  leading: const Icon(Icons.filter_alt, size: 16),
+                  label: kindLabel,
+                  onTap: toggle,
+                );
+              },
+              contentBuilder: (context, close) => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final option in const [
+                    ('all', '全部', Icons.sort),
+                    ('text', '文本', Icons.text_snippet),
+                    ('image', '图片', Icons.image_outlined),
+                    ('file', '文件', Icons.folder_outlined),
+                  ])
+                    _selectableMenuRow(
+                      icon: option.$3,
+                      label: option.$2,
+                      selected: _kind == option.$1,
+                      onTap: () {
+                        setState(() => _kind = option.$1);
+                        close();
+                        _toastBottom.show(
+                          '当前类别：${option.$2}',
+                          type: CToastType.ok,
+                        );
+                      },
+                    ),
+                ],
               ),
-            ],
+            ),
           ),
         ],
       ),
@@ -1448,32 +1566,26 @@ class _ComponentsPageState extends State<_ComponentsPage> {
 
     Widget pickRow({bool alignEnd = false}) {
       final toneLabel = switch (_colorTone) {
-        'info' => 'Info',
-        'success' => 'Success',
-        'warning' => 'Warning',
-        'danger' => 'Danger',
-        _ => 'Brand',
+        'info' => '蓝色',
+        'success' => '绿色',
+        'warning' => '黄色',
+        'danger' => '红色',
+        _ => '品牌色',
       };
-      final current = _customColor != null ? 'Custom' : toneLabel;
+      final current = _customColor != null ? '自定义' : toneLabel;
 
       final picker = CColorPicker(
         value: _colorTone,
         customColor: _customColor,
+        customLabel: '自定义',
+        customFallback: colors.brandFill,
         alignEnd: alignEnd,
         options: [
-          CColorOption(value: 'info', color: colors.info, label: 'Info'),
-          CColorOption(
-            value: 'success',
-            color: colors.success,
-            label: 'Success',
-          ),
-          CColorOption(
-            value: 'warning',
-            color: colors.warning,
-            label: 'Warning',
-          ),
-          CColorOption(value: 'danger', color: colors.danger, label: 'Danger'),
-          CColorOption(value: 'brand', color: colors.brandFill, label: 'Brand'),
+          CColorOption(value: 'info', color: colors.info, label: '蓝色'),
+          CColorOption(value: 'success', color: colors.success, label: '绿色'),
+          CColorOption(value: 'warning', color: colors.warning, label: '黄色'),
+          CColorOption(value: 'danger', color: colors.danger, label: '红色'),
+          CColorOption(value: 'brand', color: colors.brandFill, label: '品牌色'),
         ],
         onChanged: (v) => setState(() {
           _colorTone = v;
@@ -1497,7 +1609,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Tag',
+                      '工作',
                       textAlign: TextAlign.right,
                       style: TextStyle(fontSize: 13, color: colors.ink),
                     ),
@@ -1507,17 +1619,13 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                 ],
               )
             : Row(
-                mainAxisSize: MainAxisSize.min,
                 children: [
                   picker,
                   SizedBox(width: sp.sp2),
+                  Text('工作', style: TextStyle(fontSize: 13, color: colors.ink)),
+                  const Spacer(),
                   Text(
-                    'Tag',
-                    style: TextStyle(fontSize: 13, color: colors.ink),
-                  ),
-                  SizedBox(width: sp.sp4),
-                  Text(
-                    'Current: $current',
+                    '当前：$current',
                     style: TextStyle(fontSize: 12, color: colors.muted),
                   ),
                 ],
@@ -1526,18 +1634,42 @@ class _ComponentsPageState extends State<_ComponentsPage> {
     }
 
     return _Section(
-      title: 'Color picker',
-      desc: 'Swatch trigger with preset tones and a custom color row.',
+      title: '色块选择',
+      desc:
+          '色块触发，点开为预置色 + 自定义取色；选色即时回传，'
+          '点击外部、Esc 或滚动收起，面板可对齐触发器起点或终点',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _Caption('Inline'),
-          SizedBox(height: sp.sp2),
-          pickRow(),
+          Wrap(
+            spacing: sp.sp6,
+            runSpacing: sp.sp4,
+            crossAxisAlignment: WrapCrossAlignment.start,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _Caption('行内触发'),
+                  SizedBox(height: sp.sp2),
+                  SizedBox(width: 300, child: pickRow()),
+                ],
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _Caption('贴右边界'),
+                  SizedBox(height: sp.sp2),
+                  pickRow(alignEnd: true),
+                ],
+              ),
+            ],
+          ),
           SizedBox(height: sp.sp3),
-          const _Caption('End-aligned'),
-          SizedBox(height: sp.sp2),
-          pickRow(alignEnd: true),
+          Text(
+            '两个触发器共享同一选中值：任一处改色另一处立即同步；'
+            '自定义色非空时优先于预置色。',
+            style: TextStyle(fontSize: 12, color: colors.muted),
+          ),
         ],
       ),
     );
@@ -1555,18 +1687,19 @@ class _ComponentsPageState extends State<_ComponentsPage> {
     return _Section(
       title: 'Toast',
       desc:
-          'One message style, four tones; the host position decides the '
-          'drop point.',
+          '浮于内容之上的毛玻璃胶囊，2.6s 自动消失；成功 / 失败 / 警告 / 信息'
+          '四种语义同构，落点由宿主 position 决定（底部默认 / 顶部）',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox(width: 56, child: _Caption('Position')),
+              const _Caption('落点'),
               SizedBox(width: sp.sp3),
               CSeg(
                 selectedIndex: _toastPosition,
-                options: const ['Bottom', 'Top'],
+                options: const ['底部', '顶部'],
                 onChanged: (i) => setState(() => _toastPosition = i),
               ),
             ],
@@ -1577,25 +1710,24 @@ class _ComponentsPageState extends State<_ComponentsPage> {
             runSpacing: sp.sp2,
             children: [
               CButton(
-                label: 'Success',
+                label: '成功',
                 tone: CButtonTone.plain,
-                onPressed: () =>
-                    fire(CToastType.ok, 'History synced to 3 devices'),
+                onPressed: () => fire(CToastType.ok, '已同步到 3 台设备'),
               ),
               CButton(
-                label: 'Error',
+                label: '失败',
                 tone: CButtonTone.plain,
-                onPressed: () => fire(CToastType.err, 'Device unreachable'),
+                onPressed: () => fire(CToastType.err, '同步失败，请检查网络'),
               ),
               CButton(
-                label: 'Warning',
+                label: '警告',
                 tone: CButtonTone.plain,
-                onPressed: () => fire(CToastType.warn, 'Storage almost full'),
+                onPressed: () => fire(CToastType.warn, '存储空间仅剩 8%'),
               ),
               CButton(
-                label: 'Info',
+                label: '信息',
                 tone: CButtonTone.plain,
-                onPressed: () => fire(CToastType.info, 'Copied to clipboard'),
+                onPressed: () => fire(CToastType.info, '已复制到剪贴板'),
               ),
             ],
           ),
@@ -1611,10 +1743,8 @@ class _ComponentsPageState extends State<_ComponentsPage> {
     final radii = context.cRadii;
 
     return _Section(
-      title: 'Context menu',
-      desc:
-          'Right-click the row to open the frosted menu; entries with '
-          'danger tone use the soft danger hover.',
+      title: '右键菜单',
+      desc: '在列表行上右键打开菜单：图标项、分隔线与危险操作；点击空白处或 Esc 关闭',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1654,13 +1784,13 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'WeChat · Copied code 482913',
+                      '在此区域右键试试',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 13, color: colors.ink),
                     ),
                     Text(
-                      'Just now · 12 B',
+                      '菜单会出现在鼠标位置',
                       style: TextStyle(fontSize: 12, color: colors.muted),
                     ),
                   ],
@@ -1670,8 +1800,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
           ),
           SizedBox(height: sp.sp3),
           Text(
-            'The menu registers at page level; feedback toasts belong to the '
-            'triggering row, not the menu DOM.',
+            '菜单包含图标、分隔线与危险项；点击菜单项后会以 toast 反馈操作结果。',
             style: TextStyle(fontSize: 12, color: colors.muted),
           ),
         ],
@@ -1686,10 +1815,10 @@ class _ComponentsPageState extends State<_ComponentsPage> {
     final radii = context.cRadii;
 
     return _Section(
-      title: 'Selection menu',
+      title: '文本选择菜单',
       desc:
-          'Select text inside the panel and release; the frosted menu '
-          'floats above the selection.',
+          '选中文字松开鼠标后在选区上方浮出菜单：毛玻璃菜单档、图标+文字横排；'
+          '点空白处、Esc 或选区塌陷关闭',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1704,41 +1833,41 @@ class _ComponentsPageState extends State<_ComponentsPage> {
               actions: [
                 CSelectionAction(
                   icon: Icons.content_copy,
-                  label: 'Copy',
+                  label: '复制',
                   onPressed: () =>
-                      _toastBottom.show('Copied', type: CToastType.ok),
+                      _toastBottom.show('已复制到剪贴板', type: CToastType.ok),
                 ),
                 CSelectionAction(
                   icon: Icons.select_all,
-                  label: 'Select all',
+                  label: '全选',
                   selectAll: true,
                   onPressed: () {},
                 ),
                 CSelectionAction(
                   icon: Icons.spellcheck,
-                  label: 'Tokenize',
+                  label: '分词',
                   onPressed: () =>
-                      _toastBottom.show('Tokenized', type: CToastType.ok),
+                      _toastBottom.show('已触发分词（演示）', type: CToastType.ok),
                 ),
                 CSelectionAction(
                   icon: Icons.share,
-                  label: 'Share',
+                  label: '分享',
                   onPressed: () =>
-                      _toastBottom.show('Shared', type: CToastType.ok),
+                      _toastBottom.show('已触发分享（演示）', type: CToastType.ok),
                 ),
               ],
               child: Text(
-                'ClipShare keeps one clipboard across devices. Select this '
-                'sentence to try the floating menu; the highlight uses the '
-                'brand soft tint.',
+                '选中这段文字的任意部分试试：ClipShare 监听每一次复制，把文本、图片'
+                '与文件同步到同一账号下的所有设备；传输经 Diffie–Hellman 密钥交换与 '
+                'AES 加密，中转服务器也只见到密文。',
                 style: TextStyle(fontSize: 13, height: 1.55, color: colors.ink),
               ),
             ),
           ),
           SizedBox(height: sp.sp3),
           Text(
-            'Selection handles and the magnifier stay native; the web menu '
-            'mirrors the mobile selection UI.',
+            '选区高亮走全局 ::selection（brand-soft）；选择手柄与放大镜是原生选区 UI，'
+            '网页无法自绘，Flutter 侧用 TextSelectionControls 实现。',
             style: TextStyle(fontSize: 12, color: colors.muted),
           ),
         ],
@@ -1762,10 +1891,10 @@ class _ComponentsPageState extends State<_ComponentsPage> {
     );
 
     return _Section(
-      title: 'Fold panel',
+      title: '折叠面板',
       desc:
-          'Left: expanded quick bar with swatch rows; right: collapsed '
-          'filter summary. Both toggle independently.',
+          '标题行整行可点，尾部可放附加动作；内容区用 grid 0fr ↔ 1fr 过渡高度，'
+          '箭头 90° 旋转表示展开态，水波纹与全站一致',
       child: Wrap(
         spacing: sp.sp6,
         runSpacing: sp.sp4,
@@ -1776,38 +1905,36 @@ class _ComponentsPageState extends State<_ComponentsPage> {
               CFold(
                 open: _quickOpen,
                 onChanged: (v) => setState(() => _quickOpen = v),
-                title: 'Quick bar',
+                title: '快捷栏',
                 icon: const Icon(Icons.bolt),
                 action: CIconButton(
                   size: CIconButtonSize.sm,
                   icon: const Icon(Icons.tune),
-                  tooltip: 'Manage',
-                  onPressed: () => _toastBottom.show(
-                    'Manage quick bar',
-                    type: CToastType.ok,
-                  ),
+                  tooltip: '管理快捷栏',
+                  onPressed: () =>
+                      _toastBottom.show('管理快捷栏', type: CToastType.ok),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.only(top: 2, bottom: 4),
                   child: Column(
                     children: [
+                      // Web demo 不接 active，选中态仅在 Rows 节演示
                       CSwatchRow(
-                        label: 'All',
+                        label: '全部',
                         color: colors.brandFill,
-                        active: true,
                         ripple: true,
                         onTap: () {},
                       ),
                       const SizedBox(height: 2),
                       CSwatchRow(
-                        label: 'Work',
+                        label: '工作',
                         color: colors.info,
                         ripple: true,
                         onTap: () {},
                       ),
                       const SizedBox(height: 2),
                       CSwatchRow(
-                        label: 'Link',
+                        label: '链接',
                         color: colors.success,
                         ripple: true,
                         onTap: () {},
@@ -1824,14 +1951,14 @@ class _ComponentsPageState extends State<_ComponentsPage> {
               CFold(
                 open: _filterOpen,
                 onChanged: (v) => setState(() => _filterOpen = v),
-                title: 'Filters',
+                title: '筛选条件',
                 icon: const Icon(Icons.filter_alt),
                 child: Column(
                   children: [
                     for (final pair in const [
-                      ('Date', 'Last 7 days'),
-                      ('Device', 'All devices'),
-                      ('Tag', 'Any'),
+                      ('时间范围', '近 7 天'),
+                      ('来源设备', '3 台在线'),
+                      ('标签', '工作 · 链接'),
                     ])
                       Container(
                         height: 32,
@@ -1871,10 +1998,10 @@ class _ComponentsPageState extends State<_ComponentsPage> {
   Widget _sidebarSection() {
     final sp = context.cSpacings;
     return _Section(
-      title: 'Sidebar',
+      title: '侧栏',
       desc:
-          'Same data rendered twice — expanded 240px and collapsed rail '
-          '64px, each toggles independently.',
+          '可折叠侧栏壳：只负责 240 ↔ 64 的宽度过渡与状态下发，'
+          '每个条目用 collapsed / expanded 两套插槽自定义 UI；折叠态 hover 在右侧浮出毛玻璃标签',
       child: Wrap(
         spacing: sp.sp8,
         runSpacing: sp.sp4,
@@ -1893,10 +2020,10 @@ class _ComponentsPageState extends State<_ComponentsPage> {
     final radii = context.cRadii;
 
     return _Section(
-      title: 'Mobile bottom nav',
+      title: '移动端导航',
       desc:
-          'Floating frosted dock with the tinted sliding pill, shown on a '
-          '384px stage.',
+          '小屏底部的毛玻璃悬浮导航：滑动选中胶囊 350ms，图标 + 文字；'
+          '小屏壳内的完整用法见布局页',
       child: Container(
         constraints: const BoxConstraints(maxWidth: 384),
         height: 160,
@@ -1914,13 +2041,10 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                 selectedIndex: _navIndex,
                 onChanged: (i) => setState(() => _navIndex = i),
                 items: const [
-                  CBottomNavItem(icon: Icon(Icons.history), label: 'History'),
-                  CBottomNavItem(icon: Icon(Icons.devices), label: 'Devices'),
-                  CBottomNavItem(
-                    icon: Icon(Icons.swap_vert),
-                    label: 'Transfer',
-                  ),
-                  CBottomNavItem(icon: Icon(Icons.settings), label: 'Settings'),
+                  CBottomNavItem(icon: Icon(Icons.history), label: '历史'),
+                  CBottomNavItem(icon: Icon(Icons.devices), label: '设备'),
+                  CBottomNavItem(icon: Icon(Icons.swap_vert), label: '传输'),
+                  CBottomNavItem(icon: Icon(Icons.settings), label: '设置'),
                 ],
               ),
             ),
@@ -1934,62 +2058,66 @@ class _ComponentsPageState extends State<_ComponentsPage> {
   Widget _progressSection() {
     final sp = context.cSpacings;
 
-    Widget group(String caption, List<Widget> rows) => SizedBox(
-      width: 240,
+    Widget group(String caption, List<Widget> rows) => ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 220),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _Caption(caption),
           SizedBox(height: sp.sp2),
-          for (final row in rows) ...[
-            SizedBox(height: 24, child: Center(child: row)),
-            SizedBox(height: sp.sp2),
-          ],
+          Row(
+            children: [
+              for (var i = 0; i < rows.length; i++) ...[
+                if (i > 0) SizedBox(width: sp.sp4),
+                rows[i],
+              ],
+            ],
+          ),
         ],
       ),
     );
 
     return _Section(
-      title: 'Progress status',
+      title: '进度状态',
       desc:
-          'Top-bar sync pill and inline readouts share the same ring '
-          'progress content.',
+          '环形进度读数：运行中显示环 + 文案 + 读数，完成后换对勾 + 完成文案；'
+          '小屏顶栏的同步 pill 是它的胶囊壳，侧栏同步与文件传输共用同一内容件',
       child: Wrap(
         spacing: sp.sp6,
         runSpacing: sp.sp4,
         children: [
-          group('Sync chip', [
+          group('同步 pill（小屏顶栏）', [
             CSyncChip(
               done: 52,
               total: 140,
               percent: 37,
               onTap: () =>
-                  _toastBottom.show('Opened sync queue', type: CToastType.ok),
+                  _toastBottom.show('演示：小屏壳顶栏点击会打开同步进度面板', type: CToastType.ok),
             ),
             CSyncChip(
               done: 140,
               total: 140,
               percent: 100,
               onTap: () =>
-                  _toastBottom.show('Sync complete', type: CToastType.ok),
+                  _toastBottom.show('演示：小屏壳顶栏点击会打开同步进度面板', type: CToastType.ok),
             ),
           ]),
-          group('Inline 14px', [
+          group('行内状态 14px', [
             CProgressStatus(
               percent: 37,
-              label: 'Syncing',
+              label: '同步中',
               value: const Text('52/140'),
             ),
-            const CProgressStatus(percent: 100, doneLabel: 'Synced'),
+            const CProgressStatus(percent: 100, doneLabel: '同步完成'),
           ]),
-          group('Row 16px', [
+          group('设备行 16px', [
             const CProgressStatus(percent: 37, size: 16, value: Text('52/140')),
-            const CProgressStatus(percent: 100, size: 16, doneLabel: 'Synced'),
+            const CProgressStatus(percent: 100, size: 16, doneLabel: '同步完成'),
           ]),
-          group('Transfer', [
+          group('文件传输读数', [
             CProgressStatus(
               percent: 62,
-              label: 'Transfer',
+              label: '文件传输中',
               value: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -2002,7 +2130,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
             const CProgressStatus(
               percent: 100,
               complete: true,
-              doneLabel: 'Done',
+              doneLabel: '传输完成',
             ),
           ]),
         ],
@@ -2014,49 +2142,91 @@ class _ComponentsPageState extends State<_ComponentsPage> {
   Widget _tooltipSection() {
     final sp = context.cSpacings;
 
-    Widget cell(String label, CTooltipPlacement placement) => SizedBox(
-      width: 140,
-      child: Center(
-        child: CTooltip(
-          message: label,
-          placement: placement,
-          child: CButton(
-            label: label,
-            tone: CButtonTone.plain,
-            onPressed: () {},
-          ),
-        ),
+    Widget cell(String label, CTooltipPlacement placement) => Center(
+      child: CTooltip(
+        message: label,
+        placement: placement,
+        child: CButton(label: label, tone: CButtonTone.plain, onPressed: () {}),
       ),
     );
 
     return _Section(
-      title: 'Tooltip',
+      title: '文字提示',
       desc:
-          'Hover or focus to show; content is read-only. Rich content '
-          'belongs in a popover.',
+          'hover / 聚焦显示，内容只读（pointer-events: none）；'
+          '支持上下左右四个方向，空间不足自动翻转，背景为毛玻璃',
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: sp.sp8,
-            runSpacing: sp.sp4,
-            children: [
-              cell('Top', CTooltipPlacement.above),
-              cell('Bottom', CTooltipPlacement.below),
-              cell('Left', CTooltipPlacement.left),
-              cell('Right', CTooltipPlacement.right),
-            ],
-          ),
-          SizedBox(height: sp.sp6),
-          Center(
-            child: CTooltip(
-              message: 'Icon + two-line rich tooltip content',
-              child: CButton(
-                label: 'Rich',
-                tone: CButtonTone.plain,
-                onPressed: () {},
-              ),
+          // 2x2 centered grid like the web .tip-grid, with headroom for the
+          // upward tooltips so they don't cover the description.
+          Padding(
+            padding: EdgeInsets.only(top: sp.sp10),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    cell('上方提示', CTooltipPlacement.above),
+                    cell('右侧提示', CTooltipPlacement.right),
+                  ],
+                ),
+                SizedBox(height: sp.sp8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    cell('下方提示', CTooltipPlacement.below),
+                    cell('左侧提示', CTooltipPlacement.left),
+                  ],
+                ),
+              ],
             ),
+          ),
+          SizedBox(height: sp.sp12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              CTooltip(
+                rich: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.info_outline,
+                      size: 14,
+                      color: context.appColors.ink2,
+                    ),
+                    SizedBox(width: context.cSpacings.sp1),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '毛玻璃提示',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: context.appColors.ink,
+                          ),
+                        ),
+                        Text(
+                          '支持插槽自定义内容，但不接收交互',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: context.appColors.ink2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                message: '毛玻璃提示',
+                child: CButton(
+                  label: '富内容',
+                  tone: CButtonTone.plain,
+                  onPressed: () {},
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -2079,17 +2249,17 @@ class _ComponentsPageState extends State<_ComponentsPage> {
     );
 
     return _Section(
-      title: 'Device tag',
+      title: '设备状态与浮层',
       desc:
-          'Online count pill; zero collapses the number and fades the '
-          'frame. Click the online tag for the device popover.',
+          '在线数标签（8px 圆角外框）+ 点击展开的设备清单浮层；'
+          '无设备时数字与留白一并收起',
       child: Wrap(
         spacing: sp.sp6,
         runSpacing: sp.sp4,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           item(
-            'Online',
+            '在线',
             CPopover(
               minWidth: 220,
               triggerBuilder: (context, open, toggle) => InkWell(
@@ -2102,7 +2272,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Devices',
+                    '在线设备',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -2111,8 +2281,8 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                   ),
                   SizedBox(height: sp.sp2),
                   for (final device in const [
-                    ('Windows PC', 'Relay', Icons.desktop_windows_outlined),
-                    ('MacBook Pro', 'Relay', Icons.laptop_mac),
+                    ('工作台主机', '中转同步', Icons.desktop_windows_outlined),
+                    ('Kite 的 MacBook', '中转同步', Icons.laptop_mac),
                     ('Pixel 9', 'WebDAV', Icons.phone_android),
                   ])
                     Padding(
@@ -2159,17 +2329,20 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                     ),
                   SizedBox(height: sp.sp2),
                   CButton(
-                    label: 'Manage devices',
+                    label: '管理设备',
                     size: CButtonSize.sm,
                     trailing: const Icon(Icons.chevron_right),
-                    onPressed: close,
+                    onPressed: () {
+                      close();
+                      _toastBottom.show('已打开对应页面', type: CToastType.ok);
+                    },
                   ),
                 ],
               ),
             ),
           ),
-          item('Offline', const CDeviceTag(count: 0)),
-          item('Many', const CDeviceTag(count: 12)),
+          item('无设备', const CDeviceTag(count: 0)),
+          item('多位数字', const CDeviceTag(count: 12)),
         ],
       ),
     );
@@ -2204,29 +2377,27 @@ class _ComponentsPageState extends State<_ComponentsPage> {
     }
 
     return _Section(
-      title: 'Transfer bar',
-      desc:
-          'Dual-layer progress; the filled layer clips inverted on-brand '
-          'text, percent stays centered.',
+      title: '传输进度',
+      desc: '双层进度条自动演示：品牌色填充层以 clip-path 反色文本，两层文本位置一致',
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             bar(
-              name: 'Report.pdf',
-              from: 'From MacBook Pro',
+              name: '季度汇报.pptx',
+              from: '来自 Kite 的 MacBook',
               value: _xferA,
-              left: '12.4 MB / 30 MB',
-              right: '4.2 MB/s',
+              left: '18.4 MB',
+              right: '剩余 9s',
             ),
             SizedBox(height: sp.sp3),
             bar(
-              name: 'Photos.zip',
-              from: 'From Pixel 9',
+              name: '素材包-图标.zip',
+              from: '来自 工作台主机',
               value: _xferB,
-              left: '86.1 MB / 120 MB',
-              right: '2.8 MB/s',
+              left: '64.1 MB',
+              right: '剩余 48s',
             ),
           ],
         ),
@@ -2249,10 +2420,10 @@ class _ComponentsPageState extends State<_ComponentsPage> {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: colors.ink2,
+              color: colors.muted,
             ),
           ),
-          SizedBox(height: sp.sp2),
+          SizedBox(height: sp.sp4),
           child,
         ],
       ),
@@ -2261,39 +2432,45 @@ class _ComponentsPageState extends State<_ComponentsPage> {
     Widget shape(String label, Widget block) => Column(
       children: [
         block,
-        SizedBox(height: sp.sp1),
+        SizedBox(height: sp.sp2),
         Text(label, style: TextStyle(fontSize: 12, color: colors.muted)),
       ],
     );
 
     return _Section(
-      title: 'Skeleton',
-      desc: 'Basic shapes, arbitrary outlines, and a composite card.',
+      title: '骨架屏',
+      desc: '加载占位块：宽高、圆角、圆形由 props 控制；任意轮廓可用 class / style 覆盖',
       child: Wrap(
         spacing: sp.sp6,
         runSpacing: sp.sp4,
         children: [
           demo(
-            'Basic',
+            '基础形状',
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const CSkeleton(height: 12),
                 SizedBox(height: sp.sp2),
-                const CSkeleton(width: 216, height: 12),
+                FractionallySizedBox(
+                  widthFactor: 0.72,
+                  child: const CSkeleton(height: 12),
+                ),
                 SizedBox(height: sp.sp2),
-                const CSkeleton(width: 135, height: 12),
+                FractionallySizedBox(
+                  widthFactor: 0.45,
+                  child: const CSkeleton(height: 12),
+                ),
                 SizedBox(height: sp.sp3),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     shape(
-                      'Circle',
+                      '圆形',
                       const CSkeleton(width: 40, height: 40, circle: true),
                     ),
                     SizedBox(width: sp.sp5),
                     shape(
-                      'Square',
+                      '圆角方块',
                       const CSkeleton(
                         width: 40,
                         height: 40,
@@ -2302,7 +2479,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                     ),
                     SizedBox(width: sp.sp5),
                     shape(
-                      'Pill',
+                      '胶囊',
                       const CSkeleton(
                         width: 72,
                         height: 24,
@@ -2315,7 +2492,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
             ),
           ),
           demo(
-            'Custom outline',
+            '自定义轮廓',
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -2335,11 +2512,20 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const CSkeleton(width: 160, height: 11),
+                          FractionallySizedBox(
+                            widthFactor: 0.82,
+                            child: const CSkeleton(height: 11),
+                          ),
                           SizedBox(height: sp.sp2),
-                          const CSkeleton(width: 110, height: 11),
+                          FractionallySizedBox(
+                            widthFactor: 0.56,
+                            child: const CSkeleton(height: 11),
+                          ),
                           SizedBox(height: sp.sp2),
-                          const CSkeleton(width: 130, height: 11),
+                          FractionallySizedBox(
+                            widthFactor: 0.68,
+                            child: const CSkeleton(height: 11),
+                          ),
                         ],
                       ),
                     ),
@@ -2347,14 +2533,14 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                 ),
                 SizedBox(height: sp.sp2),
                 Text(
-                  'Width/height/radius all come from the caller.',
+                  '宽高、非对称圆角与 clip-path 全部由 class 定义，扫光自动跟随轮廓裁切',
                   style: TextStyle(fontSize: 12, color: colors.muted),
                 ),
               ],
             ),
           ),
           demo(
-            'Composite',
+            '组合骨架',
             wide: true,
             Row(
               children: [
@@ -2364,9 +2550,15 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const CSkeleton(width: 200, height: 11),
+                      FractionallySizedBox(
+                        widthFactor: 0.62,
+                        child: const CSkeleton(height: 11),
+                      ),
                       SizedBox(height: sp.sp2),
-                      const CSkeleton(width: 120, height: 9),
+                      FractionallySizedBox(
+                        widthFactor: 0.38,
+                        child: const CSkeleton(height: 9),
+                      ),
                     ],
                   ),
                 ),
@@ -2415,10 +2607,8 @@ class _ComponentsPageState extends State<_ComponentsPage> {
     );
 
     return _Section(
-      title: 'Rows & tiles',
-      desc:
-          'Three-slot list rows, swatch rows, app tiles, avatar, and the '
-          'empty state.',
+      title: '列表行与状态',
+      desc: '行可右键（菜单见页面级）、行内复制、骨架行、色块行、品牌图标与头像、空态',
       child: Wrap(
         spacing: sp.sp6,
         runSpacing: sp.sp4,
@@ -2435,21 +2625,21 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                   action: CIconButton(
                     size: CIconButtonSize.sm,
                     icon: const Icon(Icons.content_copy),
-                    tooltip: 'Copy',
+                    tooltip: '复制',
                     onPressed: () =>
-                        _toastBottom.show('Copied', type: CToastType.ok),
+                        _toastBottom.show('已复制到剪贴板', type: CToastType.ok),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Code 482913',
+                        '会议纪要：下周三评审…',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 13, color: colors.ink),
                       ),
                       Text(
-                        'WeChat · Just now',
+                        '微信 · Pixel 9 · 3 分钟前',
                         style: TextStyle(fontSize: 12, color: colors.muted),
                       ),
                     ],
@@ -2471,7 +2661,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                         style: TextStyle(fontSize: 13, color: colors.ink),
                       ),
                       Text(
-                        'Chrome · 2 min ago',
+                        'Chrome · MacBook · 12 分钟前',
                         style: TextStyle(fontSize: 12, color: colors.muted),
                       ),
                     ],
@@ -2495,16 +2685,21 @@ class _ComponentsPageState extends State<_ComponentsPage> {
             Column(
               children: [
                 for (final (index, spec) in [
-                  ('All', colors.brandFill),
-                  ('Work', colors.info),
-                  ('Link', colors.success),
-                  ('Favorite', colors.warning),
+                  ('全部', colors.brandFill),
+                  ('工作', colors.info),
+                  ('链接', colors.success),
+                  ('收藏', colors.warning),
                 ].indexed)
                   CSwatchRow(
                     label: spec.$1,
                     color: spec.$2,
                     active: index == _swatchSel,
                     ripple: true,
+                    actionBuilder: (context, active) => Icon(
+                      Icons.lock,
+                      size: 14,
+                      color: active ? colors.brand : colors.faint,
+                    ),
                     onTap: () => setState(() => _swatchSel = index),
                   ),
               ],
@@ -2533,7 +2728,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                     tile(Icon(Icons.code, size: 18, color: colors.ink2)),
                     tile(
                       Text(
-                        'A',
+                        '备',
                         style: TextStyle(fontSize: 13, color: colors.ink2),
                       ),
                     ),
@@ -2572,7 +2767,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                       Icon(Icons.search_off, size: 48, color: colors.faint),
                       SizedBox(height: sp.sp2),
                       Text(
-                        'No results',
+                        '没有匹配的结果',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -2581,7 +2776,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                       ),
                       SizedBox(height: sp.sp1),
                       Text(
-                        'Try a different keyword or clear filters.',
+                        '试试更换关键字或清除筛选条件',
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 13, color: colors.muted),
                       ),
@@ -2592,25 +2787,6 @@ class _ComponentsPageState extends State<_ComponentsPage> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  // Tuner (extra, mirrors the floating ColorTuner review tool) --------------
-  Widget _tunerSection() {
-    return _Section(
-      title: 'Material & Theme Tuner',
-      desc:
-          'Runtime blur/gradient switches and brand accent; exports the '
-          'versioned theme JSON.',
-      child: CThemeTuner(
-        config: widget.config,
-        onChanged: widget.onConfigChanged,
-        onReset: widget.onResetConfig,
-        onExportJson: (json) => _toastBottom.show(
-          'Exported ${json.length} chars JSON',
-          type: CToastType.ok,
-        ),
       ),
     );
   }
@@ -2638,7 +2814,7 @@ class _SidebarDemoState extends State<_SidebarDemo> {
     final radii = context.cRadii;
     final sp = context.cSpacings;
 
-    Widget railButton(IconData icon, String key) => Material(
+    Widget railButton(IconData icon, String key, String tip) => Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: radii.borderMd,
@@ -2739,7 +2915,7 @@ class _SidebarDemoState extends State<_SidebarDemo> {
             CIconButton(
               size: CIconButtonSize.sm,
               icon: const Icon(Icons.chevron_left),
-              tooltip: 'Collapse',
+              tooltip: '折叠侧栏',
               onPressed: () => setState(() => _collapsed = true),
             ),
           ],
@@ -2750,7 +2926,7 @@ class _SidebarDemoState extends State<_SidebarDemo> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Caption(_collapsed ? 'Collapsed rail' : 'Expanded'),
+        _Caption(_collapsed ? '折叠态' : '展开态'),
         SizedBox(height: sp.sp2),
         SizedBox(
           height: 340,
@@ -2764,23 +2940,23 @@ class _SidebarDemoState extends State<_SidebarDemo> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _collapsed
-                    ? railButton(Icons.history, 'history')
-                    : navButton(Icons.history, 'History', 'history'),
+                    ? railButton(Icons.history, 'history', '历史')
+                    : navButton(Icons.history, '历史', 'history'),
                 const SizedBox(height: 2),
                 _collapsed
-                    ? railButton(Icons.devices, 'devices')
-                    : navButton(Icons.devices, 'Devices', 'devices'),
+                    ? railButton(Icons.devices, 'devices', '设备')
+                    : navButton(Icons.devices, '设备', 'devices'),
                 const SizedBox(height: 2),
                 _collapsed
-                    ? railButton(Icons.rule, 'rules')
-                    : navButton(Icons.rule, 'Rules', 'rules'),
+                    ? railButton(Icons.rule, 'rules', '规则')
+                    : navButton(Icons.rule, '规则', 'rules'),
               ],
             ),
             footer: Padding(
               padding: EdgeInsets.only(bottom: sp.sp2),
               child: _collapsed
-                  ? railButton(Icons.settings, 'settings')
-                  : navButton(Icons.settings, 'Settings', 'settings'),
+                  ? railButton(Icons.settings, 'settings', '设置')
+                  : navButton(Icons.settings, '设置', 'settings'),
             ),
           ),
         ),

@@ -1,5 +1,6 @@
+import 'dart:ui' show Size;
+
 import 'package:clipshare_ui_example/main.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -11,8 +12,11 @@ void main() {
 
     await tester.pumpWidget(const ClipShareUiExampleApp());
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.text('ClipShare UI Showcase'), findsOneWidget);
-    expect(find.text('Material & Theme Tuner'), findsOneWidget);
-    expect(find.text('08 Components'), findsOneWidget);
+    expect(find.text('ClipShare UI'), findsOneWidget);
+    expect(find.textContaining('组件库'), findsOneWidget);
+    // Sections render in the same order as the web page.
+    expect(find.text('Card'), findsOneWidget);
+    expect(find.text('折叠面板'), findsOneWidget);
+    expect(find.text('列表行与状态'), findsOneWidget);
   });
 }
