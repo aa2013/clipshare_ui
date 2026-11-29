@@ -1515,7 +1515,6 @@ class _ComponentsPageState extends State<_ComponentsPage> {
         onTap: onTap,
         child: Container(
           height: 32,
-          padding: EdgeInsets.only(left: sp.sp4, right: sp.sp2),
           child: Stack(
             alignment: Alignment.centerLeft,
             children: [
@@ -1531,21 +1530,26 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                     ),
                   ),
                 ),
-              Row(
-                children: [
-                  if (icon != null) ...[
-                    Icon(icon, size: sp.iconSm, color: fg),
-                    SizedBox(width: sp.sp3),
-                  ],
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
-                      color: fg,
+              Padding(
+                padding: EdgeInsets.only(left: sp.sp4, right: sp.sp2),
+                child: Row(
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: sp.iconSm, color: fg),
+                      SizedBox(width: sp.sp3),
+                    ],
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: selected
+                            ? FontWeight.w500
+                            : FontWeight.w400,
+                        color: fg,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
