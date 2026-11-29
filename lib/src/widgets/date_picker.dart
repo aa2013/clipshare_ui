@@ -4,6 +4,7 @@ import '../theme/theme_context.dart';
 import 'button.dart';
 import 'center_splash.dart';
 import 'icon_button.dart';
+import 'picker_dialog.dart';
 import 'popover.dart';
 import 'range_band.dart';
 import 'year_grid.dart';
@@ -512,22 +513,11 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
             ],
           ),
         SizedBox(height: sp.sp2),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            CButton(
-              label: widget.cancelLabel,
-              size: CButtonSize.sm,
-              tone: CButtonTone.plain,
-              onPressed: widget.onCancel,
-            ),
-            SizedBox(width: sp.sp1),
-            CButton(
-              label: widget.confirmLabel,
-              size: CButtonSize.sm,
-              onPressed: () => widget.onConfirm(_start, _end),
-            ),
-          ],
+        CPickerFooter(
+          cancelLabel: widget.cancelLabel,
+          confirmLabel: widget.confirmLabel,
+          onCancel: widget.onCancel,
+          onConfirm: () => widget.onConfirm(_start, _end),
         ),
       ],
     );

@@ -4,6 +4,7 @@ import '../theme/theme_context.dart';
 import 'button.dart';
 import 'dialog.dart';
 import 'fold.dart';
+import 'row_tile.dart';
 
 /// Flat option item for CPickerDialog.
 class CPickerOption {
@@ -312,71 +313,100 @@ class _PickerRow extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
-      child: Material(
-        color: selected ? colors.brandSoft : Colors.transparent,
-        borderRadius: radii.borderLg,
-        child: InkWell(
-          borderRadius: radii.borderLg,
-          splashColor: fg.withValues(alpha: 0.14),
-          highlightColor: Colors.transparent,
-          hoverColor: selected ? colors.brandSoft : colors.stateHover,
-          onTap: onTap,
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: sp.sp2,
-              vertical: option.sub != null ? sp.sp2 : sp.sp1,
-            ),
-            child: Row(
-              children: [
-                if (option.icon != null) ...[
-                  SizedBox(
-                    width: option.sub != null ? 32 : 24,
-                    height: option.sub != null ? 32 : 24,
-                    child: Center(child: option.icon),
+      child: CRowTile(
+        radius: radii.borderLg,
+        // web 选项行 hover/选中底都是 micro 动画
+        animated: true,
+        hoverTint: colors.stateHover,
+        selected: selected,
+        selectedTint: colors.brandSoft,
+        splashColor: fg.withValues(alpha: 0.14),
+        onTap: onTap,
+        padding: EdgeInsets.symmetric(
+          horizontal: sp.sp2,
+          vertical: option.sub != null ? sp.sp2 : sp.sp1,
+        ),
+        child: Row(
+          children: [
+            if (option.icon != null) ...[
+              SizedBox(
+                width: option.sub != null ? 32 : 24,
+                height: option.sub != null ? 32 : 24,
+                child: Center(child: option.icon),
+              ),
+              SizedBox(width: sp.sp3),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    option.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: fg,
+                    ),
                   ),
-                  SizedBox(width: sp.sp3),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        option.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: fg,
-                        ),
+                  if (option.sub != null)
+                    Text(
+                      option.sub!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: selected ? colors.brandSoftInk : colors.muted,
                       ),
-                      if (option.sub != null)
-                        Text(
-                          option.sub!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: selected
-                                ? colors.brandSoftInk
-                                : colors.muted,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                if (selected)
-                  Icon(
-                    Icons.check,
-                    size: sp.iconSm,
-                    color: colors.brandSoftInk,
-                  ),
-              ],
+                    ),
+                ],
+              ),
             ),
-          ),
+            if (selected)
+              Icon(Icons.check, size: sp.iconSm, color: colors.brandSoftInk),
+          ],
         ),
       ),
+    );
+  }
+}
+
+/// 选择弹窗 footer：右对齐取消/确认按钮行
+class CPickerFooter extends StatelessWidget {
+  const CPickerFooter({
+    super.key,
+    required this.cancelLabel,
+    required this.confirmLabel,
+    required this.onCancel,
+    required this.onConfirm,
+  });
+
+  final String cancelLabel;
+  final String confirmLabel;
+  final VoidCallback onCancel;
+  final VoidCallback onConfirm;
+
+  @override
+  Widget build(BuildContext context) {
+    final sp = context.cSpacings;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        CButton(
+          label: cancelLabel,
+          size: CButtonSize.sm,
+          tone: CButtonTone.plain,
+          onPressed: onCancel,
+        ),
+        SizedBox(width: sp.sp1),
+        CButton(
+          label: confirmLabel,
+          size: CButtonSize.sm,
+          onPressed: onConfirm,
+        ),
+      ],
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 import 'glass_surface.dart';
+import 'row_tile.dart';
 
 /// Entry in a CContextMenu (action item or divider).
 class CMenuEntry {
@@ -146,67 +147,47 @@ class CContextMenuPanel extends StatelessWidget {
   }
 }
 
-class _MenuItemTile extends StatefulWidget {
+class _MenuItemTile extends StatelessWidget {
   const _MenuItemTile({required this.entry, required this.onTap});
 
   final CMenuEntry entry;
   final VoidCallback onTap;
 
   @override
-  State<_MenuItemTile> createState() => _MenuItemTileState();
-}
-
-class _MenuItemTileState extends State<_MenuItemTile> {
-  bool _hovered = false;
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final radii = context.cRadii;
     final sp = context.cSpacings;
-    final danger = widget.entry.danger;
+    final danger = entry.danger;
 
     final fg = danger ? colors.danger : colors.ink;
     final iconColor = danger ? colors.danger : colors.ink2;
-    final bg = _hovered
-        ? (danger ? colors.dangerSoft : colors.stateHover)
-        : Colors.transparent;
 
-    return Container(
+    return CRowTile(
       height: 32,
-      decoration: BoxDecoration(color: bg, borderRadius: radii.borderSm),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: radii.borderSm,
-          splashColor: fg.withValues(alpha: 0.14),
-          highlightColor: Colors.transparent,
-          hoverColor: Colors.transparent,
-          onHover: (value) => setState(() => _hovered = value),
-          onTap: widget.onTap,
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: sp.sp2),
-            child: Row(
-              children: [
-                if (widget.entry.icon != null) ...[
-                  IconTheme(
-                    data: IconThemeData(size: sp.iconSm, color: iconColor),
-                    child: widget.entry.icon!,
-                  ),
-                  SizedBox(width: sp.sp3),
-                ],
-                Expanded(
-                  child: Text(
-                    widget.entry.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13, color: fg),
-                  ),
-                ),
-              ],
+      radius: radii.borderSm,
+      hoverTint: danger ? colors.dangerSoft : colors.stateHover,
+      splashColor: fg.withValues(alpha: 0.14),
+      onTap: onTap,
+      padding: EdgeInsets.symmetric(horizontal: sp.sp2),
+      child: Row(
+        children: [
+          if (entry.icon != null) ...[
+            IconTheme(
+              data: IconThemeData(size: sp.iconSm, color: iconColor),
+              child: entry.icon!,
+            ),
+            SizedBox(width: sp.sp3),
+          ],
+          Expanded(
+            child: Text(
+              entry.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13, color: fg),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

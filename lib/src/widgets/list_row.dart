@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
+import 'row_tile.dart';
 
 /// Three-slot list row (leading icon, main content, trailing action).
 class CListRow extends StatelessWidget {
@@ -34,59 +35,47 @@ class CListRow extends StatelessWidget {
     final resolvedPadding =
         padding ?? EdgeInsets.symmetric(horizontal: sp.sp3, vertical: sp.sp2);
 
-    final row = ConstrainedBox(
-      constraints: BoxConstraints(minHeight: 32 + sp.sp2 * 2),
-      child: Padding(
-        padding: resolvedPadding,
-        child: Row(
-          children: [
-            if (icon != null) ...[
-              SizedBox(
-                width: 32,
-                height: 32,
-                child: Center(
-                  child: IconTheme(
-                    data: IconThemeData(size: sp.iconMd, color: colors.ink2),
-                    child: icon!,
-                  ),
-                ),
+    final rowContent = Row(
+      children: [
+        if (icon != null) ...[
+          SizedBox(
+            width: 32,
+            height: 32,
+            child: Center(
+              child: IconTheme(
+                data: IconThemeData(size: sp.iconMd, color: colors.ink2),
+                child: icon!,
               ),
-              SizedBox(width: sp.sp3),
-            ],
-            Expanded(child: child),
-            if (action != null) ...[
-              SizedBox(width: sp.sp3),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                child: Align(alignment: Alignment.centerRight, child: action!),
-              ),
-            ],
-          ],
-        ),
-      ),
+            ),
+          ),
+          SizedBox(width: sp.sp3),
+        ],
+        Expanded(child: child),
+        if (action != null) ...[
+          SizedBox(width: sp.sp3),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            child: Align(alignment: Alignment.centerRight, child: action!),
+          ),
+        ],
+      ],
     );
 
     if (!interactive && !hoverable) {
-      return row;
+      return ConstrainedBox(
+        constraints: BoxConstraints(minHeight: 32 + sp.sp2 * 2),
+        child: Padding(padding: resolvedPadding, child: rowContent),
+      );
     }
 
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        borderRadius: radii.borderMd,
-        splashFactory: enableRipple
-            ? InkRipple.splashFactory
-            : NoSplash.splashFactory,
-        splashColor: enableRipple
-            ? colors.ink.withValues(alpha: 0.12)
-            : Colors.transparent,
-        highlightColor: Colors.transparent,
-        hoverColor: (interactive || hoverable)
-            ? colors.stateHover
-            : Colors.transparent,
-        onTap: onTap,
-        child: row,
-      ),
+    return CRowTile(
+      radius: radii.borderMd,
+      minHeight: 32 + sp.sp2 * 2,
+      hoverTint: colors.stateHover,
+      splashColor: enableRipple ? colors.ink.withValues(alpha: 0.12) : null,
+      onTap: onTap,
+      padding: resolvedPadding,
+      child: rowContent,
     );
   }
 }

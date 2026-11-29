@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../theme/theme_context.dart';
 import 'glass_surface.dart';
+import 'row_tile.dart';
 
 /// Option descriptor for CSelect.
 class CSelectOption<T> {
@@ -435,7 +436,7 @@ class _CSelectState<T> extends State<CSelect<T>> {
   }
 }
 
-class _SelectOptionRow<T> extends StatefulWidget {
+class _SelectOptionRow<T> extends StatelessWidget {
   const _SelectOptionRow({
     super.key,
     required this.option,
@@ -452,95 +453,76 @@ class _SelectOptionRow<T> extends StatefulWidget {
   final VoidCallback onTap;
 
   @override
-  State<_SelectOptionRow<T>> createState() => _SelectOptionRowState<T>();
-}
-
-class _SelectOptionRowState<T> extends State<_SelectOptionRow<T>> {
-  @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final radii = context.cRadii;
     final sp = context.cSpacings;
-    final disabled = widget.option.disabled;
+    final disabled = option.disabled;
 
     final fg = disabled
         ? colors.faint
-        : widget.selected
+        : selected
         ? colors.brand
         : colors.ink;
 
-    return Container(
+    return CRowTile(
       height: 32,
-      decoration: BoxDecoration(
-        color: widget.active && !disabled
-            ? colors.stateHover
-            : Colors.transparent,
-        borderRadius: radii.borderSm,
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: radii.borderSm,
-          splashColor: disabled
-              ? Colors.transparent
-              : fg.withValues(alpha: 0.14),
-          highlightColor: Colors.transparent,
-          hoverColor: Colors.transparent,
-          onHover: disabled
-              ? null
-              : (value) {
-                  if (value) widget.onHover();
-                },
-          onTap: disabled ? null : widget.onTap,
-          child: Stack(
-            alignment: Alignment.centerLeft,
-            children: [
-              if (widget.selected)
-                Positioned(
-                  left: sp.sp1,
-                  child: Container(
-                    width: 3,
-                    height: 16,
-                    decoration: BoxDecoration(
-                      color: colors.brandFill,
-                      borderRadius: radii.borderFull,
+      radius: radii.borderSm,
+      // 键盘/滚动驱动的高亮行复用 selectedTint 槽位（即时 tint）
+      selected: active && !disabled,
+      selectedTint: disabled ? null : colors.stateHover,
+      splashColor: disabled ? null : fg.withValues(alpha: 0.14),
+      onHoverChanged: disabled
+          ? null
+          : (value) {
+              if (value) onHover();
+            },
+      onTap: disabled ? null : onTap,
+      child: Stack(
+        alignment: Alignment.centerLeft,
+        children: [
+          if (selected)
+            Positioned(
+              left: sp.sp1,
+              child: Container(
+                width: 3,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: colors.brandFill,
+                  borderRadius: radii.borderFull,
+                ),
+              ),
+            ),
+          Padding(
+            padding: EdgeInsets.only(left: sp.sp4, right: sp.sp2),
+            child: Row(
+              children: [
+                if (option.icon != null) ...[
+                  IconTheme(
+                    data: IconThemeData(
+                      size: sp.iconSm,
+                      color: selected ? colors.brand : colors.ink2,
+                    ),
+                    child: option.icon!,
+                  ),
+                  SizedBox(width: sp.sp2),
+                ],
+                Expanded(
+                  child: Text(
+                    option.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
+                      color: fg,
                     ),
                   ),
                 ),
-              Padding(
-                padding: EdgeInsets.only(left: sp.sp4, right: sp.sp2),
-                child: Row(
-                  children: [
-                    if (widget.option.icon != null) ...[
-                      IconTheme(
-                        data: IconThemeData(
-                          size: sp.iconSm,
-                          color: widget.selected ? colors.brand : colors.ink2,
-                        ),
-                        child: widget.option.icon!,
-                      ),
-                      SizedBox(width: sp.sp2),
-                    ],
-                    Expanded(
-                      child: Text(
-                        widget.option.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: widget.selected
-                              ? FontWeight.w500
-                              : FontWeight.w400,
-                          color: fg,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
