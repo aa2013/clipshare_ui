@@ -1,0 +1,547 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../theme/theme_context.dart';
+import 'glass_surface.dart';
+
+/// Option descriptor for CSelect.
+class CSelectOption<T> {
+  const CSelectOption({
+    required this.value,
+    required this.label,
+    this.icon,
+    this.disabled = false,
+  });
+
+  final T value;
+  final String label;
+  final Widget? icon;
+  final bool disabled;
+}
+
+/// Text-trigger dropdown selector with glass menu and left selection indicator.
+///
+/// Keyboard parity with the web CSelect: arrows cycle the highlight (closed
+/// loop, skipping disabled options), Home/End jump, Enter/Space commit, Esc
+/// closes, Tab closes and lets focus traversal proceed. Pointer-open starts
+/// without a highlight (hover drives it); keyboard-open presets the selected
+/// option, or the first pickable one.
+class CSelect<T> extends StatefulWidget {
+  const CSelect({
+    super.key,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+    this.placeholder = '',
+    this.disabled = false,
+    this.emptyText = 'No options',
+  });
+
+  final T? value;
+  final List<CSelectOption<T>> options;
+  final ValueChanged<T> onChanged;
+  final String placeholder;
+  final bool disabled;
+  final String emptyText;
+
+  @override
+  State<CSelect<T>> createState() => _CSelectState<T>();
+}
+
+class _CSelectState<T> extends State<CSelect<T>> {
+  final LayerLink _link = LayerLink();
+  final FocusNode _focusNode = FocusNode(debugLabel: 'CSelect');
+  final Map<int, GlobalKey> _rowKeys = {};
+
+  OverlayEntry? _entry;
+  // Keyboard highlight; -1 = none (pointer-open starts unhighlighted, hover
+  // takes over — same visual language as the web .is-active row).
+  int _active = -1;
+  bool _hovered = false;
+
+  bool get _open => _entry != null;
+
+  @override
+  void initState() {
+    super.initState();
+    // Attach on the node itself (same proven pattern as CRadio); the Focus
+    // widget's onKeyEvent param would fight the one InkWell installs.
+    _focusNode.onKeyEvent = _onKey;
+  }
+
+  CSelectOption<T>? get _selectedOption {
+    for (final option in widget.options) {
+      if (option.value == widget.value) return option;
+    }
+    return null;
+  }
+
+  bool _pickable(int index) {
+    if (index < 0 || index >= widget.options.length) return false;
+    return !widget.options[index].disabled;
+  }
+
+  /// Closed-loop step from [from] by [step], skipping disabled options.
+  int _stepTo(int from, int step) {
+    final total = widget.options.length;
+    if (total == 0) return -1;
+    final start = from < 0 ? (step > 0 ? -1 : 0) : from;
+    for (var offset = 1; offset <= total; offset++) {
+      final candidate = ((start + step * offset) % total + total) % total;
+      if (_pickable(candidate)) return candidate;
+    }
+    return -1;
+  }
+
+  int get _firstPickable => _stepTo(-1, 1);
+  int get _lastPickable => _stepTo(widget.options.length, -1);
+
+  /// Initial highlight when opened from the keyboard: the selected option if
+  /// pickable, otherwise the first pickable one.
+  int get _initialActive {
+    final index = widget.options.indexWhere(
+      (option) => option.value == widget.value,
+    );
+    return _pickable(index) ? index : _firstPickable;
+  }
+
+  void _toggle() {
+    if (widget.disabled) return;
+    // Mirror native button behavior: clicking moves focus onto the trigger so
+    // the keyboard flow can continue from there.
+    _focusNode.requestFocus();
+    if (_open) {
+      _close();
+    } else {
+      _openMenu(keyboard: false);
+    }
+  }
+
+  void _openMenu({required bool keyboard}) {
+    if (_entry != null) return;
+    final overlay = Overlay.of(context);
+    final box = context.findRenderObject() as RenderBox?;
+    final triggerWidth = box?.size.width ?? 120;
+    final triggerLeft = box?.localToGlobal(Offset.zero).dx ?? 0;
+    _rowKeys.clear();
+    for (var i = 0; i < widget.options.length; i++) {
+      _rowKeys[i] = GlobalKey();
+    }
+    setState(() => _active = keyboard ? _initialActive : -1);
+
+    _entry = OverlayEntry(
+      builder: (ctx) {
+        final colors = ctx.appColors;
+        final radii = ctx.cRadii;
+        final shadows = ctx.cShadows;
+        final sp = ctx.cSpacings;
+        final painter = TextPainter(
+          textDirection: Directionality.of(ctx),
+          textScaler: MediaQuery.textScalerOf(ctx),
+        );
+        final textStyle = Theme.of(ctx).textTheme.bodyMedium!
+            .copyWith(fontSize: 13);
+        double labelWidth = 0;
+        for (final option in widget.options) {
+          painter.text = TextSpan(
+            text: option.label,
+            style: textStyle.copyWith(
+              fontWeight: option.value == widget.value
+                  ? FontWeight.w500
+                  : FontWeight.w400,
+            ),
+          );
+          painter.layout();
+          labelWidth = math.max(labelWidth, painter.width);
+        }
+        if (widget.options.isEmpty) {
+          painter.text = TextSpan(text: widget.emptyText, style: textStyle);
+          painter.layout();
+          labelWidth = painter.width;
+        }
+        painter.dispose();
+        // Match the web's label-and-padding measurement, excluding icons.
+        final contentWidth = labelWidth + 12 + sp.sp4 + sp.sp2;
+        final availableWidth = math.max(
+          0.0,
+          MediaQuery.sizeOf(ctx).width - triggerLeft - 8,
+        );
+        final menuWidth = math.min(
+          math.max(120.0, math.max(triggerWidth, contentWidth)),
+          availableWidth,
+        );
+        return Stack(
+          // Menu shadow may extend past the overlay bounds near screen edges.
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: _close,
+              ),
+            ),
+            CompositedTransformFollower(
+              link: _link,
+              showWhenUnlinked: false,
+              targetAnchor: Alignment.bottomLeft,
+              followerAnchor: Alignment.topLeft,
+              offset: const Offset(0, 4),
+              child: Material(
+                type: MaterialType.transparency,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minWidth: menuWidth,
+                    maxWidth: menuWidth,
+                    maxHeight: 280,
+                  ),
+                  child: CGlassSurface(
+                    borderRadius: radii.borderMd,
+                    boxShadow: shadows.pop,
+                    padding: const EdgeInsets.all(6),
+                    child: widget.options.isEmpty
+                        ? Padding(
+                            padding: EdgeInsets.all(sp.sp3),
+                            child: Text(
+                              widget.emptyText,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: colors.faint,
+                              ),
+                            ),
+                          )
+                        : SingleChildScrollView(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (final option in widget.options)
+                                  _SelectOptionRow<T>(
+                                    key:
+                                        _rowKeys[widget.options.indexOf(
+                                          option,
+                                        )],
+                                    option: option,
+                                    active:
+                                        widget.options.indexOf(option) ==
+                                        _active,
+                                    selected: option.value == widget.value,
+                                    onHover: () => _hoverIndex(
+                                      widget.options.indexOf(option),
+                                    ),
+                                    onTap: () => _pick(option),
+                                  ),
+                              ],
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+    overlay.insert(_entry!);
+    setState(() {});
+    if (keyboard && _active >= 0) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _scrollActiveIntoView(),
+      );
+    }
+  }
+
+  void _hoverIndex(int index) {
+    if (widget.options[index].disabled) return;
+    setState(() => _active = index);
+    _entry?.markNeedsBuild();
+  }
+
+  void _scrollActiveIntoView() {
+    final key = _rowKeys[_active];
+    final rowContext = key?.currentContext;
+    if (rowContext == null) return;
+    Scrollable.ensureVisible(
+      rowContext,
+      duration: const Duration(milliseconds: 120),
+      alignment: 0.1,
+    );
+  }
+
+  void _pick(CSelectOption<T> option) {
+    if (option.disabled) return;
+    _close();
+    widget.onChanged(option.value);
+  }
+
+  /// Keyboard flow, mirroring the web onTriggerKeydownAll: closed state opens
+  /// (with preset highlight), open state navigates the highlight.
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    if (widget.disabled) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    if (!_open) {
+      switch (key) {
+        case LogicalKeyboardKey.arrowDown:
+        case LogicalKeyboardKey.arrowUp:
+        case LogicalKeyboardKey.enter:
+        case LogicalKeyboardKey.space:
+          _openMenu(keyboard: true);
+          return KeyEventResult.handled;
+        default:
+          return KeyEventResult.ignored;
+      }
+    }
+    switch (key) {
+      case LogicalKeyboardKey.arrowDown:
+        setState(
+          () => _active = _active < 0 ? _firstPickable : _stepTo(_active, 1),
+        );
+        _scrollActiveIntoView();
+        _entry?.markNeedsBuild();
+        return KeyEventResult.handled;
+      case LogicalKeyboardKey.arrowUp:
+        setState(
+          () => _active = _active < 0 ? _lastPickable : _stepTo(_active, -1),
+        );
+        _scrollActiveIntoView();
+        _entry?.markNeedsBuild();
+        return KeyEventResult.handled;
+      case LogicalKeyboardKey.home:
+        if (widget.options.isEmpty) return KeyEventResult.handled;
+        setState(() => _active = _firstPickable);
+        _scrollActiveIntoView();
+        _entry?.markNeedsBuild();
+        return KeyEventResult.handled;
+      case LogicalKeyboardKey.end:
+        if (widget.options.isEmpty) return KeyEventResult.handled;
+        setState(() => _active = _lastPickable);
+        _scrollActiveIntoView();
+        _entry?.markNeedsBuild();
+        return KeyEventResult.handled;
+      case LogicalKeyboardKey.enter:
+      case LogicalKeyboardKey.space:
+        if (!_pickable(_active)) return KeyEventResult.handled;
+        _pick(widget.options[_active]);
+        return KeyEventResult.handled;
+      case LogicalKeyboardKey.escape:
+        _close();
+        return KeyEventResult.handled;
+      case LogicalKeyboardKey.tab:
+        // Close but let the default focus traversal proceed.
+        _close();
+        return KeyEventResult.ignored;
+      default:
+        return KeyEventResult.ignored;
+    }
+  }
+
+  void _close() {
+    _entry?.remove();
+    _entry = null;
+    if (mounted) {
+      setState(() => _active = -1);
+    }
+  }
+
+  @override
+  void dispose() {
+    _entry?.remove();
+    _entry = null;
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final radii = context.cRadii;
+    final sp = context.cSpacings;
+    final motion = context.cMotion;
+    final selected = _selectedOption;
+
+    final fg = widget.disabled
+        ? colors.faint
+        : (_hovered || _open)
+        ? colors.ink
+        : colors.ink2;
+
+    return CompositedTransformTarget(
+      link: _link,
+      child: AnimatedContainer(
+        duration: motion.micro,
+        curve: motion.ease,
+        constraints: const BoxConstraints(minHeight: 32),
+        decoration: BoxDecoration(
+          color: (_hovered || _open) && !widget.disabled
+              ? colors.stateHover
+              : colors.stateHover.withValues(alpha: 0),
+          borderRadius: radii.borderMd,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            focusNode: _focusNode,
+            borderRadius: radii.borderMd,
+            splashColor: widget.disabled
+                ? Colors.transparent
+                : fg.withValues(alpha: 0.14),
+            highlightColor: Colors.transparent,
+            hoverColor: Colors.transparent,
+            onHover: widget.disabled
+                ? null
+                : (value) => setState(() => _hovered = value),
+            onTap: widget.disabled ? null : _toggle,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: sp.sp2,
+                vertical: sp.sp1,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      selected?.label ?? widget.placeholder,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: selected == null ? colors.faint : fg,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: sp.sp1),
+                  AnimatedRotation(
+                    turns: _open ? 0.5 : 0.0,
+                    duration: motion.micro,
+                    child: Icon(
+                      Icons.keyboard_arrow_down,
+                      size: sp.iconSm,
+                      color: fg,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SelectOptionRow<T> extends StatefulWidget {
+  const _SelectOptionRow({
+    super.key,
+    required this.option,
+    required this.active,
+    required this.selected,
+    required this.onHover,
+    required this.onTap,
+  });
+
+  final CSelectOption<T> option;
+  final bool active;
+  final bool selected;
+  final VoidCallback onHover;
+  final VoidCallback onTap;
+
+  @override
+  State<_SelectOptionRow<T>> createState() => _SelectOptionRowState<T>();
+}
+
+class _SelectOptionRowState<T> extends State<_SelectOptionRow<T>> {
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final radii = context.cRadii;
+    final sp = context.cSpacings;
+    final disabled = widget.option.disabled;
+
+    final fg = disabled
+        ? colors.faint
+        : widget.selected
+        ? colors.brand
+        : colors.ink;
+
+    return Container(
+      height: 32,
+      decoration: BoxDecoration(
+        color: widget.active && !disabled
+            ? colors.stateHover
+            : Colors.transparent,
+        borderRadius: radii.borderSm,
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: radii.borderSm,
+          splashColor: disabled
+              ? Colors.transparent
+              : fg.withValues(alpha: 0.14),
+          highlightColor: Colors.transparent,
+          hoverColor: Colors.transparent,
+          onHover: disabled
+              ? null
+              : (value) {
+                  if (value) widget.onHover();
+                },
+          onTap: disabled ? null : widget.onTap,
+          child: Stack(
+            alignment: Alignment.centerLeft,
+            children: [
+              if (widget.selected)
+                Positioned(
+                  left: sp.sp1,
+                  child: Container(
+                    width: 3,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      color: colors.brandFill,
+                      borderRadius: radii.borderFull,
+                    ),
+                  ),
+                ),
+              Padding(
+                padding: EdgeInsets.only(left: sp.sp4, right: sp.sp2),
+                child: Row(
+                  children: [
+                    if (widget.option.icon != null) ...[
+                      IconTheme(
+                        data: IconThemeData(
+                          size: sp.iconSm,
+                          color: widget.selected ? colors.brand : colors.ink2,
+                        ),
+                        child: widget.option.icon!,
+                      ),
+                      SizedBox(width: sp.sp2),
+                    ],
+                    Expanded(
+                      child: Text(
+                        widget.option.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: widget.selected
+                              ? FontWeight.w500
+                              : FontWeight.w400,
+                          color: fg,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
