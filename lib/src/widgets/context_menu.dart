@@ -43,11 +43,18 @@ class CContextMenuPanel extends StatelessWidget {
   final VoidCallback onDismiss;
   final double minWidth;
 
+  /// 当前活动菜单实例，重复右键时先移除再开新。
+  /// Current open menu; re-right-click drops it before opening a new one.
+  static OverlayEntry? _activeEntry;
+
   static Future<void> show(
     BuildContext context, {
     required Offset globalPosition,
     required List<CMenuEntry> entries,
   }) async {
+    _activeEntry?.remove();
+    _activeEntry = null;
+
     final overlay = Overlay.of(context);
     final panelKey = GlobalKey();
     var closing = false;
@@ -60,6 +67,7 @@ class CContextMenuPanel extends StatelessWidget {
 
     void finalize() {
       closing = false;
+      if (identical(_activeEntry, entry)) _activeEntry = null;
       entry.remove();
     }
 
@@ -121,6 +129,7 @@ class CContextMenuPanel extends StatelessWidget {
         );
       },
     );
+    _activeEntry = entry;
     overlay.insert(entry);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (entry.mounted) entry.markNeedsBuild();
