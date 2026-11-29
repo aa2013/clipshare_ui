@@ -198,7 +198,7 @@ class _PopoverSectionState extends State<PopoverSection> {
       child: InkWell(
         borderRadius: radii.borderSm,
         onTap: onTap,
-        child: Container(
+        child: SizedBox(
           height: 32,
           child: Stack(
             alignment: Alignment.centerLeft,
