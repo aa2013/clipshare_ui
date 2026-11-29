@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'
     show HardwareKeyboard, KeyDownEvent, LogicalKeyboardKey;
@@ -6,8 +8,8 @@ import '../theme/theme_context.dart';
 import 'glass_surface.dart';
 import 'pop_transition.dart';
 
-/// 锚定在触发件上的毛玻璃弹层。
-/// Glass popover panel anchored to a trigger.
+/// 锚定在触发件上的毛玻璃弹层，下方空间不足时自动翻转向上。
+/// Glass popover panel anchored to a trigger; flips above when space below is tight.
 class CPopover extends StatefulWidget {
   const CPopover({
     super.key,
@@ -45,6 +47,9 @@ class CPopover extends StatefulWidget {
 }
 
 class _CPopoverState extends State<CPopover> {
+  static const double _edge = 8.0;
+  static const double _minPopHeight = 120.0;
+
   final LayerLink _link = LayerLink();
   OverlayEntry? _entry;
   bool _closing = false;
@@ -85,13 +90,17 @@ class _CPopoverState extends State<CPopover> {
         final sp = context.cSpacings;
         final motion = context.cMotion;
         final viewportWidth = MediaQuery.sizeOf(overlayContext).width;
+        final viewportHeight = MediaQuery.sizeOf(overlayContext).height;
         final viewportMaxWidth = (viewportWidth - 16).clamp(
           0.0,
           double.infinity,
         );
         final maxWidth = widget.maxWidth.clamp(0.0, viewportMaxWidth);
         final triggerBox = context.findRenderObject() as RenderBox;
-        final triggerLeft = triggerBox.localToGlobal(Offset.zero).dx;
+        final triggerOrigin = triggerBox.localToGlobal(Offset.zero);
+        final triggerLeft = triggerOrigin.dx;
+        final triggerTop = triggerOrigin.dy;
+        final triggerBottom = triggerTop + triggerBox.size.height;
         final panelBox =
             panelKey.currentContext?.findRenderObject() as RenderBox?;
         final panelSize = panelBox != null && panelBox.hasSize
@@ -99,13 +108,19 @@ class _CPopoverState extends State<CPopover> {
             : null;
         final panelWidth =
             panelSize?.width ?? widget.minWidth.clamp(0.0, maxWidth);
+        final panelHeight = panelSize?.height ?? widget.maxHeight;
         final preferredLeft = widget.alignEnd
             ? triggerLeft + triggerBox.size.width - panelWidth
             : triggerLeft;
         final left = preferredLeft.clamp(
-          8.0,
-          (viewportWidth - panelWidth - 8).clamp(8.0, double.infinity),
+          _edge,
+          (viewportWidth - panelWidth - _edge).clamp(_edge, double.infinity),
         );
+        final spaceBelow = viewportHeight - triggerBottom - _edge;
+        final spaceAbove = triggerTop - _edge;
+        final flip =
+            spaceBelow < math.min(panelHeight, _minPopHeight) &&
+            spaceAbove > spaceBelow;
         Widget panel = CGlassSurface(
           key: panelKey,
           borderRadius: widget.borderRadius ?? radii.borderMd,
@@ -148,13 +163,20 @@ class _CPopoverState extends State<CPopover> {
             CompositedTransformFollower(
               link: _link,
               showWhenUnlinked: false,
-              targetAnchor: widget.alignEnd
-                  ? Alignment.bottomRight
-                  : Alignment.bottomLeft,
-              followerAnchor: widget.alignEnd
-                  ? Alignment.topRight
-                  : Alignment.topLeft,
-              offset: Offset(left - preferredLeft, widget.gap),
+              targetAnchor: flip
+                  ? (widget.alignEnd ? Alignment.topRight : Alignment.topLeft)
+                  : (widget.alignEnd
+                        ? Alignment.bottomRight
+                        : Alignment.bottomLeft),
+              followerAnchor: flip
+                  ? (widget.alignEnd
+                        ? Alignment.bottomRight
+                        : Alignment.bottomLeft)
+                  : (widget.alignEnd ? Alignment.topRight : Alignment.topLeft),
+              offset: Offset(
+                left - preferredLeft,
+                flip ? -widget.gap : widget.gap,
+              ),
               child: Material(
                 type: MaterialType.transparency,
                 child: ConstrainedBox(

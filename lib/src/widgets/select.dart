@@ -49,7 +49,12 @@ class CSelect<T> extends StatefulWidget {
 }
 
 class _CSelectState<T> extends State<CSelect<T>> {
+  static const double _edge = 8.0;
+  static const double _minPopHeight = 120.0;
+  static const double _maxPopHeight = 280.0;
+
   final LayerLink _link = LayerLink();
+  final GlobalKey _panelKey = GlobalKey();
   final FocusNode _focusNode = FocusNode(debugLabel: 'CSelect');
   final Map<int, GlobalKey> _rowKeys = {};
 
@@ -119,7 +124,10 @@ class _CSelectState<T> extends State<CSelect<T>> {
     final overlay = Overlay.of(context);
     final box = context.findRenderObject() as RenderBox?;
     final triggerWidth = box?.size.width ?? 120;
-    final triggerLeft = box?.localToGlobal(Offset.zero).dx ?? 0;
+    final triggerOrigin = box?.localToGlobal(Offset.zero) ?? Offset.zero;
+    final triggerLeft = triggerOrigin.dx;
+    final triggerTop = triggerOrigin.dy;
+    final triggerBottom = triggerTop + (box?.size.height ?? 32);
     _rowKeys.clear();
     for (var i = 0; i < widget.options.length; i++) {
       _rowKeys[i] = GlobalKey();
@@ -167,6 +175,21 @@ class _CSelectState<T> extends State<CSelect<T>> {
           math.max(120.0, math.max(triggerWidth, contentWidth)),
           availableWidth,
         );
+        final viewportHeight = MediaQuery.sizeOf(ctx).height;
+        final panelBox =
+            _panelKey.currentContext?.findRenderObject() as RenderBox?;
+        final panelHeight = panelBox != null && panelBox.hasSize
+            ? panelBox.size.height
+            : _maxPopHeight;
+        final spaceBelow = viewportHeight - triggerBottom - _edge;
+        final spaceAbove = triggerTop - _edge;
+        final flip =
+            spaceBelow < math.min(panelHeight, _minPopHeight) &&
+            spaceAbove > spaceBelow;
+        final maxHeight = math.min(
+          _maxPopHeight,
+          math.max(0.0, flip ? spaceAbove : spaceBelow),
+        );
         return Stack(
           clipBehavior: Clip.none,
           children: [
@@ -179,16 +202,16 @@ class _CSelectState<T> extends State<CSelect<T>> {
             CompositedTransformFollower(
               link: _link,
               showWhenUnlinked: false,
-              targetAnchor: Alignment.bottomLeft,
-              followerAnchor: Alignment.topLeft,
-              offset: const Offset(0, 4),
+              targetAnchor: flip ? Alignment.topLeft : Alignment.bottomLeft,
+              followerAnchor: flip ? Alignment.bottomLeft : Alignment.topLeft,
+              offset: Offset(0, flip ? -4 : 4),
               child: Material(
                 type: MaterialType.transparency,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
                     minWidth: menuWidth,
                     maxWidth: menuWidth,
-                    maxHeight: 280,
+                    maxHeight: maxHeight,
                   ),
                   child: CPopTransition(
                     open: !_closing,
@@ -208,6 +231,7 @@ class _CSelectState<T> extends State<CSelect<T>> {
                     ),
                     onExited: _finalizeClose,
                     child: CGlassSurface(
+                      key: _panelKey,
                       borderRadius: radii.borderMd,
                       boxShadow: shadows.pop,
                       padding: const EdgeInsets.all(6),
