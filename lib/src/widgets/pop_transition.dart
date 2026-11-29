@@ -171,7 +171,10 @@ class _COutInSwitchState extends State<COutInSwitch>
   @override
   void didUpdateWidget(covariant COutInSwitch oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.child.key == oldWidget.child.key) return;
+    if (widget.child.key == oldWidget.child.key) {
+      if (!_out) _current = widget.child;
+      return;
+    }
     setState(() => _out = true);
     _controller
       ..duration = _outDuration
