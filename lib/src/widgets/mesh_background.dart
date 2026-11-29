@@ -71,10 +71,11 @@ class CMeshBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final gradientOn = context.cMaterial.resolveGradient(null);
     return CustomPaint(
       painter: _MeshPainter(
         baseColor: base ? colors.stageBase : null,
-        glows: glows ?? defaultGlows(colors),
+        glows: gradientOn ? (glows ?? defaultGlows(colors)) : const [],
       ),
       child: child,
     );
