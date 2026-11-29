@@ -5,6 +5,41 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
+/// 玻璃背景滤镜，模糊后接 CSS saturate() 同源矩阵。
+/// Glass backdrop filter; blur then a CSS saturate() matrix.
+ImageFilter cGlassBackdropFilter(double sigma, double saturation) {
+  final blur = ImageFilter.blur(sigmaX: sigma, sigmaY: sigma);
+  if ((saturation - 1).abs() < 0.01) {
+    return blur;
+  }
+  final s = saturation;
+  return ImageFilter.compose(
+    outer: ColorFilter.matrix(<double>[
+      0.213 + 0.787 * s,
+      0.715 - 0.715 * s,
+      0.072 - 0.072 * s,
+      0,
+      0,
+      0.213 - 0.213 * s,
+      0.715 + 0.285 * s,
+      0.072 - 0.072 * s,
+      0,
+      0,
+      0.213 - 0.213 * s,
+      0.715 - 0.715 * s,
+      0.072 + 0.928 * s,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+    ]),
+    inner: blur,
+  );
+}
+
 /// 毛玻璃容器。
 /// Frosted glass container.
 class CGlassSurface extends StatelessWidget {
@@ -67,9 +102,9 @@ class CGlassSurface extends StatelessWidget {
             right: -margin,
             bottom: -margin,
             child: BackdropFilter(
-              filter: ImageFilter.blur(
-                sigmaX: resolvedSigma,
-                sigmaY: resolvedSigma,
+              filter: cGlassBackdropFilter(
+                resolvedSigma,
+                material.glassSaturation,
               ),
               child: const SizedBox.expand(),
             ),

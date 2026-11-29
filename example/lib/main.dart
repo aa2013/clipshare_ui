@@ -1,4 +1,5 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import 'sections/buttons_section.dart';
@@ -18,9 +19,9 @@ import 'sections/progress_section.dart';
 import 'sections/rows_section.dart';
 import 'sections/select_section.dart';
 import 'sections/selection_menu_section.dart';
+import 'sections/sidebar_section.dart';
 import 'sections/skeleton_section.dart';
 import 'sections/slider_section.dart';
-import 'sections/sidebar_section.dart';
 import 'sections/toast_section.dart';
 import 'sections/tooltip_section.dart';
 import 'sections/xfer_section.dart';
@@ -78,11 +79,27 @@ class _ComponentsPage extends StatefulWidget {
 class _ComponentsPageState extends State<_ComponentsPage> {
   final _toastBottom = CToastController();
   final _toastTop = CToastController();
+  final _scrollController = ScrollController();
+  final _headerFloat = ValueNotifier<double>(0);
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_updateHeaderFloat);
+  }
+
+  void _updateHeaderFloat() {
+    final t = (_scrollController.offset / 150).clamp(0.0, 1.0);
+    _headerFloat.value = t.toDouble();
+  }
 
   @override
   void dispose() {
+    _scrollController.removeListener(_updateHeaderFloat);
+    _scrollController.dispose();
     _toastBottom.dispose();
     _toastTop.dispose();
+    _headerFloat.dispose();
     super.dispose();
   }
 
@@ -93,140 +110,112 @@ class _ComponentsPageState extends State<_ComponentsPage> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(52),
-        child: Material(
-          color: colors.surface,
-          child: SafeArea(
-            bottom: false,
-            child: SizedBox(
-              height: 52,
-              child: Row(
-                children: [
-                  SizedBox(width: sp.sp4),
-                  Container(
-                    width: 22,
-                    height: 22,
-                    decoration: BoxDecoration(
-                      gradient: colors.resolveBrandGradient(useGradient: true),
-                      borderRadius: context.cRadii.borderSm,
-                    ),
-                  ),
-                  SizedBox(width: sp.sp2),
-                  Text(
-                    'ClipShare UI',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: colors.ink,
-                    ),
-                  ),
-                  const Spacer(),
-                  CIconButton(
-                    icon: Icon(
-                      widget.themeMode == ThemeMode.dark
-                          ? Icons.light_mode_outlined
-                          : Icons.dark_mode_outlined,
-                    ),
-                    tooltip: '切换主题',
-                    onPressed: widget.onToggleTheme,
-                  ),
-                  SizedBox(width: sp.sp2),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
       body: Stack(
         children: [
           Positioned.fill(child: const CMeshBackground()),
-          SingleChildScrollView(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1100),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: sp.sp6,
-                    vertical: sp.sp8,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text.rich(
-                        TextSpan(
+          SafeArea(
+            child: Stack(
+              children: [
+                SingleChildScrollView(
+                  controller: _scrollController,
+                  padding: EdgeInsets.only(top: 60),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1100),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: sp.sp6,
+                          vertical: sp.sp8,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            TextSpan(
-                              text: '08 ',
-                              style: TextStyle(color: colors.brand),
+                            Text.rich(
+                              TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text: '组件库',
+                                    style: TextStyle(color: colors.ink),
+                                  ),
+                                ],
+                              ),
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                            TextSpan(
-                              text: '组件库',
-                              style: TextStyle(color: colors.ink),
+                            SizedBox(height: sp.sp2),
+                            Text(
+                              '全部组件均为真实交互（水波纹 / 滑动指示器 / 300ms 浮层 / '
+                              '异步进度为实装行为，非截图）。',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: colors.muted,
+                              ),
                             ),
+                            SizedBox(height: sp.sp6),
+                            CardSection(toast: _toastBottom),
+                            _gap(),
+                            const ButtonsSection(),
+                            _gap(),
+                            const ChipsSection(),
+                            _gap(),
+                            const InputsSection(),
+                            _gap(),
+                            const ChoiceSection(),
+                            _gap(),
+                            const SliderSection(),
+                            _gap(),
+                            SelectSection(toast: _toastBottom),
+                            _gap(),
+                            const DateSection(),
+                            _gap(),
+                            const MonthSection(),
+                            _gap(),
+                            PopoverSection(toast: _toastBottom),
+                            _gap(),
+                            const ColorPickerSection(),
+                            _gap(),
+                            ToastSection(bottom: _toastBottom, top: _toastTop),
+                            _gap(),
+                            ContextMenuSection(toast: _toastBottom),
+                            _gap(),
+                            SelectionMenuSection(toast: _toastBottom),
+                            _gap(),
+                            FoldSection(toast: _toastBottom),
+                            _gap(),
+                            const SidebarSection(),
+                            _gap(),
+                            const MobileNavSection(),
+                            _gap(),
+                            ProgressSection(toast: _toastBottom),
+                            _gap(),
+                            const TooltipSection(),
+                            _gap(),
+                            DeviceSection(toast: _toastBottom),
+                            _gap(),
+                            const XferSection(),
+                            _gap(),
+                            const SkeletonSection(),
+                            _gap(),
+                            RowsSection(toast: _toastBottom),
                           ],
                         ),
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
-                        ),
                       ),
-                      SizedBox(height: sp.sp2),
-                      Text(
-                        '全部组件均为真实交互（水波纹 / 滑动指示器 / 300ms 浮层 / '
-                        '异步进度为实装行为，非截图）。',
-                        style: TextStyle(fontSize: 13, color: colors.muted),
-                      ),
-                      SizedBox(height: sp.sp6),
-                      CardSection(toast: _toastBottom),
-                      _gap(),
-                      const ButtonsSection(),
-                      _gap(),
-                      const ChipsSection(),
-                      _gap(),
-                      const InputsSection(),
-                      _gap(),
-                      const ChoiceSection(),
-                      _gap(),
-                      const SliderSection(),
-                      _gap(),
-                      SelectSection(toast: _toastBottom),
-                      _gap(),
-                      const DateSection(),
-                      _gap(),
-                      const MonthSection(),
-                      _gap(),
-                      PopoverSection(toast: _toastBottom),
-                      _gap(),
-                      const ColorPickerSection(),
-                      _gap(),
-                      ToastSection(bottom: _toastBottom, top: _toastTop),
-                      _gap(),
-                      ContextMenuSection(toast: _toastBottom),
-                      _gap(),
-                      SelectionMenuSection(toast: _toastBottom),
-                      _gap(),
-                      FoldSection(toast: _toastBottom),
-                      _gap(),
-                      const SidebarSection(),
-                      _gap(),
-                      const MobileNavSection(),
-                      _gap(),
-                      ProgressSection(toast: _toastBottom),
-                      _gap(),
-                      const TooltipSection(),
-                      _gap(),
-                      DeviceSection(toast: _toastBottom),
-                      _gap(),
-                      const XferSection(),
-                      _gap(),
-                      const SkeletonSection(),
-                      _gap(),
-                      RowsSection(toast: _toastBottom),
-                    ],
+                    ),
                   ),
                 ),
-              ),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: _ExampleHeader(
+                    float: _headerFloat,
+                    themeMode: widget.themeMode,
+                    onToggleTheme: widget.onToggleTheme,
+                  ),
+                ),
+              ],
             ),
           ),
           CToastHost(
@@ -240,4 +229,108 @@ class _ComponentsPageState extends State<_ComponentsPage> {
   }
 
   Widget _gap() => SizedBox(height: context.cSpacings.sp3);
+}
+
+/// 示例页顶栏，滚动进度驱动玻璃底与阴影渐显。
+/// Example header; scroll progress fades in glass tint and shadow.
+class _ExampleHeader extends StatelessWidget {
+  const _ExampleHeader({
+    required this.float,
+    required this.themeMode,
+    required this.onToggleTheme,
+  });
+
+  final ValueListenable<double> float;
+  final ThemeMode themeMode;
+  final VoidCallback onToggleTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final radii = context.cRadii;
+    final sp = context.cSpacings;
+    final material = context.cMaterial;
+    final shadows = context.cShadows;
+
+    return ValueListenableBuilder<double>(
+      valueListenable: float,
+      builder: (context, t, _) {
+        final blur = material.resolveBlur(null);
+        final glassBg = colors.resolveGlassBg(blur);
+        final bg = blur
+            ? glassBg.withValues(alpha: glassBg.a * t)
+            : glassBg.withValues(alpha: 0.96 * t);
+        final boxShadow = shadows.pop
+            .map(
+              (shadow) => shadow.copyWith(
+                color: shadow.color.withValues(alpha: shadow.color.a * t),
+              ),
+            )
+            .toList();
+
+        return CGlassSurface(
+          borderRadius: BorderRadius.zero,
+          color: bg,
+          sigma: material.glassSigma,
+          useBlur: blur,
+          boxShadow: t > 0 ? boxShadow : null,
+          child: SizedBox(
+            height: 60,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: sp.sp6),
+              child: Row(
+                children: [
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      gradient: colors.resolveBrandGradient(useGradient: true),
+                      borderRadius: radii.borderSm,
+                    ),
+                  ),
+                  SizedBox(width: sp.sp2),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'ClipShare UI',
+                        style: TextStyle(
+                          fontSize: 16,
+                          height: 1.2,
+                          fontWeight: FontWeight.w600,
+                          color: colors.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '组件库',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: colors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  CButton(
+                    size: CButtonSize.md,
+                    tone: CButtonTone.plain,
+                    leading: Icon(
+                      themeMode == ThemeMode.dark
+                          ? Icons.light_mode_outlined
+                          : Icons.dark_mode_outlined,
+                    ),
+                    label: themeMode == ThemeMode.dark ? '亮色' : '暗色',
+                    onPressed: onToggleTheme,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
