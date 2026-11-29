@@ -10,6 +10,7 @@ class CPopSpec {
     required this.curve,
     this.offset = Offset.zero,
     this.scale,
+    this.alignment = Alignment.center,
   });
 
   final Duration duration;
@@ -22,10 +23,16 @@ class CPopSpec {
   /// 起始缩放，空则不缩放。
   /// Start scale; null disables scaling.
   final double? scale;
+
+  /// 缩放原点，对齐原型 transform-origin。
+  /// Scale origin, mirroring the prototype transform-origin.
+  final Alignment alignment;
 }
 
 /// 弹层进出场动画：入场从规格起始值过渡到原位，离场反向播放。
 /// Popup enter/exit; enters from the spec start values and exits in reverse.
+/// 关闭态不隐藏内容，常驻树内的宿主需自行以透明度或卸载隐藏。
+/// Closed state stays visible; always-mounted hosts hide via opacity or unmounting.
 class CPopTransition extends StatefulWidget {
   const CPopTransition({
     super.key,
@@ -117,6 +124,7 @@ class _CPopTransitionState extends State<CPopTransition>
               ? widget.child
               : Transform.scale(
                   scale: scale + (1 - scale) * t,
+                  alignment: _spec.alignment,
                   child: widget.child,
                 ),
         );

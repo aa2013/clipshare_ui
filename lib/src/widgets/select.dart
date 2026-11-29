@@ -197,12 +197,14 @@ class _CSelectState<T> extends State<CSelect<T>> {
                       curve: motion.ease,
                       offset: const Offset(0, -4),
                       scale: 0.98,
+                      alignment: Alignment.topCenter,
                     ),
                     exit: CPopSpec(
                       duration: motion.micro,
                       curve: motion.ease,
                       offset: const Offset(0, -4),
                       scale: 0.98,
+                      alignment: Alignment.topCenter,
                     ),
                     onExited: _finalizeClose,
                     child: CGlassSurface(

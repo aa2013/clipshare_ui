@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -337,37 +338,70 @@ class _CSliderState extends State<CSlider> {
                                     Positioned(
                                       bottom: _knobSize + 10,
                                       child: IgnorePointer(
-                                        child: CPopTransition(
-                                          open: _bubbleOpen,
-                                          enter: CPopSpec(
-                                            duration: motion.microLg,
-                                            curve: motion.ease,
-                                            offset: const Offset(0, 6),
-                                            scale: 0.9,
-                                          ),
-                                          exit: CPopSpec(
-                                            duration: motion.micro,
-                                            curve: motion.ease,
-                                            offset: const Offset(0, 3),
-                                            scale: 0.95,
-                                          ),
-                                          child: Container(
-                                            padding: EdgeInsets.symmetric(
-                                              horizontal: sp.sp2,
-                                              vertical: 3,
+                                        child: AnimatedOpacity(
+                                          opacity: _bubbleOpen ? 1 : 0,
+                                          duration: _bubbleOpen
+                                              ? motion.microLg
+                                              : motion.micro,
+                                          curve: motion.ease,
+                                          child: CPopTransition(
+                                            open: _bubbleOpen,
+                                            enter: CPopSpec(
+                                              duration: motion.microLg,
+                                              curve: motion.ease,
+                                              offset: const Offset(0, 6),
+                                              scale: 0.9,
+                                              alignment: Alignment.bottomCenter,
                                             ),
-                                            decoration: BoxDecoration(
-                                              color: colors.brandSoft,
-                                              borderRadius: radii.borderMd,
-                                              boxShadow: shadows.pop,
+                                            exit: CPopSpec(
+                                              duration: motion.micro,
+                                              curve: motion.ease,
+                                              offset: const Offset(0, 3),
+                                              scale: 0.95,
+                                              alignment: Alignment.bottomCenter,
                                             ),
-                                            child: Text(
-                                              _format(widget.value),
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w500,
-                                                color: colors.brandSoftInk,
-                                              ),
+                                            child: Stack(
+                                              clipBehavior: Clip.none,
+                                              children: [
+                                                Container(
+                                                  padding: EdgeInsets.symmetric(
+                                                    horizontal: sp.sp2,
+                                                    vertical: 3,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: colors.brandSoft,
+                                                    borderRadius:
+                                                        radii.borderMd,
+                                                    boxShadow: shadows.pop,
+                                                  ),
+                                                  child: Text(
+                                                    _format(widget.value),
+                                                    style: TextStyle(
+                                                      fontSize: 12,
+                                                      fontWeight:
+                                                          FontWeight.w500,
+                                                      color:
+                                                          colors.brandSoftInk,
+                                                    ),
+                                                  ),
+                                                ),
+                                                Positioned(
+                                                  left: 0,
+                                                  right: 0,
+                                                  bottom: -4,
+                                                  height: 8,
+                                                  child: Align(
+                                                    child: Transform.rotate(
+                                                      angle: math.pi / 4,
+                                                      child: Container(
+                                                        width: 8,
+                                                        height: 8,
+                                                        color: colors.brandSoft,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                           ),
                                         ),
