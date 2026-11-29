@@ -7,7 +7,7 @@ import '../theme/theme_context.dart';
 
 /// 玻璃背景滤镜，模糊后接 CSS saturate() 同源矩阵。
 /// Glass backdrop filter; blur then a CSS saturate() matrix.
-ImageFilter cGlassBackdropFilter(double sigma, double saturation) {
+ImageFilter _glassBackdropFilter(double sigma, double saturation) {
   final blur = ImageFilter.blur(sigmaX: sigma, sigmaY: sigma);
   if ((saturation - 1).abs() < 0.01) {
     return blur;
@@ -102,7 +102,7 @@ class CGlassSurface extends StatelessWidget {
             right: -margin,
             bottom: -margin,
             child: BackdropFilter(
-              filter: cGlassBackdropFilter(
+              filter: _glassBackdropFilter(
                 resolvedSigma,
                 material.glassSaturation,
               ),
