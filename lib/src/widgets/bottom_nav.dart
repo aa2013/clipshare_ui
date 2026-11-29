@@ -94,6 +94,7 @@ class _CBottomNavState extends State<CBottomNav> {
         ? colors.ink.withValues(alpha: 0.14)
         : colors.brand.withValues(alpha: 0.12);
     final activeFg = isDark ? colors.onBrand : colors.brandSoftInk;
+    final blurEnabled = material.resolveBlur(null);
     final frostMargin = (material.glassSigmaSm * 3).clamp(24.0, 96.0);
 
     return Stack(
@@ -121,19 +122,20 @@ class _CBottomNavState extends State<CBottomNav> {
                 clipBehavior: Clip.none,
                 children: [
                   const SizedBox.expand(),
-                  Positioned(
-                    left: -frostMargin,
-                    top: -frostMargin,
-                    right: -frostMargin,
-                    bottom: -frostMargin,
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(
-                        sigmaX: material.glassSigmaSm,
-                        sigmaY: material.glassSigmaSm,
+                  if (blurEnabled)
+                    Positioned(
+                      left: -frostMargin,
+                      top: -frostMargin,
+                      right: -frostMargin,
+                      bottom: -frostMargin,
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(
+                          sigmaX: material.glassSigmaSm,
+                          sigmaY: material.glassSigmaSm,
+                        ),
+                        child: const SizedBox.expand(),
                       ),
-                      child: const SizedBox.expand(),
                     ),
-                  ),
                   Positioned.fill(
                     child: IgnorePointer(
                       child: DecoratedBox(

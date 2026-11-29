@@ -44,6 +44,7 @@ class _SidebarDemoState extends State<_SidebarDemo> {
     final colors = context.appColors;
     final radii = context.cRadii;
     final sp = context.cSpacings;
+    final material = context.cMaterial;
 
     Widget railButton(IconData icon, String key, String tip) => Material(
       color: Colors.transparent,
@@ -129,7 +130,9 @@ class _SidebarDemoState extends State<_SidebarDemo> {
               width: 22,
               height: 22,
               decoration: BoxDecoration(
-                gradient: colors.resolveBrandGradient(useGradient: true),
+                gradient: colors.resolveBrandGradient(
+                  useGradient: material.resolveGradient(null),
+                ),
                 borderRadius: radii.borderSm,
               ),
             ),
