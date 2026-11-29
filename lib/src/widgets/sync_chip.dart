@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/theme_context.dart';
 import 'progress_status.dart';
 
-/// Compact pill button showing sync ring progress and count.
+/// 显示同步进度圈与计数的胶囊按钮。
+/// Compact pill showing sync ring progress and a count.
 class CSyncChip extends StatelessWidget {
   const CSyncChip({
     super.key,

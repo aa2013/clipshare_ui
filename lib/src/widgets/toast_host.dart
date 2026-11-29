@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import '../theme/theme_context.dart';
 import 'glass_surface.dart';
 
+/// 通知严重级别。
 /// Toast severity levels.
 enum CToastType { info, ok, warn, err }
 
+/// 通知数据模型。
 /// Toast notification model.
 class CToastItem {
   const CToastItem({
@@ -21,7 +23,8 @@ class CToastItem {
   final CToastType type;
 }
 
-/// Controller for managing active toast items in CToastHost.
+/// 管理活动通知的控制器。
+/// Controller managing active toast items.
 class CToastController extends ChangeNotifier {
   final List<CToastItem> _items = [];
   int _seq = 0;
@@ -46,7 +49,8 @@ class CToastController extends ChangeNotifier {
   }
 }
 
-/// Glass toast stack host positioned at top or bottom of its parent Stack.
+/// 毛玻璃通知堆叠宿主。
+/// Glass toast stack host.
 class CToastHost extends StatelessWidget {
   const CToastHost({
     super.key,

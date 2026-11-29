@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
-/// Table of contents section entry.
+/// 目录章节条目。
+/// Table-of-contents section entry.
 class CTocItem {
   const CTocItem({required this.label});
 
   final String label;
 }
 
+/// 带编号的文本目录导航列表。
 /// Numbered text table-of-contents navigation list.
 class CToc extends StatelessWidget {
   const CToc({

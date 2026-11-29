@@ -59,7 +59,6 @@ class _FoldSectionState extends State<FoldSection> {
                   padding: const EdgeInsets.only(top: 2, bottom: 4),
                   child: Column(
                     children: [
-                      // Web demo 不接 active，选中态仅在 Rows 节演示
                       CSwatchRow(
                         label: '全部',
                         color: colors.brandFill,

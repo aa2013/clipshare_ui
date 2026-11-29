@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/theme_context.dart';
 import 'row_tile.dart';
 
-/// Color swatch row: 10x10 color dot + single-line label + optional trailing slot.
+/// 色板行：色点加单行标签。
+/// Color swatch row: a color dot plus a single-line label.
 class CSwatchRow extends StatefulWidget {
   const CSwatchRow({
     super.key,
@@ -43,7 +44,6 @@ class _CSwatchRowState extends State<CSwatchRow> {
     return CRowTile(
       radius: radii.borderMd,
       minHeight: 36,
-      // 选中与 hover 色相、透明度都不同，走动画双层 tint（见 CRowTile 文档）
       animated: true,
       hoverTint: widget.onTap != null ? colors.stateHover : null,
       selected: widget.active,

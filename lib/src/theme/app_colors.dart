@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Semantic color tokens aligned with ClipShare design system.
+/// 语义色 token。
+/// Semantic color tokens.
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
     required this.bg,

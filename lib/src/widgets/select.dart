@@ -7,7 +7,8 @@ import '../theme/theme_context.dart';
 import 'glass_surface.dart';
 import 'row_tile.dart';
 
-/// Option descriptor for CSelect.
+/// 选项描述项。
+/// A select option descriptor.
 class CSelectOption<T> {
   const CSelectOption({
     required this.value,
@@ -22,13 +23,8 @@ class CSelectOption<T> {
   final bool disabled;
 }
 
-/// Text-trigger dropdown selector with glass menu and left selection indicator.
-///
-/// Keyboard parity with the web CSelect: arrows cycle the highlight (closed
-/// loop, skipping disabled options), Home/End jump, Enter/Space commit, Esc
-/// closes, Tab closes and lets focus traversal proceed. Pointer-open starts
-/// without a highlight (hover drives it); keyboard-open presets the selected
-/// option, or the first pickable one.
+/// 文本触发下拉选择器，带毛玻璃菜单与左侧选中指示。
+/// Text-trigger dropdown with a glass menu and left selection indicator.
 class CSelect<T> extends StatefulWidget {
   const CSelect({
     super.key,
@@ -57,8 +53,6 @@ class _CSelectState<T> extends State<CSelect<T>> {
   final Map<int, GlobalKey> _rowKeys = {};
 
   OverlayEntry? _entry;
-  // Keyboard highlight; -1 = none (pointer-open starts unhighlighted, hover
-  // takes over — same visual language as the web .is-active row).
   int _active = -1;
   bool _hovered = false;
 
@@ -67,8 +61,6 @@ class _CSelectState<T> extends State<CSelect<T>> {
   @override
   void initState() {
     super.initState();
-    // Attach on the node itself (same proven pattern as CRadio); the Focus
-    // widget's onKeyEvent param would fight the one InkWell installs.
     _focusNode.onKeyEvent = _onKey;
   }
 
@@ -84,7 +76,8 @@ class _CSelectState<T> extends State<CSelect<T>> {
     return !widget.options[index].disabled;
   }
 
-  /// Closed-loop step from [from] by [step], skipping disabled options.
+  /// 从 [from] 起循环推进，跳过禁用项。
+  /// Closed-loop step from [from], skipping disabled options.
   int _stepTo(int from, int step) {
     final total = widget.options.length;
     if (total == 0) return -1;
@@ -99,8 +92,8 @@ class _CSelectState<T> extends State<CSelect<T>> {
   int get _firstPickable => _stepTo(-1, 1);
   int get _lastPickable => _stepTo(widget.options.length, -1);
 
-  /// Initial highlight when opened from the keyboard: the selected option if
-  /// pickable, otherwise the first pickable one.
+  /// 键盘打开时的初始高亮项。
+  /// Initial highlight when opened via keyboard.
   int get _initialActive {
     final index = widget.options.indexWhere(
       (option) => option.value == widget.value,
@@ -110,8 +103,6 @@ class _CSelectState<T> extends State<CSelect<T>> {
 
   void _toggle() {
     if (widget.disabled) return;
-    // Mirror native button behavior: clicking moves focus onto the trigger so
-    // the keyboard flow can continue from there.
     _focusNode.requestFocus();
     if (_open) {
       _close();
@@ -163,7 +154,6 @@ class _CSelectState<T> extends State<CSelect<T>> {
           labelWidth = painter.width;
         }
         painter.dispose();
-        // Match the web's label-and-padding measurement, excluding icons.
         final contentWidth = labelWidth + 12 + sp.sp4 + sp.sp2;
         final availableWidth = math.max(
           0.0,
@@ -174,7 +164,6 @@ class _CSelectState<T> extends State<CSelect<T>> {
           availableWidth,
         );
         return Stack(
-          // Menu shadow may extend past the overlay bounds near screen edges.
           clipBehavior: Clip.none,
           children: [
             Positioned.fill(
@@ -276,8 +265,8 @@ class _CSelectState<T> extends State<CSelect<T>> {
     widget.onChanged(option.value);
   }
 
-  /// Keyboard flow, mirroring the web onTriggerKeydownAll: closed state opens
-  /// (with preset highlight), open state navigates the highlight.
+  /// 触发件键盘流：关闭态打开，打开态移动高亮。
+  /// Trigger keyboard flow: open when closed, move highlight when open.
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
@@ -332,7 +321,6 @@ class _CSelectState<T> extends State<CSelect<T>> {
         _close();
         return KeyEventResult.handled;
       case LogicalKeyboardKey.tab:
-        // Close but let the default focus traversal proceed.
         _close();
         return KeyEventResult.ignored;
       default:
@@ -468,7 +456,6 @@ class _SelectOptionRow<T> extends StatelessWidget {
     return CRowTile(
       height: 32,
       radius: radii.borderSm,
-      // 键盘/滚动驱动的高亮行复用 selectedTint 槽位（即时 tint）
       selected: active && !disabled,
       selectedTint: disabled ? null : colors.stateHover,
       splashColor: disabled ? null : fg.withValues(alpha: 0.14),

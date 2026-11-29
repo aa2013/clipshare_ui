@@ -5,10 +5,12 @@ import 'card.dart';
 import 'chip.dart';
 import 'icon_button.dart';
 
-/// Content kind for CHistoryCard.
+/// 历史卡片内容类型。
+/// History card content kind.
 enum CHistoryKind { text, image, file, sms }
 
-/// Fixed-height (92px) glass clipboard history card.
+/// 剪贴板历史毛玻璃卡片。
+/// Glass clipboard history card.
 class CHistoryCard extends StatelessWidget {
   const CHistoryCard({
     super.key,

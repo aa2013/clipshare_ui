@@ -2,7 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-/// Border radius tokens aligned with ClipShare design system.
+/// 圆角 token。
+/// Border radius tokens.
 class CRadii extends ThemeExtension<CRadii> {
   const CRadii({
     required this.sm,

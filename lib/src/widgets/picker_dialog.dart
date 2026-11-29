@@ -6,7 +6,8 @@ import 'dialog.dart';
 import 'fold.dart';
 import 'row_tile.dart';
 
-/// Flat option item for CPickerDialog.
+/// 扁平选项项。
+/// A flat picker option.
 class CPickerOption {
   const CPickerOption({
     required this.key,
@@ -21,7 +22,8 @@ class CPickerOption {
   final Widget? icon;
 }
 
-/// Grouped option section for CPickerDialog.
+/// 分组选项段。
+/// A grouped picker section.
 class CPickerGroup {
   const CPickerGroup({
     required this.key,
@@ -38,7 +40,8 @@ class CPickerGroup {
   final String? suffix;
 }
 
-/// Searchable single/multi-select picker dialog with flat or grouped options.
+/// 可搜索的单选/多选选择弹窗。
+/// A searchable single/multi-select picker dialog.
 class CPickerDialog extends StatefulWidget {
   const CPickerDialog({
     super.key,
@@ -315,7 +318,6 @@ class _PickerRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 2),
       child: CRowTile(
         radius: radii.borderLg,
-        // web 选项行 hover/选中底都是 micro 动画
         animated: true,
         hoverTint: colors.stateHover,
         selected: selected,
@@ -373,7 +375,8 @@ class _PickerRow extends StatelessWidget {
   }
 }
 
-/// 选择弹窗 footer：右对齐取消/确认按钮行
+/// 选择弹窗底部按钮行。
+/// Picker dialog footer button row.
 class CPickerFooter extends StatelessWidget {
   const CPickerFooter({
     super.key,

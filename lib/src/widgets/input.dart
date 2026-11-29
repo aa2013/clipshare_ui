@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
-/// Borderless filled text field with animated 1.5px brand focus ring.
+/// 无边框填充输入框。
+/// Borderless filled text field.
 class CInput extends StatefulWidget {
   const CInput({
     super.key,

@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+/// 材质效果开关与模糊 sigma token。
 /// Material effect toggles and blur sigma tokens.
 class CMaterialConfig extends ThemeExtension<CMaterialConfig> {
   const CMaterialConfig({
@@ -17,7 +18,6 @@ class CMaterialConfig extends ThemeExtension<CMaterialConfig> {
   final bool useBlur;
   final bool useGradient;
 
-  // CSS blur(px) maps to roughly half sigma in Flutter ImageFilter.blur.
   final double glassSigma;
   final double glassSigmaSm;
   final double scrimSigma;
@@ -31,10 +31,8 @@ class CMaterialConfig extends ThemeExtension<CMaterialConfig> {
     useGradient: false,
   );
 
-  /// Widget-level override takes precedence over theme context.
   bool resolveBlur(bool? override) => override ?? useBlur;
 
-  /// Widget-level override takes precedence over theme context.
   bool resolveGradient(bool? override) => override ?? useGradient;
 
   @override

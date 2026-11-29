@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import 'button.dart';
 import 'dialog.dart';
 
-/// Confirmation dialog built on CDialog with Cancel / Confirm actions.
+/// 确认对话框。
+/// Confirmation dialog.
 class CConfirmDialog extends StatelessWidget {
   const CConfirmDialog({
     super.key,

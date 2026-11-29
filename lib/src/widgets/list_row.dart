@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/theme_context.dart';
 import 'row_tile.dart';
 
-/// Three-slot list row (leading icon, main content, trailing action).
+/// 三槽列表行。
+/// Three-slot list row.
 class CListRow extends StatelessWidget {
   const CListRow({
     super.key,

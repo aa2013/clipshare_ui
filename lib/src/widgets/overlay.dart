@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
-/// Overlay scrim variant controlling blur strength.
+/// 浮层遮罩档位。
+/// Overlay scrim variant.
 enum COverlayVariant { dialog, drawer, sheet }
 
-/// Overlay scrim + panel host with fade animation and blur degradation.
+/// 浮层遮罩与面板宿主。
+/// Overlay scrim and panel host.
 class COverlay extends StatelessWidget {
   const COverlay({
     super.key,

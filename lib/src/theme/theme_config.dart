@@ -7,7 +7,8 @@ import 'material_config.dart';
 import 'radii.dart';
 import 'shadows.dart';
 
-/// External theme configuration supporting runtime tuning and versioned JSON.
+/// 外部主题配置。
+/// External theme configuration.
 class CThemeConfig {
   const CThemeConfig({
     this.version = currentVersion,

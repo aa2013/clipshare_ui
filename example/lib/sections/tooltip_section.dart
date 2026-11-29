@@ -25,8 +25,6 @@ class TooltipSection extends StatelessWidget {
           '支持上下左右四个方向，空间不足自动翻转，背景为毛玻璃',
       child: Column(
         children: [
-          // 2x2 centered grid like the web .tip-grid, with headroom for the
-          // upward tooltips so they don't cover the description.
           Padding(
             padding: EdgeInsets.only(top: sp.sp10),
             child: Column(

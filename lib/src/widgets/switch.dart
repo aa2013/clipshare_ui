@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
-/// M3-style switch (44x24 track, 20px knob) supporting drag preview and async state.
+/// 支持拖拽预览与异步状态的开关。
+/// Switch with drag preview and async state.
 class CSwitch extends StatefulWidget {
   const CSwitch({
     super.key,
@@ -168,10 +169,6 @@ class _CSwitchState extends State<CSwitch> {
         opacity: _enabled ? 1.0 : 0.5,
         child: Material(
           type: MaterialType.transparency,
-          // The tap lives on the InkWell so the press spawns the shared water
-          // ripple (web ripple hosts include .switch); the drag stays on the
-          // inner GestureDetector — the drag arena wins over the tap and the
-          // two never fight.
           child: InkWell(
             customBorder: const StadiumBorder(),
             splashColor: _enabled

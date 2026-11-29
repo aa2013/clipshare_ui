@@ -7,7 +7,8 @@ import 'spacings.dart';
 import 'text_theme.dart';
 import 'theme_config.dart';
 
-/// Builds Material ThemeData wrapped with ClipShare ThemeExtensions.
+/// 构建 Material ThemeData。
+/// Builds Material ThemeData.
 class CTheme {
   const CTheme._();
 

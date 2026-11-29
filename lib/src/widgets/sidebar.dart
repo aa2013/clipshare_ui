@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
-/// Collapsible sidebar shell (240px expanded / 64px collapsed).
+/// 可折叠侧栏外壳。
+/// Collapsible sidebar shell.
 class CSidebar extends StatelessWidget {
   const CSidebar({
     super.key,
@@ -47,7 +48,8 @@ class CSidebar extends StatelessWidget {
   }
 }
 
-/// Sidebar item switching between expanded and collapsed slots with tooltip support.
+/// 侧栏项，折叠时切换为收起态插槽。
+/// Sidebar item switching between expanded and collapsed slots.
 class CSidebarItem extends StatelessWidget {
   const CSidebarItem({
     super.key,

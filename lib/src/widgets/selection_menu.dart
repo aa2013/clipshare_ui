@@ -4,7 +4,8 @@ import 'package:flutter/rendering.dart' show SelectedContent;
 import '../theme/theme_context.dart';
 import 'glass_surface.dart';
 
-/// Action item displayed in CSelectionMenu.
+/// 划词菜单动作项。
+/// An action item in the selection menu.
 class CSelectionAction {
   const CSelectionAction({
     required this.label,
@@ -19,17 +20,13 @@ class CSelectionAction {
   final IconData? icon;
   final bool danger;
 
-  /// Selects the whole host text before [onPressed] runs (web demo select-all).
+  /// 触发前先全选宿主文本。
+  /// Selects all host text before running.
   final bool selectAll;
 }
 
-/// Floating glass selection menu matching ClipShare CSelectionMenu.
-///
-/// SelectionArea stays as the selection engine (highlight + select-all);
-/// the menu itself is a custom overlay shown on pointer-up over a non-empty
-/// selection. Flutter's own toolbar is unusable here: on web it is suppressed
-/// by the browser context menu, and disabling that in turn breaks drag
-/// selection, so the prototype owns the menu the same way the web does.
+/// 划词浮出的毛玻璃操作菜单。
+/// Floating glass menu over a text selection.
 class CSelectionMenu extends StatefulWidget {
   const CSelectionMenu({super.key, required this.actions, required this.child});
 
@@ -60,23 +57,17 @@ class _CSelectionMenuState extends State<CSelectionMenu> {
 
   void _show() {
     if (_entry != null) {
-      // Re-anchor the open panel above the fresh selection.
       _entry!.markNeedsBuild();
       return;
     }
     _entry = OverlayEntry(builder: _buildMenu);
     Overlay.of(context).insert(_entry!);
-    // Rebuild once the panel has a size so the clamped position is exact.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _entry?.markNeedsBuild();
     });
   }
 
   void _syncSelection(SelectedContent? content) {
-    // SelectableRegion clears its selection on pointer-down even when the
-    // tap lands on this overlay panel, so hiding here would cancel the
-    // in-flight tap on the menu buttons. Closing is owned by the button
-    // tap and the outside-tap detector instead.
     _lastContent = content;
   }
 
@@ -143,14 +134,9 @@ class _CSelectionMenuState extends State<CSelectionMenu> {
       ),
     );
 
-    // Float above the release point (web places the menu above the selection
-    // rect with the same gap); flip below near the top edge, clamp to the
-    // viewport with the shared edge inset.
     final screen = MediaQuery.sizeOf(overlayContext);
     final box = _panelKey.currentContext?.findRenderObject() as RenderBox?;
-    final size = (box != null && box.hasSize)
-        ? box.size
-        : const Size(300, 44); // first-frame estimate before measurement
+    final size = (box != null && box.hasSize) ? box.size : const Size(300, 44);
     double x = _anchor.dx - size.width / 2;
     double y = _anchor.dy - _gap - size.height;
     if (y < _edge && _anchor.dy + _gap + size.height <= screen.height - _edge) {
@@ -179,8 +165,6 @@ class _CSelectionMenuState extends State<CSelectionMenu> {
       onSelectionChanged: _syncSelection,
       child: Builder(
         builder: (innerContext) {
-          // The selectable region lives above this subtree inside the
-          // SelectionArea; grab it once so select-all can drive the engine.
           _region = innerContext
               .findAncestorStateOfType<SelectableRegionState>();
           return Listener(

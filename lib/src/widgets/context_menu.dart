@@ -4,7 +4,8 @@ import '../theme/theme_context.dart';
 import 'glass_surface.dart';
 import 'row_tile.dart';
 
-/// Entry in a CContextMenu (action item or divider).
+/// 上下文菜单条目。
+/// Context menu entry.
 class CMenuEntry {
   const CMenuEntry.item({
     required this.label,
@@ -27,7 +28,8 @@ class CMenuEntry {
   final VoidCallback? onTap;
 }
 
-/// Glass context menu helper & panel widget.
+/// 毛玻璃上下文菜单面板。
+/// Glass context menu panel.
 class CContextMenuPanel extends StatelessWidget {
   const CContextMenuPanel({
     super.key,
@@ -65,7 +67,6 @@ class CContextMenuPanel extends StatelessWidget {
           (size.height - panelSize.height - 4).clamp(4.0, size.height),
         );
         return Stack(
-          // Menu shadow may extend past the overlay bounds near screen edges.
           clipBehavior: Clip.none,
           children: [
             Positioned.fill(

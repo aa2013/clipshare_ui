@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
-/// Dual-layer transfer progress bar with inverted text over the filled region.
+/// 双层传输进度条，填充区内反色文本。
+/// Two-layer transfer bar with inverted text over the fill.
 class CXferBar extends StatelessWidget {
   const CXferBar({
     super.key,
@@ -11,7 +12,6 @@ class CXferBar extends StatelessWidget {
     this.right = '',
   });
 
-  /// Progress from 0 to 100.
   final double value;
   final String left;
   final String right;
@@ -78,9 +78,6 @@ class CXferBar extends StatelessWidget {
               children: [
                 ColoredBox(color: colors.surface3),
                 buildLabels(colors.muted),
-                // 品牌层：裁剪窗宽=进度，内部仍按整条宽排版（OverflowBox
-                // 允许溢出），两层文本位置一致，只有窗口随进度右移，
-                // 对齐 web 的 clip-path: inset(0 calc(100% - var(--p)) 0 0)
                 AnimatedPositioned(
                   duration: motion.transLg,
                   curve: motion.easeInOut,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+/// 动画时长与曲线 token。
 /// Animation duration and curve tokens.
 class CMotion extends ThemeExtension<CMotion> {
   const CMotion({

@@ -6,7 +6,8 @@ import 'icon_button.dart';
 import 'range_band.dart';
 import 'year_grid.dart';
 
-/// Normalized year-month reference for CMonthPanel and CMonthRangePicker.
+/// 年月值。
+/// A normalized year-month value.
 @immutable
 class CMonthValue implements Comparable<CMonthValue> {
   const CMonthValue(this.year, this.month);
@@ -29,7 +30,8 @@ class CMonthValue implements Comparable<CMonthValue> {
   String format() => '$year-${month.toString().padLeft(2, '0')}';
 }
 
-/// Single-year month grid (3x4) with year-grid switcher matching CMonthPanel.
+/// 单年月份网格面板，可切换年份选择。
+/// Single-year month grid panel with a year switcher.
 class CMonthPanel extends StatefulWidget {
   const CMonthPanel({
     super.key,
@@ -64,7 +66,6 @@ class CMonthPanel extends StatefulWidget {
   final int minYear;
   final int maxYear;
 
-  /// Month cell labels, January first (web formats via Intl per locale).
   final List<String> monthLabels;
 
   @override
@@ -173,9 +174,6 @@ class _CMonthPanelState extends State<CMonthPanel> {
                   cell.compareTo(widget.start!) > 0 &&
                   cell.compareTo(widget.end!) < 0;
               final isCurrent = cell == currentMonth;
-              // Range band (web .cmonth-band): continuous strip across the
-              // adjacent cells; start/end keep the inner half, cut along the
-              // endpoint circle arc. Hidden for a single-end draft.
               final showBand =
                   !isSingle &&
                   widget.start != null &&
@@ -188,7 +186,6 @@ class _CMonthPanelState extends State<CMonthPanel> {
                     Positioned.fill(
                       child: CRangeBand(
                         color: colors.brandSoft.withValues(alpha: 0.55),
-                        // Web band: 54 of the 56px cell height.
                         heightFactor: 54 / 56,
                         edge: isStart
                             ? CRangeBandEdge.start
@@ -207,7 +204,6 @@ class _CMonthPanelState extends State<CMonthPanel> {
                       customBorder: const CircleBorder(),
                       onTap: () => widget.onSelectMonth(cell),
                       child: Container(
-                        // 端点/当前月是普通 54 圆（web .cmonth-btn），不再整格宽药丸
                         width: 54,
                         height: 54,
                         decoration: BoxDecoration(

@@ -7,7 +7,8 @@ import 'radii.dart';
 import 'shadows.dart';
 import 'spacings.dart';
 
-/// Ergonomic BuildContext accessors for ClipShare ThemeExtensions.
+/// 主题扩展的 BuildContext 访问器。
+/// BuildContext accessors for theme extensions.
 extension CThemeContext on BuildContext {
   ThemeData get _theme => Theme.of(this);
   bool get _isDark => _theme.brightness == Brightness.dark;

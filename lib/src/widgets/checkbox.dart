@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
-/// Shared state holder for CCheckboxGroup.
+/// 复选框组共享状态。
+/// Shared checkbox group state.
 class CCheckboxGroupScope<T> extends InheritedWidget {
   const CCheckboxGroupScope({
     super.key,
@@ -26,7 +27,8 @@ class CCheckboxGroupScope<T> extends InheritedWidget {
   }
 }
 
-/// Checkbox group managing a list of selected values.
+/// 管理选中值列表的复选框组。
+/// Checkbox group managing selected values.
 class CCheckboxGroup<T> extends StatelessWidget {
   const CCheckboxGroup({
     super.key,
@@ -73,7 +75,8 @@ class CCheckboxGroup<T> extends StatelessWidget {
   }
 }
 
-/// Borderless checkbox matching ClipShare choice styling.
+/// 无边框复选框。
+/// Borderless checkbox.
 class CCheckbox<T> extends StatefulWidget {
   const CCheckbox({
     super.key,
@@ -144,11 +147,6 @@ class _CCheckboxState<T> extends State<CCheckbox<T>>
     final isActive = isChecked || widget.indeterminate;
     final gradientEnabled = material.resolveGradient(widget.useGradient);
 
-    // Animations fire exactly once per state transition (web: stroke
-    // transition + choice-pop keyframe). The mark background itself swaps
-    // instantly: CSS cannot transition between a color and a gradient, and
-    // lerping BoxDecoration would fade both sides through transparent,
-    // flashing the box nearly blank mid-way.
     final checkedNow = isChecked && !widget.indeterminate;
     if (checkedNow && !_wasChecked) {
       _controller.forward();
@@ -157,7 +155,6 @@ class _CCheckboxState<T> extends State<CCheckbox<T>>
       _controller.reverse();
       _pop.value = 0;
     } else if (!checkedNow && _wasChecked) {
-      // Checked -> indeterminate: un-draw the stroke, keep the pop scale.
       _controller.reverse();
     }
     _wasChecked = checkedNow;
@@ -226,10 +223,6 @@ class _CCheckboxState<T> extends State<CCheckbox<T>>
                 AnimatedBuilder(
                   animation: _pop,
                   builder: (context, _) {
-                    // Pop-in plays only while the check transition runs (web
-                    // choice-pop). Outside the transition the mark stays at
-                    // full size — otherwise an initially checked or
-                    // indeterminate box would render stuck at 0.7.
                     final scale = _pop.isAnimating
                         ? Tween<double>(begin: 0.7, end: 1.0)
                               .animate(

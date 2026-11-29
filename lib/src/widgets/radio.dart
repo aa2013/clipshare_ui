@@ -3,19 +3,18 @@ import 'package:flutter/services.dart';
 
 import '../theme/theme_context.dart';
 
-/// Per-radio registration for group keyboard navigation. The web relies on
-/// native `<input type=radio>` for arrow-key cycling; Flutter recreates it
-/// from this registry.
+/// 组内单个单选钮的注册项。
+/// Registration entry for a single radio in a group.
 class CRadioGroupEntry<T> {
   CRadioGroupEntry(this.value, this.focusNode, this.enabled);
 
-  /// Kept in sync when the CRadio widget is rebuilt with another value.
   T value;
   final FocusNode focusNode;
   final bool Function() enabled;
 }
 
-/// Shared state holder for CRadioGroup.
+/// 单选组共享状态。
+/// Shared radio-group state.
 class CRadioGroupScope<T> extends InheritedWidget {
   const CRadioGroupScope({
     super.key,
@@ -45,7 +44,8 @@ class CRadioGroupScope<T> extends InheritedWidget {
   }
 }
 
-/// Radio group holding the active selected value.
+/// 持有当前选中值的单选组。
+/// Radio group holding the selected value.
 class CRadioGroup<T> extends StatefulWidget {
   const CRadioGroup({
     super.key,
@@ -67,7 +67,6 @@ class CRadioGroup<T> extends StatefulWidget {
 }
 
 class _CRadioGroupState<T> extends State<CRadioGroup<T>> {
-  // Owned by the state so the registry survives rebuilds of the group.
   final List<CRadioGroupEntry<T>> _entries = [];
 
   void _register(CRadioGroupEntry<T> entry) => _entries.add(entry);
@@ -99,7 +98,8 @@ class _CRadioGroupState<T> extends State<CRadioGroup<T>> {
   }
 }
 
-/// Borderless radio option matching ClipShare choice styling.
+/// 无边框单选钮。
+/// Borderless radio option.
 class CRadio<T> extends StatefulWidget {
   const CRadio({
     super.key,
@@ -155,8 +155,6 @@ class _CRadioState<T> extends State<CRadio<T>> {
     return !widget.disabled && !(group?.disabled ?? false);
   }
 
-  // Native radio parity: arrows cycle to the next/previous enabled option
-  // (wrapping) and select it; disabled options are skipped.
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
@@ -241,8 +239,6 @@ class _CRadioState<T> extends State<CRadio<T>> {
 
     void handleTap() {
       if (isDisabled) return;
-      // Native radios take focus on click; without it arrow-key cycling
-      // never starts after a mouse selection.
       _focusNode.requestFocus();
       if (group != null) {
         group.onSelect(widget.value);
@@ -274,8 +270,6 @@ class _CRadioState<T> extends State<CRadio<T>> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Instant decoration swap (web background has no transition;
-                // a color<->gradient lerp would flash through transparent).
                 Container(
                   width: 18,
                   height: 18,

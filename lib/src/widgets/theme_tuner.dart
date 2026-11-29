@@ -7,7 +7,8 @@ import 'button.dart';
 import 'color_picker.dart';
 import 'switch.dart';
 
-/// Runtime theme tuner matching Web ColorTuner with versioned JSON export.
+/// 运行时主题调色面板。
+/// Runtime theme tuner panel.
 class CThemeTuner extends StatelessWidget {
   const CThemeTuner({
     super.key,

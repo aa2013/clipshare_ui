@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/theme_context.dart';
 import 'overlay.dart';
 
-/// Mobile bottom sheet with top grip handle and solid micro-gradient panel.
+/// 移动端底部面板，带顶部握把。
+/// Mobile bottom sheet with a top grip handle.
 class CSheet extends StatelessWidget {
   const CSheet({
     super.key,

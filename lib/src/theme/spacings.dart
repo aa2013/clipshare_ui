@@ -2,7 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-/// Spacing and icon size tokens on a 4px grid.
+/// 间距与图标尺寸 token。
+/// Spacing and icon size tokens.
 class CSpacings extends ThemeExtension<CSpacings> {
   const CSpacings({
     required this.sp1,

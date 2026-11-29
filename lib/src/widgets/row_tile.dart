@@ -2,11 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
-/// 可按压行瓦片：Material + InkWell 按压宿主 + hover/选中底色。
-/// 菜单、列表行用即时 tint（animated: false）；swatch 行、弹窗选项行用
-/// micro 动画 tint（animated: true）——动画模式下 hover 与选中是两个不同
-/// 色相，各拆一层做纯 alpha ramp：单容器 Color.lerp 交叉渐变的中帧会把
-/// 两色 RGB 对半混出深灰（CSS 预乘插值无此问题）。
+/// 可按压行瓦片，带 hover 与选中底色。
+/// Pressable row tile with hover and selected tints.
 class CRowTile extends StatefulWidget {
   const CRowTile({
     super.key,
@@ -27,20 +24,22 @@ class CRowTile extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
 
-  /// InkWell.borderRadius 只收严格 BorderRadius，装饰层直接复用同值
   final BorderRadius? radius;
   final double? height;
   final double? minHeight;
   final EdgeInsetsGeometry? padding;
 
-  /// hover 底色；null = 无 hover 底（hover 状态仍经 [onHoverChanged] 上抛）
+  /// hover 底色。
+  /// Hover tint.
   final Color? hoverTint;
   final bool selected;
 
-  /// 选中底色；null = 无选中底
+  /// 选中底色。
+  /// Selected tint.
   final Color? selectedTint;
 
-  /// 按压水波纹色；null = 无水波纹
+  /// 按压水波纹色。
+  /// Press splash color.
   final Color? splashColor;
   final bool animated;
   final ValueChanged<bool>? onHoverChanged;
@@ -68,7 +67,6 @@ class _CRowTileState extends State<CRowTile> {
       content = Padding(padding: widget.padding!, child: content);
     }
 
-    // 底色层（外 hover、内选中）
     if (widget.animated) {
       final hoverTint = widget.hoverTint;
       final selectedTint = widget.selectedTint;
@@ -99,7 +97,6 @@ class _CRowTileState extends State<CRowTile> {
         );
       }
     } else {
-      // 即时档：选中优先，其次 hover
       final tint = widget.selected && widget.selectedTint != null
           ? widget.selectedTint!
           : _hovered && widget.hoverTint != null
@@ -133,7 +130,6 @@ class _CRowTileState extends State<CRowTile> {
             : NoSplash.splashFactory,
         splashColor: widget.splashColor ?? Colors.transparent,
         highlightColor: Colors.transparent,
-        // hover 底一律由外层底色层负责，InkWell 自身不出 hover 底
         hoverColor: Colors.transparent,
         onHover: trackHover ? _handleHover : null,
         onTap: widget.onTap,

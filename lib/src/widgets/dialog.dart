@@ -4,7 +4,8 @@ import '../theme/theme_context.dart';
 import 'glass_surface.dart';
 import 'overlay.dart';
 
-/// Centered glass/gradient dialog aligned with ClipShare CDialog.
+/// 居中毛玻璃/渐变对话框。
+/// Centered glass/gradient dialog.
 class CDialog extends StatelessWidget {
   const CDialog({
     super.key,

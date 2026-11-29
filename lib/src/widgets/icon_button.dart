@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import '../theme/theme_context.dart';
 import 'button.dart';
 
-/// Icon button size presets: S28 / M32.
+/// 图标按钮尺寸预设。
+/// Icon button size presets.
 enum CIconButtonSize { sm, md }
 
-/// Compact icon-only button with optional active state and tooltip.
+/// 图标按钮。
+/// Icon-only button.
 class CIconButton extends StatefulWidget {
   const CIconButton({
     super.key,
@@ -53,7 +55,6 @@ class _CIconButtonState extends State<CIconButton> {
             CButtonTone.danger => colors.danger,
           };
 
-    // 静息端点用同 RGB 的 alpha 0，不用 Colors.transparent（lerp 中间帧会偏黑）
     final hoverToneBg = switch (widget.tone) {
       CButtonTone.brand => colors.brandHoverBg,
       CButtonTone.plain => colors.stateHover,

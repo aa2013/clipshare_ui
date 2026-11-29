@@ -4,11 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
-/// 居中扩散圈按压反馈（web `data-ripple="center"`，2026-11-28 定案）：
-/// 圆心 = 格心、直径 = 短边 × 1.5、ink 12%，长出后在 55% 处开始淡出。
-/// 刻意不用 InkWell 默认水波纹——它从按点扩散且铺满整格；
-/// 溢出单格的部分不做单格圆裁剪，交给网格面（GridView 视口自带裁剪），
-/// 与 web「圈收在网格面内」一致。
+/// 居中扩散圈按压反馈。
+/// Center-expanding splash press feedback.
 class CCenterSplash extends StatefulWidget {
   const CCenterSplash({
     super.key,
@@ -20,18 +17,14 @@ class CCenterSplash extends StatefulWidget {
     this.borderRadius,
   });
 
-  /// 视觉内容（格圆与文字），也是扩散圈直径的短边基准
   final Widget child;
 
   final VoidCallback? onTap;
 
-  /// 扩散圈颜色；调用方传 ink 12%，与 hover 色解耦
   final Color splashColor;
 
-  /// 悬停底色；不传或透明即该格无悬停底（实底端点格、选中/当前格）
   final Color? hoverColor;
 
-  /// 悬停底色的裁剪形状（格子圆 / 圆角矩形）
   final ShapeBorder? customBorder;
   final BorderRadius? borderRadius;
 
@@ -41,7 +34,6 @@ class CCenterSplash extends StatefulWidget {
 
 class _CCenterSplashState extends State<CCenterSplash>
     with SingleTickerProviderStateMixin {
-  /// web cs-ripple-soft：透明度保持到 55%，随后沿 --ease 淡出
   static const _holdAt = 0.55;
 
   late final AnimationController _controller = AnimationController(
@@ -73,7 +65,6 @@ class _CCenterSplashState extends State<CCenterSplash>
             child: widget.child,
           ),
         ),
-        // 扩散圈盖在内容上（web 是按钮里最后插入的 span），不拦截指针
         Positioned.fill(
           child: IgnorePointer(
             child: AnimatedBuilder(
@@ -81,7 +72,6 @@ class _CCenterSplashState extends State<CCenterSplash>
               builder: (context, _) {
                 final t = _controller.value;
                 if (t == 0) return const SizedBox.shrink();
-                // 缩放全程走 --ease；透明度先保持后淡出
                 final fade = t <= _holdAt
                     ? 1.0
                     : 1.0 -
@@ -110,7 +100,6 @@ class _CenterSplashPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // 直径 = 短边 × 1.5：溢出格圆外再淡出
     final d = math.min(size.width, size.height) * 1.5 * scale;
     canvas.drawCircle(size.center(Offset.zero), d / 2, Paint()..color = color);
   }

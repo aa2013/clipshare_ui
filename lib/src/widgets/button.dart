@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
-/// Button size presets: S28 / M32 / L36.
+/// 按钮尺寸预设。
+/// Button size presets.
 enum CButtonSize { sm, md, lg }
 
+/// 文本按钮语义色调。
 /// Semantic text-button tones.
 enum CButtonTone { brand, plain, danger }
 
-/// Text-style button with hover tint, ripple, and three size presets.
+/// 文本样式按钮。
+/// Text-style button.
 class CButton extends StatefulWidget {
   const CButton({
     super.key,
@@ -116,8 +119,6 @@ class _CButtonState extends State<CButton> {
         minWidth: widget.block ? double.infinity : 0,
       ),
       decoration: BoxDecoration(
-        // 不用 Colors.transparent 作端点：Color.lerp 逐通道插值会把 RGB 拉向黑，
-        // hover 进/出闪一帧深灰；同 RGB 的 alpha 0 才是纯透明度渐变
         color: _hovered && enabled ? hoverBg : hoverBg.withValues(alpha: 0),
         borderRadius: radii.borderMd,
       ),

@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
-/// Compact determinate circular ring progress indicator.
+/// 紧凑的确定型环形进度。
+/// Compact determinate ring progress.
 class CRingProgress extends StatelessWidget {
   const CRingProgress({
     super.key,
@@ -15,7 +16,6 @@ class CRingProgress extends StatelessWidget {
     this.color,
   });
 
-  /// Progress from 0 to 100.
   final double value;
   final double size;
   final double strokeWidth;

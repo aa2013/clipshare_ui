@@ -1,8 +1,8 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:flutter/material.dart';
 
-/// Section card mirroring the web DemoSection wrapper (CCard md: 12px pad,
-/// 8px radius; head title 14/600 + desc 13 muted).
+/// 演示分区卡片。
+/// Demo section card.
 class DemoSection extends StatelessWidget {
   const DemoSection({super.key, this.title, this.desc, required this.child});
 
@@ -45,7 +45,8 @@ class DemoSection extends StatelessWidget {
   }
 }
 
-/// Small muted caption above demo groups (web .size-label / .demo-label).
+/// 演示组的浅色小标题。
+/// Small muted caption above demo groups.
 class DemoCaption extends StatelessWidget {
   const DemoCaption(this.text, {super.key});
 
@@ -60,7 +61,8 @@ class DemoCaption extends StatelessWidget {
   }
 }
 
-/// Column wrapper used by multi-column sections (web .cols / .col).
+/// 多列分区中的单列容器。
+/// Column wrapper for multi-column sections.
 class DemoCol extends StatelessWidget {
   const DemoCol({
     super.key,
@@ -90,7 +92,8 @@ class DemoCol extends StatelessWidget {
   }
 }
 
-/// Label + control field pair (web .field).
+/// 标签加控件的字段对。
+/// Label and control field pair.
 class DemoField extends StatelessWidget {
   const DemoField(this.label, this.child, {super.key});
 
@@ -114,7 +117,8 @@ class DemoField extends StatelessWidget {
   }
 }
 
-/// Two-column demo layout (web .cols: wrap with sp-6 gap).
+/// 多列演示布局。
+/// Multi-column demo layout.
 class DemoCols extends StatelessWidget {
   const DemoCols({super.key, required this.children});
 
@@ -127,7 +131,8 @@ class DemoCols extends StatelessWidget {
   }
 }
 
-/// Right-click menu shared by page-level demos; entries report via toast.
+/// 页面演示共用的右键菜单。
+/// Right-click menu shared by page demos.
 void showPageMenu(
   BuildContext context,
   Offset position,
@@ -163,5 +168,6 @@ void showPageMenu(
   );
 }
 
-/// Zero-padded two-digit number used in demo labels.
+/// 两位数补零。
+/// Zero-padded two-digit number.
 String two(int v) => v.toString().padLeft(2, '0');

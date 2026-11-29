@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
-/// Online device count badge (collapses count & padding when count == 0).
+/// 在线设备数徽标。
+/// Online device count badge.
 class CDeviceTag extends StatelessWidget {
   const CDeviceTag({super.key, required this.count, this.icon});
 

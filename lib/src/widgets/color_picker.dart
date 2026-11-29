@@ -4,7 +4,8 @@ import '../theme/theme_context.dart';
 import 'popover.dart';
 import 'tooltip.dart';
 
-/// Preset color option for CColorPicker.
+/// 预设颜色选项。
+/// Preset color option.
 class CColorOption {
   const CColorOption({
     required this.value,
@@ -17,11 +18,8 @@ class CColorOption {
   final String label;
 }
 
-/// Swatch trigger + preset color popover picker.
-///
-/// Trigger matches the web .c-color-trigger: a 24x24 rounded cell that owns
-/// the hover background and the water ripple, with the 12px color chip
-/// centered inside.
+/// 色板触发器 + 预设颜色弹层选择器。
+/// Swatch trigger with preset color popover picker.
 class CColorPicker extends StatelessWidget {
   const CColorPicker({
     super.key,
@@ -41,10 +39,10 @@ class CColorPicker extends StatelessWidget {
   final Color? customColor;
   final ValueChanged<Color>? onCustomChanged;
 
-  /// Label of the custom color row (web .c-color-custom).
   final String customLabel;
 
-  /// Swatch shown before a custom color is picked (web customFallback).
+  /// 自定义颜色未选定时的占位色板。
+  /// Swatch shown before a custom color is picked.
   final Color? customFallback;
   final bool alignEnd;
 
@@ -146,9 +144,6 @@ class CColorPicker extends StatelessWidget {
   }
 }
 
-/// Custom color row: label + swatch; tapping expands an inline swatch grid.
-/// The web uses a native `input[type=color]` here, which has no Flutter web
-/// equivalent — the grid stands in for the native picker dialog.
 class _CustomColorRow extends StatefulWidget {
   const _CustomColorRow({
     required this.label,

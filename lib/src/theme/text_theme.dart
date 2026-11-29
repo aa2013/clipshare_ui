@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// Typography scale aligned with ClipShare fs-100..fs-700 tokens.
+/// 字体排印阶梯。
+/// Typography scale.
 class CTextTheme {
   const CTextTheme._();
 

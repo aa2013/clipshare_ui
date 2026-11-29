@@ -5,12 +5,12 @@ import 'package:flutter/material.dart';
 import '../theme/theme_context.dart';
 import 'glass_surface.dart';
 
-/// Tooltip placement side, mirroring the web CTooltip directions.
+/// 气泡提示方位。
+/// Tooltip placement side.
 enum CTooltipPlacement { above, below, left, right }
 
-/// Lightweight glass tooltip matching ClipShare CTooltip: hover/long-press
-/// free (read-only), directional placement with edge flip to the opposite
-/// side, shown after [waitDuration].
+/// 轻量毛玻璃气泡提示。
+/// Lightweight glass tooltip.
 class CTooltip extends StatefulWidget {
   const CTooltip({
     super.key,
@@ -28,8 +28,8 @@ class CTooltip extends StatefulWidget {
   final Duration waitDuration;
   final bool disabled;
 
-  /// Rich panel body (icon + title + body on the web); falls back to a plain
-  /// [message] text when null.
+  /// 富文本面板主体，空时回退纯文本。
+  /// Rich panel body; falls back to plain text when null.
   final Widget? rich;
 
   @override
@@ -56,7 +56,6 @@ class _CTooltipState extends State<CTooltip> {
     _timer = Timer(widget.waitDuration, () {
       _entry = OverlayEntry(builder: _buildPanel);
       Overlay.of(context).insert(_entry!);
-      // Flip away from the viewport edge once the panel has a size.
       WidgetsBinding.instance.addPostFrameCallback((_) => _flipIfNeeded());
     });
   }

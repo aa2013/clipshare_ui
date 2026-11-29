@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
-/// Segmented control or tab bar with sliding indicator thumb.
+/// 带滑动指示块的分段控件或页签栏。
+/// Segmented control or tab bar with a sliding indicator.
 class CSeg extends StatefulWidget {
   const CSeg({
     super.key,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Elevation shadow tokens for floating layers only.
+/// 阴影 token。
+/// Shadow tokens.
 class CShadows extends ThemeExtension<CShadows> {
   const CShadows({
     required this.pop,

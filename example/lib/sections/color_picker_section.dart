@@ -57,9 +57,6 @@ class _ColorPickerSectionState extends State<ColorPickerSection> {
           color: colors.surface2,
           borderRadius: radii.borderSm,
         ),
-        // End-aligned row mirrors the web demo: the name takes the row and
-        // right-aligns so the swatch trigger sits at the far end — the
-        // end-anchored popover then opens inside the card, not off its edge.
         child: alignEnd
             ? Row(
                 children: [

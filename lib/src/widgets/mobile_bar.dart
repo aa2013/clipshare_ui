@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
-/// Mobile top app bar with leading section icon or brand mark, title, and trailing slot.
+/// 移动端顶栏：标题加前后可选插槽。
+/// Mobile top bar: title with optional leading and trailing slots.
 class CMobileBar extends StatelessWidget {
   const CMobileBar({
     super.key,

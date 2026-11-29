@@ -58,7 +58,6 @@ class CardSection extends StatelessWidget {
               child: Stack(
                 children: [
                   Positioned.fill(
-                    // 两光晕变体：容器自带 surface2 底色，不画 stageBase
                     child: CMeshBackground(
                       base: false,
                       glows: [

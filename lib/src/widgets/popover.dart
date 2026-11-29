@@ -5,14 +5,14 @@ import 'package:flutter/services.dart'
 import '../theme/theme_context.dart';
 import 'glass_surface.dart';
 
-/// Glass popover panel anchored to a trigger widget.
+/// 锚定在触发件上的毛玻璃弹层。
+/// Glass popover panel anchored to a trigger.
 class CPopover extends StatefulWidget {
   const CPopover({
     super.key,
     required this.triggerBuilder,
     required this.contentBuilder,
     this.gap = 6,
-    // Match the web popover's compact minimum; content determines the width.
     this.minWidth = 200,
     this.maxWidth = double.infinity,
     this.maxHeight = 320,
@@ -33,12 +33,8 @@ class CPopover extends StatefulWidget {
   final double maxHeight;
   final bool alignEnd;
 
-  /// Inner panel spacing; defaults to the generic menu's 6px padding.
   final EdgeInsetsGeometry? padding;
 
-  /// Panel material overrides; defaults to the generic menu glass
-  /// (22% glassBg + blur 20px + saturate). Picker popovers pass the
-  /// dedicated 52% surface + blur 14px material from the web prototype.
   final Color? color;
   final double? sigma;
   final BorderRadius? borderRadius;
@@ -53,7 +49,6 @@ class _CPopoverState extends State<CPopover> {
 
   bool get _open => _entry != null;
 
-  // Esc discards the draft and closes, matching the web popover contract.
   bool _onKey(KeyEvent event) {
     if (event is KeyDownEvent &&
         event.logicalKey == LogicalKeyboardKey.escape) {
@@ -121,7 +116,6 @@ class _CPopoverState extends State<CPopover> {
             ),
           ),
         );
-        // Fixed-width picker grids do not support intrinsic measurement.
         if (widget.maxWidth.isInfinite) panel = IntrinsicWidth(child: panel);
         final measured = panelSize != null;
         final visiblePanel = IgnorePointer(
@@ -129,7 +123,6 @@ class _CPopoverState extends State<CPopover> {
           child: Opacity(opacity: measured ? 1 : 0, child: panel),
         );
         return Stack(
-          // Panel shadow may extend past the overlay bounds near screen edges.
           clipBehavior: Clip.none,
           children: [
             Positioned.fill(

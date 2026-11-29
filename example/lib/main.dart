@@ -38,8 +38,6 @@ class ClipShareUiExampleApp extends StatefulWidget {
 
 class _ClipShareUiExampleAppState extends State<ClipShareUiExampleApp> {
   ThemeMode _themeMode = ThemeMode.light;
-  // Kept non-trivial so the example exercises CTheme.fromConfig; the ColorTuner
-  // itself is a design-system-page tool on the web, not a components section.
   final CThemeConfig _config = CThemeConfig.standard;
 
   @override
@@ -142,7 +140,6 @@ class _ComponentsPageState extends State<_ComponentsPage> {
       ),
       body: Stack(
         children: [
-          // Mesh 舞台背景（web body::before：stage 底色 + 三团品牌光晕）
           Positioned.fill(child: const CMeshBackground()),
           SingleChildScrollView(
             child: Center(

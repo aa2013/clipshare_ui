@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/theme_context.dart';
 import 'chip.dart';
 
-/// Item descriptor for CChipRow.
+/// chip 行条目。
+/// Chip row item.
 class CChipRowItem {
   const CChipRowItem({required this.key, required this.label, this.color});
 
@@ -12,7 +13,8 @@ class CChipRowItem {
   final Color? color;
 }
 
-/// Horizontally scrollable single-select chip row with optional color dots.
+/// 横向滚动的单选 chip 行。
+/// Horizontally scrollable single-select chip row.
 class CChipRow extends StatelessWidget {
   const CChipRow({
     super.key,

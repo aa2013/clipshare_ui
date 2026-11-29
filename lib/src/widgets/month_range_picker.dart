@@ -7,7 +7,8 @@ import 'month_panel.dart';
 import 'picker_dialog.dart';
 import 'popover.dart';
 
-/// Month range value for CMonthRangePicker.
+/// 月份区间值。
+/// A month range value.
 @immutable
 class CMonthRange {
   const CMonthRange({this.start, this.end});
@@ -16,7 +17,8 @@ class CMonthRange {
   final CMonthValue? end;
 }
 
-/// Month-range picker field matching ClipShare CMonthRangePicker.
+/// 月份区间选择器。
+/// A month-range picker field.
 class CMonthRangePicker extends StatelessWidget {
   const CMonthRangePicker({
     super.key,
@@ -49,7 +51,6 @@ class CMonthRangePicker extends StatelessWidget {
   final String cancelLabel;
   final String confirmLabel;
 
-  /// Month cell labels, January first (web formats via Intl per locale).
   final List<String> monthLabels;
 
   @override

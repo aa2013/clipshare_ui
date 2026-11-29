@@ -1,22 +1,23 @@
 import 'package:flutter/material.dart';
 
 /// 区间淡底带的端点裁剪模式。
+/// Edge clipping mode for the range band.
 enum CRangeBandEdge {
   /// 中间格：整格铺满。
+  /// Middle cell: band fills the whole cell.
   none,
 
-  /// 起点格：只画内半带，带沿端点圆弧收边。
+  /// 起点格：只画内半带。
+  /// Start cell: draws only the inner half band.
   start,
 
-  /// 终点格：只画内半带，带沿端点圆弧收边。
+  /// 终点格：只画内半带。
+  /// End cell: draws only the inner half band.
   end,
 }
 
-/// 区间淡底带（web .cdate-band / .cmonth-band）：
-/// 中间格整格铺满；端点格只画内半带，并把矩形带与端点圆的交集抠掉
-/// （web 的径向遮罩 = 矩形减圆）——圆向格边缘收窄时，矩形带的直边
-/// 会从弧线外露出两角楔形。相邻格用「端点半格 + 中间整格」拼成连续带，
-/// 端点实色圆叠在带上方收圆。
+/// 区间淡底带，端点沿圆弧收边。
+/// Range band with arc-cut ends.
 class CRangeBand extends StatelessWidget {
   const CRangeBand({
     super.key,
@@ -28,12 +29,14 @@ class CRangeBand extends StatelessWidget {
 
   final Color color;
 
-  /// 带高占格高的比例（web 日格 35/37、月格 54/56），垂直居中
+  /// 带高占格高的比例。
+  /// Band height as a fraction of the cell.
   final double heightFactor;
 
   final CRangeBandEdge edge;
 
-  /// 端点圆半径（日格 18、月格 27），仅端点格需要
+  /// 端点圆半径。
+  /// End-circle radius.
   final double cutRadius;
 
   @override
@@ -76,7 +79,6 @@ class _CRangeBandPainter extends CustomPainter {
       canvas.drawRect(bandRect, paint);
       return;
     }
-    // 端点圆心 = 格心；带只保留靠内的一半，再减掉圆盘，边缘即沿弧收边
     final center = size.center(Offset.zero);
     final halfRect = Rect.fromLTRB(
       edge == CRangeBandEdge.start ? center.dx : 0,

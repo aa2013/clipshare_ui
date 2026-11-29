@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/theme_context.dart';
 import 'glass_surface.dart';
 
-/// Glass circular back-to-top button reacting to a ScrollController.
+/// 毛玻璃圆形回到顶部按钮。
+/// Glass circular back-to-top button.
 class CBackTop extends StatefulWidget {
   const CBackTop({
     super.key,

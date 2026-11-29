@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/theme_context.dart';
 import 'overlay.dart';
 
-/// Right-edge sliding drawer with solid micro-gradient panel (no panel blur).
+/// 右侧滑出抽屉。
+/// Right-edge sliding drawer.
 class CDrawer extends StatelessWidget {
   const CDrawer({
     super.key,

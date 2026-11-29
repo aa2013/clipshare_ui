@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/theme_context.dart';
 import 'ring_progress.dart';
 
-/// Ring progress with running label/value and completed checkmark transition.
+/// 进度圈状态行，完成后切换为对勾。
+/// Ring progress status row that switches to a checkmark when done.
 class CProgressStatus extends StatelessWidget {
   const CProgressStatus({
     super.key,

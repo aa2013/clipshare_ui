@@ -5,7 +5,8 @@ import 'package:flutter/services.dart';
 
 import '../theme/theme_context.dart';
 
-/// Single-value slider with brand gradient fill, ticks, and value bubble.
+/// 单值滑杆，带品牌渐变填充、刻度与数值气泡。
+/// Single-value slider with gradient fill, ticks, and a value bubble.
 class CSlider extends StatefulWidget {
   const CSlider({
     super.key,
@@ -44,8 +45,6 @@ class _CSliderState extends State<CSlider> {
   bool _hoveringRail = false;
   bool _hoveringThumb = false;
   bool _dragging = false;
-  // Keyboard-focus state (web :focus-visible): only keyboard interaction
-  // lights it, so a mouse click that also focuses keeps the bubble hidden.
   bool _keyboardFocused = false;
   bool _bubbleOpen = false;
   Timer? _hideTimer;
@@ -84,8 +83,8 @@ class _CSliderState extends State<CSlider> {
     }
   }
 
-  /// Web parity: ArrowLeft/Down step back, ArrowRight/Up step forward,
-  /// Home/End jump to the endpoints. Bubble follows the keyboard focus.
+  /// 方向键步进，Home/End 跳到端点。
+  /// Arrow keys step, Home/End jump to the endpoints.
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;

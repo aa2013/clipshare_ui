@@ -9,7 +9,8 @@ import 'popover.dart';
 import 'range_band.dart';
 import 'year_grid.dart';
 
-/// Date range value for CDateRangePicker.
+/// 日期区间值。
+/// Date range value.
 class CDateRange {
   const CDateRange({this.start, this.end});
 
@@ -17,7 +18,8 @@ class CDateRange {
   final DateTime? end;
 }
 
-/// Single date field with calendar popover and year-grid jump.
+/// 单日期选择输入框。
+/// Single date picker field.
 class CDatePicker extends StatelessWidget {
   const CDatePicker({
     super.key,
@@ -33,7 +35,8 @@ class CDatePicker extends StatelessWidget {
   final ValueChanged<DateTime?> onChanged;
   final String placeholder;
 
-  /// Weekday headers in Monday-first order (web FIRST_DAY_OF_WEEK = 1).
+  /// 周一开头的星期表头。
+  /// Weekday headers in Monday-first order.
   final List<String> weekdayLabels;
   final String cancelLabel;
   final String confirmLabel;
@@ -121,7 +124,8 @@ class CDatePicker extends StatelessWidget {
   }
 }
 
-/// Date-range picker field sharing a single calendar popover with start/end triggers.
+/// 日期区间选择输入框。
+/// Date range picker field.
 class CDateRangePicker extends StatelessWidget {
   const CDateRangePicker({
     super.key,
@@ -139,7 +143,8 @@ class CDateRangePicker extends StatelessWidget {
   final String startPlaceholder;
   final String endPlaceholder;
 
-  /// Weekday headers in Monday-first order (web FIRST_DAY_OF_WEEK = 1).
+  /// 周一开头的星期表头。
+  /// Weekday headers in Monday-first order.
   final List<String> weekdayLabels;
   final String cancelLabel;
   final String confirmLabel;
@@ -332,7 +337,6 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
 
     final firstDay = DateTime(_month.year, _month.month, 1);
     final daysInMonth = DateTime(_month.year, _month.month + 1, 0).day;
-    // Monday-first week order (web FIRST_DAY_OF_WEEK = Monday).
     final leadingEmpty = firstDay.weekday - 1;
     final cells = <DateTime?>[
       for (var i = 0; i < leadingEmpty; i++) null,
@@ -444,10 +448,6 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
                           day.isAfter(_start!) &&
                           day.isBefore(_end!);
                       final isToday = _sameDay(day, now);
-                      // Range band (web .cdate-band): one continuous strip
-                      // across cells; start/end cells keep the inner half,
-                      // cut along the endpoint circle arc. Hidden for a
-                      // single-end draft.
                       final showBand =
                           !isSingle &&
                           _start != null &&
@@ -459,7 +459,6 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
                             Positioned.fill(
                               child: CRangeBand(
                                 color: colors.brandSoft.withValues(alpha: 0.55),
-                                // Web band: 35 of the 37px cell height.
                                 heightFactor: 35 / 37,
                                 edge: isStart
                                     ? CRangeBandEdge.start

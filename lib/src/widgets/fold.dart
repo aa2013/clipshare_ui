@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
-/// Collapsible section with header icon, title, optional trailing action, and caret.
+/// 可折叠区块。
+/// Collapsible section.
 class CFold extends StatefulWidget {
   const CFold({
     super.key,

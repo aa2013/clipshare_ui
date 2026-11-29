@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
-/// Interactive or static tag chip.
+/// 标签 chip。
+/// Tag chip.
 class CChip extends StatefulWidget {
   const CChip({
     super.key,

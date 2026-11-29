@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
+/// 微光扫过的骨架占位块。
 /// Shimmering skeleton placeholder block.
 class CSkeleton extends StatefulWidget {
   const CSkeleton({
@@ -82,7 +83,6 @@ class _CSkeletonState extends State<CSkeleton>
         child: AnimatedBuilder(
           animation: _controller,
           builder: (context, child) {
-            // Preserve the sheen RGB while fading to avoid dark interpolation bands.
             final transparentSheen = colors.sheen.withAlpha(0);
             final t = _controller.value;
             return Stack(

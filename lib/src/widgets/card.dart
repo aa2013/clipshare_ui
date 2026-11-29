@@ -3,13 +3,16 @@ import 'package:flutter/material.dart';
 import '../theme/theme_context.dart';
 import 'glass_surface.dart';
 
-/// Card padding presets aligned with ClipShare CCard.
+/// 卡片内边距预设。
+/// Card padding presets.
 enum CCardPadding { none, sm, md }
 
+/// 卡片表面色调。
 /// Card surface tone.
 enum CCardTone { plain, glass }
 
-/// Borderless surface card with optional glass material and ripple feedback.
+/// 无边框表面卡片。
+/// Borderless surface card.
 class CCard extends StatelessWidget {
   const CCard({
     super.key,

@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
-/// Floating action button (48x48, rounded xl, brandFill).
+/// 悬浮操作按钮。
+/// Floating action button.
 class CFab extends StatefulWidget {
   const CFab({super.key, required this.icon, this.onPressed, this.tooltip});
 

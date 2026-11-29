@@ -5,7 +5,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
-/// Frosted glass container with automatic blur degradation.
+/// 毛玻璃容器。
+/// Frosted glass container.
 class CGlassSurface extends StatelessWidget {
   const CGlassSurface({
     super.key,
@@ -56,10 +57,6 @@ class CGlassSurface extends StatelessWidget {
     );
 
     if (blurEnabled && resolvedSigma > 0) {
-      // Backdrop saturate (web backdrop-filter saturate) has no dart:ui
-      // ImageFilter counterpart in the current SDK; blur-only is the
-      // supported degradation and reads near-identical over neutral content.
-      // Preserve the expanded CanvasKit filter bounds at rounded edges.
       final margin = (resolvedSigma * 3).clamp(24.0, 96.0);
       content = Stack(
         clipBehavior: Clip.none,
@@ -104,7 +101,6 @@ class CGlassSurface extends StatelessWidget {
       fit: StackFit.passthrough,
       children: [
         clipped,
-        // Paint after the backdrop, with a full-size canvas for the shadow.
         Positioned(
           left: -shadowExtent,
           top: -shadowExtent,
@@ -147,7 +143,6 @@ class _CGlassShadowPainter extends CustomPainter {
     if (panelBounds.isEmpty) return;
 
     final panel = borderRadius.toRRect(panelBounds);
-    // Clear the panel interior in an isolated layer to keep its shadow off the glass.
     canvas.saveLayer(Offset.zero & size, Paint());
     for (final shadow in shadows) {
       final shadowPanel = panel
