@@ -413,3 +413,120 @@ class CPickerFooter extends StatelessWidget {
     );
   }
 }
+
+/// 选择器字段整体壳：底色与水波纹承载在壳上（点任一处波纹铺满整条，
+/// 内嵌清除钮自身点按仍在钮内起波），hover/展开时加深一档。
+/// Picker field shell; fill and splash live here (one ripple across the
+/// whole field, the embedded clear button ripples inside itself),
+/// and it deepens on hover or open.
+class CPickerField extends StatefulWidget {
+  const CPickerField({
+    super.key,
+    required this.open,
+    required this.onTap,
+    required this.child,
+  });
+
+  final bool open;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  State<CPickerField> createState() => _CPickerFieldState();
+}
+
+class _CPickerFieldState extends State<CPickerField> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final radii = context.cRadii;
+    final motion = context.cMotion;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: motion.micro,
+        curve: motion.ease,
+        height: 32,
+        decoration: BoxDecoration(
+          color: (_hovered || widget.open) ? colors.surface3 : colors.surface2,
+          borderRadius: radii.borderMd,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: widget.onTap,
+            borderRadius: radii.borderMd,
+            splashColor: colors.ink.withValues(alpha: 0.14),
+            highlightColor: Colors.transparent,
+            hoverColor: Colors.transparent,
+            child: widget.child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 字段内容：两侧留白、贴内容宽；点按与水波纹在整体壳上。
+/// Field content; padding here, tap and splash live on the shell.
+class CPickerFieldContent extends StatelessWidget {
+  const CPickerFieldContent({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final sp = context.cSpacings;
+    return Flexible(
+      child: Container(
+        height: 32,
+        padding: EdgeInsets.symmetric(horizontal: sp.sp3),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          widthFactor: 1,
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// 字段值：日历图标 + 文本。
+/// A field value: calendar icon plus text.
+class CPickerFieldValue extends StatelessWidget {
+  const CPickerFieldValue({
+    super.key,
+    required this.label,
+    required this.empty,
+  });
+
+  final String label;
+  final bool empty;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final sp = context.cSpacings;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.calendar_month, size: sp.iconSm, color: colors.muted),
+        SizedBox(width: sp.sp1),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 13,
+              color: empty ? colors.faint : colors.ink,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

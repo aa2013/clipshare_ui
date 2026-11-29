@@ -59,93 +59,66 @@ class CMonthRangePicker extends StatelessWidget {
     final sp = context.cSpacings;
     final hasAny = value.start != null || value.end != null;
 
-    Widget buildTrigger(String text, bool empty, VoidCallback onTap) {
-      return Material(
-        color: colors.surface2,
-        borderRadius: radii.borderMd,
-        child: InkWell(
-          borderRadius: radii.borderMd,
-          onTap: onTap,
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: sp.sp3, vertical: sp.sp2),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.calendar_month,
-                  size: sp.iconSm,
-                  color: colors.muted,
+    return CPopover(
+      minWidth: 264,
+      maxWidth: 288,
+      maxHeight: 340,
+      color: colors.surface.withValues(alpha: 0.52),
+      sigma: 7,
+      borderRadius: radii.borderLg,
+      triggerBuilder: (context, open, toggle) {
+        return CPickerField(
+          open: open,
+          onTap: toggle,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CPickerFieldContent(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CPickerFieldValue(
+                      label: value.start?.format() ?? startPlaceholder,
+                      empty: value.start == null,
+                    ),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: sp.sp3),
+                      child: Text(
+                        '–',
+                        style: TextStyle(fontSize: 13, color: colors.muted),
+                      ),
+                    ),
+                    CPickerFieldValue(
+                      label: value.end?.format() ?? endPlaceholder,
+                      empty: value.end == null,
+                    ),
+                  ],
                 ),
-                SizedBox(width: sp.sp2),
-                Text(
-                  text,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: empty ? colors.faint : colors.ink,
-                  ),
+              ),
+              if (hasAny)
+                CIconButton(
+                  size: CIconButtonSize.sm,
+                  icon: const Icon(Icons.close),
+                  onPressed: () => onChanged(const CMonthRange()),
                 ),
-              ],
-            ),
+            ],
           ),
-        ),
-      );
-    }
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        CPopover(
-          minWidth: 264,
-          maxWidth: 288,
-          maxHeight: 340,
-          color: colors.surface.withValues(alpha: 0.52),
-          sigma: 7,
-          borderRadius: radii.borderLg,
-          triggerBuilder: (context, open, toggle) {
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                buildTrigger(
-                  value.start?.format() ?? startPlaceholder,
-                  value.start == null,
-                  toggle,
-                ),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: sp.sp2),
-                  child: Text('–', style: TextStyle(color: colors.muted)),
-                ),
-                buildTrigger(
-                  value.end?.format() ?? endPlaceholder,
-                  value.end == null,
-                  toggle,
-                ),
-              ],
-            );
-          },
-          contentBuilder: (context, close) => _MonthRangePopoverBody(
-            initialStart: value.start,
-            initialEnd: value.end,
-            cancelLabel: cancelLabel,
-            confirmLabel: confirmLabel,
-            monthLabels: monthLabels,
-            onCancel: close,
-            onConfirm: (start, end) {
-              if (start != null && end != null) {
-                onChanged(CMonthRange(start: start, end: end));
-              }
-              close();
-            },
-          ),
-        ),
-        if (hasAny) ...[
-          SizedBox(width: sp.sp1),
-          CIconButton(
-            size: CIconButtonSize.sm,
-            icon: const Icon(Icons.close),
-            onPressed: () => onChanged(const CMonthRange()),
-          ),
-        ],
-      ],
+        );
+      },
+      contentBuilder: (context, close) => _MonthRangePopoverBody(
+        initialStart: value.start,
+        initialEnd: value.end,
+        cancelLabel: cancelLabel,
+        confirmLabel: confirmLabel,
+        monthLabels: monthLabels,
+        onCancel: close,
+        onConfirm: (start, end) {
+          if (start != null && end != null) {
+            onChanged(CMonthRange(start: start, end: end));
+          }
+          close();
+        },
+      ),
     );
   }
 }

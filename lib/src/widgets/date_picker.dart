@@ -51,75 +51,50 @@ class CDatePicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final radii = context.cRadii;
-    final sp = context.cSpacings;
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        CPopover(
-          minWidth: 272,
-          maxWidth: 296,
-          maxHeight: 372,
-          color: colors.surface.withValues(alpha: 0.52),
-          sigma: 7,
-          borderRadius: radii.borderLg,
-          triggerBuilder: (context, open, toggle) {
-            return Material(
-              color: colors.surface2,
-              borderRadius: radii.borderMd,
-              child: InkWell(
-                borderRadius: radii.borderMd,
-                onTap: toggle,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: sp.sp3,
-                    vertical: sp.sp2,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.calendar_month,
-                        size: sp.iconSm,
-                        color: colors.muted,
-                      ),
-                      SizedBox(width: sp.sp2),
-                      Text(
-                        value != null ? _format(value!) : placeholder,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: value != null ? colors.ink : colors.faint,
-                        ),
-                      ),
-                    ],
-                  ),
+    return CPopover(
+      minWidth: 272,
+      maxWidth: 296,
+      maxHeight: 372,
+      color: colors.surface.withValues(alpha: 0.52),
+      sigma: 7,
+      borderRadius: radii.borderLg,
+      triggerBuilder: (context, open, toggle) {
+        return CPickerField(
+          open: open,
+          onTap: toggle,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CPickerFieldContent(
+                child: CPickerFieldValue(
+                  label: value != null ? _format(value!) : placeholder,
+                  empty: value == null,
                 ),
               ),
-            );
-          },
-          contentBuilder: (context, close) => _CalendarPopoverBody(
-            initialStart: value,
-            initialEnd: value,
-            rangeMode: false,
-            weekdayLabels: weekdayLabels,
-            cancelLabel: cancelLabel,
-            confirmLabel: confirmLabel,
-            onCancel: close,
-            onConfirm: (start, _) {
-              onChanged(start);
-              close();
-            },
+              if (value != null)
+                CIconButton(
+                  size: CIconButtonSize.sm,
+                  icon: const Icon(Icons.close),
+                  onPressed: () => onChanged(null),
+                ),
+            ],
           ),
-        ),
-        if (value != null) ...[
-          SizedBox(width: sp.sp1),
-          CIconButton(
-            size: CIconButtonSize.sm,
-            icon: const Icon(Icons.close),
-            onPressed: () => onChanged(null),
-          ),
-        ],
-      ],
+        );
+      },
+      contentBuilder: (context, close) => _CalendarPopoverBody(
+        initialStart: value,
+        initialEnd: value,
+        rangeMode: false,
+        weekdayLabels: weekdayLabels,
+        cancelLabel: cancelLabel,
+        confirmLabel: confirmLabel,
+        onCancel: close,
+        onConfirm: (start, _) {
+          onChanged(start);
+          close();
+        },
+      ),
     );
   }
 }
@@ -162,106 +137,71 @@ class CDateRangePicker extends StatelessWidget {
     final sp = context.cSpacings;
     final hasAny = value.start != null || value.end != null;
 
-    Widget buildTrigger(String text, bool empty, VoidCallback onTap) {
-      return Material(
-        color: colors.surface2,
-        borderRadius: radii.borderMd,
-        child: InkWell(
-          borderRadius: radii.borderMd,
-          onTap: onTap,
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: sp.sp3, vertical: sp.sp2),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.calendar_month,
-                  size: sp.iconSm,
-                  color: colors.muted,
-                ),
-                SizedBox(width: sp.sp2),
-                Flexible(
-                  child: Text(
-                    text,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: empty ? colors.faint : colors.ink,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(
-          child: CPopover(
-            minWidth: 272,
-            maxWidth: 296,
-            maxHeight: 372,
-            color: colors.surface.withValues(alpha: 0.52),
-            sigma: 7,
-            borderRadius: radii.borderLg,
-            triggerBuilder: (context, open, toggle) {
-              return Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: buildTrigger(
-                      value.start != null
+    return CPopover(
+      minWidth: 272,
+      maxWidth: 296,
+      maxHeight: 372,
+      color: colors.surface.withValues(alpha: 0.52),
+      sigma: 7,
+      borderRadius: radii.borderLg,
+      triggerBuilder: (context, open, toggle) {
+        return CPickerField(
+          open: open,
+          onTap: toggle,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CPickerFieldContent(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CPickerFieldValue(
+                      label: value.start != null
                           ? _format(value.start!)
                           : startPlaceholder,
-                      value.start == null,
-                      toggle,
+                      empty: value.start == null,
                     ),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: sp.sp2),
-                    child: Text('–', style: TextStyle(color: colors.muted)),
-                  ),
-                  Flexible(
-                    child: buildTrigger(
-                      value.end != null ? _format(value.end!) : endPlaceholder,
-                      value.end == null,
-                      toggle,
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: sp.sp3),
+                      child: Text(
+                        '–',
+                        style: TextStyle(fontSize: 13, color: colors.muted),
+                      ),
                     ),
-                  ),
-                ],
-              );
-            },
-            contentBuilder: (context, close) => _CalendarPopoverBody(
-              initialStart: value.start,
-              initialEnd: value.end,
-              rangeMode: true,
-              weekdayLabels: weekdayLabels,
-              cancelLabel: cancelLabel,
-              confirmLabel: confirmLabel,
-              onCancel: close,
-              onConfirm: (start, end) {
-                if (start != null && end != null) {
-                  onChanged(CDateRange(start: start, end: end));
-                }
-                close();
-              },
-            ),
+                    CPickerFieldValue(
+                      label: value.end != null
+                          ? _format(value.end!)
+                          : endPlaceholder,
+                      empty: value.end == null,
+                    ),
+                  ],
+                ),
+              ),
+              if (hasAny)
+                CIconButton(
+                  size: CIconButtonSize.sm,
+                  icon: const Icon(Icons.close),
+                  onPressed: () => onChanged(const CDateRange()),
+                ),
+            ],
           ),
-        ),
-        if (hasAny) ...[
-          SizedBox(width: sp.sp1),
-          CIconButton(
-            size: CIconButtonSize.sm,
-            icon: const Icon(Icons.close),
-            onPressed: () => onChanged(const CDateRange()),
-          ),
-        ],
-      ],
+        );
+      },
+      contentBuilder: (context, close) => _CalendarPopoverBody(
+        initialStart: value.start,
+        initialEnd: value.end,
+        rangeMode: true,
+        weekdayLabels: weekdayLabels,
+        cancelLabel: cancelLabel,
+        confirmLabel: confirmLabel,
+        onCancel: close,
+        onConfirm: (start, end) {
+          if (start != null && end != null) {
+            onChanged(CDateRange(start: start, end: end));
+          }
+          close();
+        },
+      ),
     );
   }
 }

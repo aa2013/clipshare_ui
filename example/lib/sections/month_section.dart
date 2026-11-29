@@ -24,7 +24,7 @@ class _MonthSectionState extends State<MonthSection> {
     return DemoSection(
       title: '月份范围',
       desc:
-          '两个触发框共用一个单年 popover：起止在同一面板点选，跨年用翻年完成；'
+          '整条字段是一个触发区，起止值内嵌其中，共用一个单年 popover：起止在同一面板点选，跨年用翻年完成；'
           '点选进草稿，底部「确定」才写回，「取消」/Esc/外部点击丢弃草稿',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -37,6 +37,8 @@ class _MonthSectionState extends State<MonthSection> {
               CMonthRangePicker(
                 value: _monthRange,
                 onChanged: (r) => setState(() => _monthRange = r),
+                startPlaceholder: '开始月份',
+                endPlaceholder: '结束月份',
                 cancelLabel: '取消',
                 confirmLabel: '确定',
                 monthLabels: const [

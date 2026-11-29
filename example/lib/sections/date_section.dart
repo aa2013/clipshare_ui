@@ -37,7 +37,7 @@ class _DateSectionState extends State<DateSection> {
     return DemoSection(
       title: '日期范围',
       desc:
-          '两个触发框共用一个单月 popover：起止在同一面板点选，跨月用翻月完成；'
+          '整条字段是一个触发区，起止值内嵌其中，共用一个单月 popover：起止在同一面板点选，跨月用翻月完成；'
           '点选进草稿，底部「确定」才写回，「取消」/Esc/外部点击丢弃草稿',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,6 +52,8 @@ class _DateSectionState extends State<DateSection> {
                   CDateRangePicker(
                     value: _dateRange,
                     onChanged: (r) => setState(() => _dateRange = r),
+                    startPlaceholder: '开始日期',
+                    endPlaceholder: '结束日期',
                     weekdayLabels: const ['一', '二', '三', '四', '五', '六', '日'],
                     cancelLabel: '取消',
                     confirmLabel: '确定',
@@ -69,6 +71,7 @@ class _DateSectionState extends State<DateSection> {
                   CDatePicker(
                     value: _singleDate,
                     onChanged: (d) => setState(() => _singleDate = d),
+                    placeholder: '选择日期',
                     weekdayLabels: const ['一', '二', '三', '四', '五', '六', '日'],
                     cancelLabel: '取消',
                     confirmLabel: '确定',
