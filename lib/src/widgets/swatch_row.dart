@@ -36,12 +36,6 @@ class _CSwatchRowState extends State<CSwatchRow> {
     final motion = context.cMotion;
     final enableRipple = widget.ripple ?? (widget.onTap != null);
 
-    final bgColor = widget.active
-        ? colors.brandSoftNav
-        : (_hovered
-              ? colors.stateHover
-              : colors.stateHover.withValues(alpha: 0));
-
     final fgColor = widget.active
         ? colors.brandSoftInk
         : (_hovered ? colors.ink : colors.ink2);
@@ -50,55 +44,72 @@ class _CSwatchRowState extends State<CSwatchRow> {
       duration: motion.micro,
       curve: motion.ease,
       constraints: const BoxConstraints(minHeight: 36),
-      decoration: BoxDecoration(color: bgColor, borderRadius: radii.borderMd),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
+      // 选中与 hover 色相、透明度都不同：单容器 Color.lerp 交叉渐变的中帧会把两色
+      // RGB 对半混出深灰（CSS 预乘插值无此问题）；拆内外两层，各在自己的 RGB 上做纯透明度渐变
+      decoration: BoxDecoration(
+        color: !widget.active && _hovered
+            ? colors.stateHover
+            : colors.stateHover.withValues(alpha: 0),
+        borderRadius: radii.borderMd,
+      ),
+      child: AnimatedContainer(
+        duration: motion.micro,
+        curve: motion.ease,
+        decoration: BoxDecoration(
+          color: widget.active
+              ? colors.brandSoftNav
+              : colors.brandSoftNav.withValues(alpha: 0),
           borderRadius: radii.borderMd,
-          splashFactory: enableRipple
-              ? InkRipple.splashFactory
-              : NoSplash.splashFactory,
-          splashColor: enableRipple
-              ? fgColor.withValues(alpha: 0.14)
-              : Colors.transparent,
-          highlightColor: Colors.transparent,
-          hoverColor: Colors.transparent,
-          onHover: widget.onTap != null
-              ? (value) => setState(() => _hovered = value)
-              : null,
-          onTap: widget.onTap,
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: sp.sp2),
-            child: Row(
-              children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: widget.color,
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                ),
-                SizedBox(width: sp.sp2),
-                Expanded(
-                  child: Text(
-                    widget.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: widget.active
-                          ? FontWeight.w500
-                          : FontWeight.w400,
-                      color: fgColor,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: radii.borderMd,
+            splashFactory: enableRipple
+                ? InkRipple.splashFactory
+                : NoSplash.splashFactory,
+            splashColor: enableRipple
+                ? fgColor.withValues(alpha: 0.14)
+                : Colors.transparent,
+            highlightColor: Colors.transparent,
+            hoverColor: Colors.transparent,
+            onHover: widget.onTap != null
+                ? (value) => setState(() => _hovered = value)
+                : null,
+            onTap: widget.onTap,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: sp.sp2),
+              child: Row(
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: widget.color,
+                      borderRadius: BorderRadius.circular(3),
                     ),
                   ),
-                ),
-                if (widget.actionBuilder != null) ...[
                   SizedBox(width: sp.sp2),
-                  widget.actionBuilder!(context, widget.active),
+                  Expanded(
+                    child: Text(
+                      widget.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: widget.active
+                            ? FontWeight.w500
+                            : FontWeight.w400,
+                        color: fgColor,
+                      ),
+                    ),
+                  ),
+                  if (widget.actionBuilder != null) ...[
+                    SizedBox(width: sp.sp2),
+                    widget.actionBuilder!(context, widget.active),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
