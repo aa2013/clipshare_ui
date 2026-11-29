@@ -231,40 +231,38 @@ class _BottomNavButtonState extends State<_BottomNavButton> {
           highlightColor: Colors.transparent,
           hoverColor: Colors.transparent,
           onHover: (value) => setState(() => _hovered = value),
+          // Press feedback (web .bottom-nav button:active scale 0.94).
+          onTapDown: (_) => setState(() => _pressed = true),
+          onTapUp: (_) => setState(() => _pressed = false),
+          onTapCancel: () => setState(() => _pressed = false),
           onTap: widget.onTap,
-          child: Listener(
-            onPointerDown: (_) => setState(() => _pressed = true),
-            onPointerUp: (_) => setState(() => _pressed = false),
-            onPointerCancel: (_) => setState(() => _pressed = false),
-            child: AnimatedScale(
-              // Press feedback (web .bottom-nav button:active scale 0.94).
-              scale: _pressed ? 0.94 : 1.0,
-              duration: motion.micro,
-              curve: motion.ease,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconTheme(
-                      data: IconThemeData(size: 20, color: fg),
-                      child: widget.item.icon,
+          child: AnimatedScale(
+            scale: _pressed ? 0.94 : 1.0,
+            duration: motion.micro,
+            curve: motion.ease,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconTheme(
+                    data: IconThemeData(size: 20, color: fg),
+                    child: widget.item.icon,
+                  ),
+                  SizedBox(height: widget.spacing),
+                  Text(
+                    widget.item.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: widget.selected
+                          ? FontWeight.w500
+                          : FontWeight.w400,
+                      color: fg,
                     ),
-                    SizedBox(height: widget.spacing),
-                    Text(
-                      widget.item.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: widget.selected
-                            ? FontWeight.w500
-                            : FontWeight.w400,
-                        color: fg,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
