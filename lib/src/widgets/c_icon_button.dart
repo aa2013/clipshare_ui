@@ -53,17 +53,19 @@ class _CIconButtonState extends State<CIconButton> {
             CButtonTone.danger => colors.danger,
           };
 
+    // 静息端点用同 RGB 的 alpha 0，不用 Colors.transparent（lerp 中间帧会偏黑）
+    final hoverToneBg = switch (widget.tone) {
+      CButtonTone.brand => colors.brandHoverBg,
+      CButtonTone.plain => colors.stateHover,
+      CButtonTone.danger => colors.dangerSoft,
+    };
     final bgColor = !enabled
-        ? Colors.transparent
+        ? hoverToneBg.withValues(alpha: 0)
         : widget.selected
         ? colors.brandSoft
         : _hovered
-        ? switch (widget.tone) {
-            CButtonTone.brand => colors.brandHoverBg,
-            CButtonTone.plain => colors.stateHover,
-            CButtonTone.danger => colors.dangerSoft,
-          }
-        : Colors.transparent;
+        ? hoverToneBg
+        : hoverToneBg.withValues(alpha: 0);
 
     Widget button = AnimatedContainer(
       duration: motion.micro,

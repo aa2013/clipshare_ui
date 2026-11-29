@@ -46,7 +46,9 @@ class _CFoldState extends State<CFold> {
           curve: motion.ease,
           constraints: const BoxConstraints(minHeight: 36),
           decoration: BoxDecoration(
-            color: _hovered ? colors.stateHover : Colors.transparent,
+            color: _hovered
+                ? colors.stateHover
+                : colors.stateHover.withValues(alpha: 0),
             borderRadius: radii.borderMd,
           ),
           child: Material(

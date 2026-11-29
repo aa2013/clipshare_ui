@@ -38,7 +38,9 @@ class _CSwatchRowState extends State<CSwatchRow> {
 
     final bgColor = widget.active
         ? colors.brandSoftNav
-        : (_hovered ? colors.stateHover : Colors.transparent);
+        : (_hovered
+              ? colors.stateHover
+              : colors.stateHover.withValues(alpha: 0));
 
     final fgColor = widget.active
         ? colors.brandSoftInk

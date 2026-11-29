@@ -378,7 +378,7 @@ class _CSelectState<T> extends State<CSelect<T>> {
         decoration: BoxDecoration(
           color: (_hovered || _open) && !widget.disabled
               ? colors.stateHover
-              : Colors.transparent,
+              : colors.stateHover.withValues(alpha: 0),
           borderRadius: radii.borderMd,
         ),
         child: Material(

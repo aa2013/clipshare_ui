@@ -116,7 +116,9 @@ class _CButtonState extends State<CButton> {
         minWidth: widget.block ? double.infinity : 0,
       ),
       decoration: BoxDecoration(
-        color: _hovered && enabled ? hoverBg : Colors.transparent,
+        // 不用 Colors.transparent 作端点：Color.lerp 逐通道插值会把 RGB 拉向黑，
+        // hover 进/出闪一帧深灰；同 RGB 的 alpha 0 才是纯透明度渐变
+        color: _hovered && enabled ? hoverBg : hoverBg.withValues(alpha: 0),
         borderRadius: radii.borderMd,
       ),
       child: Material(

@@ -76,7 +76,7 @@ class _CInputState extends State<CInput> {
         color: colors.surface2,
         borderRadius: radii.borderMd,
         border: Border.all(
-          color: _focused ? colors.brand : Colors.transparent,
+          color: _focused ? colors.brand : colors.brand.withValues(alpha: 0),
           width: 1.5,
         ),
       ),
