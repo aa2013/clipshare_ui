@@ -39,19 +39,24 @@ class ClipShareUiExampleApp extends StatefulWidget {
 
 class _ClipShareUiExampleAppState extends State<ClipShareUiExampleApp> {
   ThemeMode _themeMode = ThemeMode.light;
+  bool _glass = true;
+  bool _gradient = true;
   final CThemeConfig _config = CThemeConfig.standard;
 
   @override
   Widget build(BuildContext context) {
+    final config = _config.copyWith(
+      material: _config.material.copyWith(
+        useBlur: _glass,
+        useGradient: _gradient,
+      ),
+    );
     return MaterialApp(
       title: 'ClipShare UI Example',
       debugShowCheckedModeBanner: false,
       themeMode: _themeMode,
-      theme: CTheme.fromConfig(brightness: Brightness.light, config: _config),
-      darkTheme: CTheme.fromConfig(
-        brightness: Brightness.dark,
-        config: _config,
-      ),
+      theme: CTheme.fromConfig(brightness: Brightness.light, config: config),
+      darkTheme: CTheme.fromConfig(brightness: Brightness.dark, config: config),
       home: _ComponentsPage(
         themeMode: _themeMode,
         onToggleTheme: () {
@@ -61,16 +66,29 @@ class _ClipShareUiExampleAppState extends State<ClipShareUiExampleApp> {
                 : ThemeMode.light;
           });
         },
+        onToggleGlass: () {
+          setState(() => _glass = !_glass);
+        },
+        onToggleGradient: () {
+          setState(() => _gradient = !_gradient);
+        },
       ),
     );
   }
 }
 
 class _ComponentsPage extends StatefulWidget {
-  const _ComponentsPage({required this.themeMode, required this.onToggleTheme});
+  const _ComponentsPage({
+    required this.themeMode,
+    required this.onToggleTheme,
+    required this.onToggleGlass,
+    required this.onToggleGradient,
+  });
 
   final ThemeMode themeMode;
   final VoidCallback onToggleTheme;
+  final VoidCallback onToggleGlass;
+  final VoidCallback onToggleGradient;
 
   @override
   State<_ComponentsPage> createState() => _ComponentsPageState();
@@ -213,6 +231,8 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                     float: _headerFloat,
                     themeMode: widget.themeMode,
                     onToggleTheme: widget.onToggleTheme,
+                    onToggleGlass: widget.onToggleGlass,
+                    onToggleGradient: widget.onToggleGradient,
                   ),
                 ),
               ],
@@ -238,11 +258,15 @@ class _ExampleHeader extends StatelessWidget {
     required this.float,
     required this.themeMode,
     required this.onToggleTheme,
+    required this.onToggleGlass,
+    required this.onToggleGradient,
   });
 
   final ValueListenable<double> float;
   final ThemeMode themeMode;
   final VoidCallback onToggleTheme;
+  final VoidCallback onToggleGlass;
+  final VoidCallback onToggleGradient;
 
   @override
   Widget build(BuildContext context) {
@@ -284,7 +308,9 @@ class _ExampleHeader extends StatelessWidget {
                     width: 28,
                     height: 28,
                     decoration: BoxDecoration(
-                      gradient: colors.resolveBrandGradient(useGradient: true),
+                      gradient: colors.resolveBrandGradient(
+                        useGradient: material.resolveGradient(null),
+                      ),
                       borderRadius: radii.borderSm,
                     ),
                   ),
@@ -314,6 +340,26 @@ class _ExampleHeader extends StatelessWidget {
                     ],
                   ),
                   const Spacer(),
+                  CButton(
+                    size: CButtonSize.md,
+                    tone: CButtonTone.plain,
+                    leading: const Icon(Icons.gradient),
+                    label: '渐变',
+                    onPressed: onToggleGradient,
+                  ),
+                  SizedBox(width: sp.sp2),
+                  CButton(
+                    size: CButtonSize.md,
+                    tone: CButtonTone.plain,
+                    leading: Icon(
+                      material.useBlur
+                          ? Icons.visibility
+                          : Icons.visibility_off,
+                    ),
+                    label: '毛玻璃',
+                    onPressed: onToggleGlass,
+                  ),
+                  SizedBox(width: sp.sp2),
                   CButton(
                     size: CButtonSize.md,
                     tone: CButtonTone.plain,
