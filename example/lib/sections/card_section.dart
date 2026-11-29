@@ -58,25 +58,19 @@ class CardSection extends StatelessWidget {
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: RadialGradient(
+                    // 两光晕变体：容器自带 surface2 底色，不画 stageBase
+                    child: CMeshBackground(
+                      base: false,
+                      glows: [
+                        CMeshGlow(
                           center: const Alignment(-0.7, -0.6),
-                          radius: 0.8,
-                          colors: [colors.stageCyan, Colors.transparent],
+                          color: colors.stageCyan,
                         ),
-                      ),
-                    ),
-                  ),
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: RadialGradient(
+                        CMeshGlow(
                           center: const Alignment(0.7, 0.7),
-                          radius: 0.8,
-                          colors: [colors.stageViolet, Colors.transparent],
+                          color: colors.stageViolet,
                         ),
-                      ),
+                      ],
                     ),
                   ),
                   Column(

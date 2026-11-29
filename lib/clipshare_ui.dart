@@ -31,6 +31,7 @@ export 'src/widgets/history_card.dart';
 export 'src/widgets/icon_button.dart';
 export 'src/widgets/input.dart';
 export 'src/widgets/list_row.dart';
+export 'src/widgets/mesh_background.dart';
 export 'src/widgets/mobile_bar.dart';
 export 'src/widgets/month_panel.dart';
 export 'src/widgets/month_range_picker.dart';

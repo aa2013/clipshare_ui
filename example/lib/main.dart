@@ -142,44 +142,8 @@ class _ComponentsPageState extends State<_ComponentsPage> {
       ),
       body: Stack(
         children: [
-          // Mesh stage backdrop (web body::before: stage base + 3 glows).
-          Positioned.fill(child: ColoredBox(color: colors.stageBase)),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(-0.84, -0.92),
-                  radius: 0.9,
-                  colors: [colors.stageCyan, Colors.transparent],
-                  stops: const [0, 0.72],
-                ),
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0.28, -0.52),
-                  radius: 0.85,
-                  colors: [colors.stageViolet, Colors.transparent],
-                  stops: const [0, 0.74],
-                ),
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0.92, 0.92),
-                  radius: 0.85,
-                  colors: [colors.stageBlue, Colors.transparent],
-                  stops: const [0, 0.72],
-                ),
-              ),
-            ),
-          ),
+          // Mesh 舞台背景（web body::before：stage 底色 + 三团品牌光晕）
+          Positioned.fill(child: const CMeshBackground()),
           SingleChildScrollView(
             child: Center(
               child: ConstrainedBox(
