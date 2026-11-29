@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../theme/theme_context.dart';
 import 'glass_surface.dart';
+import 'pop_transition.dart';
 import 'row_tile.dart';
 
 /// 选项描述项。
@@ -55,8 +56,9 @@ class _CSelectState<T> extends State<CSelect<T>> {
   OverlayEntry? _entry;
   int _active = -1;
   bool _hovered = false;
+  bool _closing = false;
 
-  bool get _open => _entry != null;
+  bool get _open => _entry != null && !_closing;
 
   @override
   void initState() {
@@ -112,6 +114,7 @@ class _CSelectState<T> extends State<CSelect<T>> {
   }
 
   void _openMenu({required bool keyboard}) {
+    if (_closing) _finalizeClose();
     if (_entry != null) return;
     final overlay = Overlay.of(context);
     final box = context.findRenderObject() as RenderBox?;
@@ -129,6 +132,7 @@ class _CSelectState<T> extends State<CSelect<T>> {
         final radii = ctx.cRadii;
         final shadows = ctx.cShadows;
         final sp = ctx.cSpacings;
+        final motion = ctx.cMotion;
         final painter = TextPainter(
           textDirection: Directionality.of(ctx),
           textScaler: MediaQuery.textScalerOf(ctx),
@@ -186,45 +190,61 @@ class _CSelectState<T> extends State<CSelect<T>> {
                     maxWidth: menuWidth,
                     maxHeight: 280,
                   ),
-                  child: CGlassSurface(
-                    borderRadius: radii.borderMd,
-                    boxShadow: shadows.pop,
-                    padding: const EdgeInsets.all(6),
-                    child: widget.options.isEmpty
-                        ? Padding(
-                            padding: EdgeInsets.all(sp.sp3),
-                            child: Text(
-                              widget.emptyText,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: colors.faint,
+                  child: CPopTransition(
+                    open: !_closing,
+                    enter: CPopSpec(
+                      duration: motion.trans,
+                      curve: motion.ease,
+                      offset: const Offset(0, -4),
+                      scale: 0.98,
+                    ),
+                    exit: CPopSpec(
+                      duration: motion.micro,
+                      curve: motion.ease,
+                      offset: const Offset(0, -4),
+                      scale: 0.98,
+                    ),
+                    onExited: _finalizeClose,
+                    child: CGlassSurface(
+                      borderRadius: radii.borderMd,
+                      boxShadow: shadows.pop,
+                      padding: const EdgeInsets.all(6),
+                      child: widget.options.isEmpty
+                          ? Padding(
+                              padding: EdgeInsets.all(sp.sp3),
+                              child: Text(
+                                widget.emptyText,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: colors.faint,
+                                ),
+                              ),
+                            )
+                          : SingleChildScrollView(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  for (final option in widget.options)
+                                    _SelectOptionRow<T>(
+                                      key:
+                                          _rowKeys[widget.options.indexOf(
+                                            option,
+                                          )],
+                                      option: option,
+                                      active:
+                                          widget.options.indexOf(option) ==
+                                          _active,
+                                      selected: option.value == widget.value,
+                                      onHover: () => _hoverIndex(
+                                        widget.options.indexOf(option),
+                                      ),
+                                      onTap: () => _pick(option),
+                                    ),
+                                ],
                               ),
                             ),
-                          )
-                        : SingleChildScrollView(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                for (final option in widget.options)
-                                  _SelectOptionRow<T>(
-                                    key:
-                                        _rowKeys[widget.options.indexOf(
-                                          option,
-                                        )],
-                                    option: option,
-                                    active:
-                                        widget.options.indexOf(option) ==
-                                        _active,
-                                    selected: option.value == widget.value,
-                                    onHover: () => _hoverIndex(
-                                      widget.options.indexOf(option),
-                                    ),
-                                    onTap: () => _pick(option),
-                                  ),
-                              ],
-                            ),
-                          ),
+                    ),
                   ),
                 ),
               ),
@@ -329,10 +349,20 @@ class _CSelectState<T> extends State<CSelect<T>> {
   }
 
   void _close() {
-    _entry?.remove();
-    _entry = null;
+    if (_entry == null || _closing) return;
+    _closing = true;
     if (mounted) {
       setState(() => _active = -1);
+    }
+    _entry?.markNeedsBuild();
+  }
+
+  void _finalizeClose() {
+    _entry?.remove();
+    _entry = null;
+    _closing = false;
+    if (mounted) {
+      setState(() {});
     }
   }
 
@@ -407,7 +437,7 @@ class _CSelectState<T> extends State<CSelect<T>> {
                   SizedBox(width: sp.sp1),
                   AnimatedRotation(
                     turns: _open ? 0.5 : 0.0,
-                    duration: motion.micro,
+                    duration: motion.microLg,
                     child: Icon(
                       Icons.keyboard_arrow_down,
                       size: sp.iconSm,

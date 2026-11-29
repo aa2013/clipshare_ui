@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 import 'glass_surface.dart';
+import 'pop_transition.dart';
 import 'row_tile.dart';
 
 /// 上下文菜单条目。
@@ -49,10 +50,23 @@ class CContextMenuPanel extends StatelessWidget {
   }) async {
     final overlay = Overlay.of(context);
     final panelKey = GlobalKey();
+    var closing = false;
     late OverlayEntry entry;
+    void close() {
+      if (closing) return;
+      closing = true;
+      entry.markNeedsBuild();
+    }
+
+    void finalize() {
+      closing = false;
+      entry.remove();
+    }
+
     entry = OverlayEntry(
       builder: (ctx) {
         final size = MediaQuery.sizeOf(ctx);
+        final motion = ctx.cMotion;
         final panelBox =
             panelKey.currentContext?.findRenderObject() as RenderBox?;
         final panelSize = panelBox != null && panelBox.hasSize
@@ -72,7 +86,7 @@ class CContextMenuPanel extends StatelessWidget {
             Positioned.fill(
               child: GestureDetector(
                 behavior: HitTestBehavior.translucent,
-                onTap: () => entry.remove(),
+                onTap: close,
               ),
             ),
             Positioned(
@@ -80,10 +94,26 @@ class CContextMenuPanel extends StatelessWidget {
               top: top,
               child: Material(
                 type: MaterialType.transparency,
-                child: CContextMenuPanel(
-                  key: panelKey,
-                  entries: entries,
-                  onDismiss: () => entry.remove(),
+                child: CPopTransition(
+                  open: !closing,
+                  enter: CPopSpec(
+                    duration: motion.trans,
+                    curve: motion.ease,
+                    offset: const Offset(0, -4),
+                    scale: 0.96,
+                  ),
+                  exit: CPopSpec(
+                    duration: motion.micro,
+                    curve: motion.ease,
+                    offset: const Offset(0, -4),
+                    scale: 0.96,
+                  ),
+                  onExited: finalize,
+                  child: CContextMenuPanel(
+                    key: panelKey,
+                    entries: entries,
+                    onDismiss: close,
+                  ),
                 ),
               ),
             ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/theme_context.dart';
 import 'center_splash.dart';
 import 'icon_button.dart';
+import 'pop_transition.dart';
 import 'range_band.dart';
 import 'year_grid.dart';
 
@@ -142,100 +143,105 @@ class _CMonthPanelState extends State<CMonthPanel> {
           ],
         ),
         SizedBox(height: sp.sp2),
-        if (_yearMode)
-          CYearGrid(
-            year: widget.year,
-            minYear: widget.minYear,
-            maxYear: widget.maxYear,
-            onPickYear: (picked) {
-              widget.onYearChanged(picked);
-              setState(() => _yearMode = false);
-            },
-          )
-        else
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: 12,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              mainAxisExtent: 56,
-            ),
-            itemBuilder: (context, index) {
-              final cell = CMonthValue(widget.year, index + 1);
-              final isStart = widget.start == cell;
-              final isEnd = widget.end == cell;
-              final isEdge = isStart || isEnd;
-              final isSingle =
-                  widget.start != null && widget.start == widget.end;
-              final inRange =
-                  widget.start != null &&
-                  widget.end != null &&
-                  cell.compareTo(widget.start!) > 0 &&
-                  cell.compareTo(widget.end!) < 0;
-              final isCurrent = cell == currentMonth;
-              final showBand =
-                  !isSingle &&
-                  widget.start != null &&
-                  widget.end != null &&
-                  (isEdge || inRange);
+        COutInSwitch(
+          child: KeyedSubtree(
+            key: ValueKey(_yearMode ? 'years' : 'months'),
+            child: _yearMode
+                ? CYearGrid(
+                    year: widget.year,
+                    minYear: widget.minYear,
+                    maxYear: widget.maxYear,
+                    onPickYear: (picked) {
+                      widget.onYearChanged(picked);
+                      setState(() => _yearMode = false);
+                    },
+                  )
+                : GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: 12,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          mainAxisExtent: 56,
+                        ),
+                    itemBuilder: (context, index) {
+                      final cell = CMonthValue(widget.year, index + 1);
+                      final isStart = widget.start == cell;
+                      final isEnd = widget.end == cell;
+                      final isEdge = isStart || isEnd;
+                      final isSingle =
+                          widget.start != null && widget.start == widget.end;
+                      final inRange =
+                          widget.start != null &&
+                          widget.end != null &&
+                          cell.compareTo(widget.start!) > 0 &&
+                          cell.compareTo(widget.end!) < 0;
+                      final isCurrent = cell == currentMonth;
+                      final showBand =
+                          !isSingle &&
+                          widget.start != null &&
+                          widget.end != null &&
+                          (isEdge || inRange);
 
-              return Stack(
-                children: [
-                  if (showBand)
-                    Positioned.fill(
-                      child: CRangeBand(
-                        color: colors.brandSoft.withValues(alpha: 0.55),
-                        heightFactor: 54 / 56,
-                        edge: isStart
-                            ? CRangeBandEdge.start
-                            : isEnd
-                            ? CRangeBandEdge.end
-                            : CRangeBandEdge.none,
-                        cutRadius: 27,
-                      ),
-                    ),
-                  Center(
-                    child: CCenterSplash(
-                      splashColor: colors.ink.withValues(alpha: 0.12),
-                      hoverColor: isEdge
-                          ? Colors.transparent
-                          : colors.stateHover,
-                      customBorder: const CircleBorder(),
-                      onTap: () => widget.onSelectMonth(cell),
-                      child: Container(
-                        width: 54,
-                        height: 54,
-                        decoration: BoxDecoration(
-                          color: isEdge
-                              ? colors.brandFill
-                              : isCurrent
-                              ? colors.brandSoft
-                              : Colors.transparent,
-                          shape: BoxShape.circle,
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          widget.monthLabels[index],
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: isEdge || isCurrent
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                            color: isEdge
-                                ? colors.onBrand
-                                : isCurrent
-                                ? colors.brandSoftInk
-                                : colors.ink,
+                      return Stack(
+                        children: [
+                          if (showBand)
+                            Positioned.fill(
+                              child: CRangeBand(
+                                color: colors.brandSoft.withValues(alpha: 0.55),
+                                heightFactor: 54 / 56,
+                                edge: isStart
+                                    ? CRangeBandEdge.start
+                                    : isEnd
+                                    ? CRangeBandEdge.end
+                                    : CRangeBandEdge.none,
+                                cutRadius: 27,
+                              ),
+                            ),
+                          Center(
+                            child: CCenterSplash(
+                              splashColor: colors.ink.withValues(alpha: 0.12),
+                              hoverColor: isEdge
+                                  ? Colors.transparent
+                                  : colors.stateHover,
+                              customBorder: const CircleBorder(),
+                              onTap: () => widget.onSelectMonth(cell),
+                              child: Container(
+                                width: 54,
+                                height: 54,
+                                decoration: BoxDecoration(
+                                  color: isEdge
+                                      ? colors.brandFill
+                                      : isCurrent
+                                      ? colors.brandSoft
+                                      : Colors.transparent,
+                                  shape: BoxShape.circle,
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  widget.monthLabels[index],
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: isEdge || isCurrent
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
+                                    color: isEdge
+                                        ? colors.onBrand
+                                        : isCurrent
+                                        ? colors.brandSoftInk
+                                        : colors.ink,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                    ),
+                        ],
+                      );
+                    },
                   ),
-                ],
-              );
-            },
           ),
+        ),
       ],
     );
   }

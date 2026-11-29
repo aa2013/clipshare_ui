@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 import 'glass_surface.dart';
+import 'pop_transition.dart';
 
 /// 通知严重级别。
 /// Toast severity levels.
@@ -27,9 +28,12 @@ class CToastItem {
 /// Controller managing active toast items.
 class CToastController extends ChangeNotifier {
   final List<CToastItem> _items = [];
+  final Set<String> _exiting = {};
   int _seq = 0;
 
   List<CToastItem> get items => List.unmodifiable(_items);
+
+  bool isExiting(String id) => _exiting.contains(id);
 
   void show(
     String message, {
@@ -42,9 +46,19 @@ class CToastController extends ChangeNotifier {
     Timer(duration, () => dismiss(id));
   }
 
+  /// 标记退场动画，动画完由宿主回调 [finalizeDismiss] 移除。
+  /// Marks the exit animation; the host removes via [finalizeDismiss].
   void dismiss(String id) {
+    if (_exiting.contains(id)) return;
+    if (!_items.any((e) => e.id == id)) return;
+    _exiting.add(id);
+    notifyListeners();
+  }
+
+  void finalizeDismiss(String id) {
     final before = _items.length;
     _items.removeWhere((e) => e.id == id);
+    _exiting.remove(id);
     if (_items.length != before) notifyListeners();
   }
 }
@@ -69,6 +83,8 @@ class CToastHost extends StatelessWidget {
     final radii = context.cRadii;
     final sp = context.cSpacings;
     final shadows = context.cShadows;
+    final motion = context.cMotion;
+    final fromTop = alignment.y < 0;
 
     return ListenableBuilder(
       listenable: controller,
@@ -86,12 +102,26 @@ class CToastHost extends StatelessWidget {
                 children: [
                   for (var i = 0; i < items.length; i++) ...[
                     if (i > 0) SizedBox(height: sp.sp2),
-                    _ToastBubble(
-                      item: items[i],
-                      colors: colors,
-                      radii: radii,
-                      sp: sp,
-                      shadows: shadows,
+                    CPopTransition(
+                      open: !controller.isExiting(items[i].id),
+                      enter: CPopSpec(
+                        duration: motion.microLg,
+                        curve: motion.easePop,
+                        offset: Offset(0, fromTop ? -10 : 10),
+                      ),
+                      exit: CPopSpec(
+                        duration: motion.microLg,
+                        curve: motion.ease,
+                        offset: Offset(0, fromTop ? -8 : 8),
+                      ),
+                      onExited: () => controller.finalizeDismiss(items[i].id),
+                      child: _ToastBubble(
+                        item: items[i],
+                        colors: colors,
+                        radii: radii,
+                        sp: sp,
+                        shadows: shadows,
+                      ),
                     ),
                   ],
                 ],

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
-import 'button.dart';
 import 'center_splash.dart';
 import 'icon_button.dart';
 import 'picker_dialog.dart';
+import 'pop_transition.dart';
 import 'popover.dart';
 import 'range_band.dart';
 import 'year_grid.dart';
@@ -405,112 +405,123 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
           ],
         ),
         SizedBox(height: sp.sp1),
-        if (_yearMode)
-          CYearGrid(
-            year: _month.year,
-            onPickYear: (picked) => setState(() {
-              _month = DateTime(picked, _month.month);
-              _yearMode = false;
-            }),
-          )
-        else
-          GridView(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 7,
-              mainAxisExtent: 37,
-            ),
-            children: [
-              for (final w in widget.weekdayLabels)
-                Center(
-                  child: Text(
-                    w,
-                    style: TextStyle(fontSize: 11, color: colors.muted),
-                  ),
-                ),
-              for (final day in cells)
-                if (day == null)
-                  const SizedBox.shrink()
-                else
-                  Builder(
-                    builder: (context) {
-                      final isStart = _start != null && _sameDay(day, _start!);
-                      final isEnd = _end != null && _sameDay(day, _end!);
-                      final isEdge = isStart || isEnd;
-                      final isSingle =
-                          _start != null &&
-                          _end != null &&
-                          _sameDay(_start!, _end!);
-                      final inRange =
-                          _start != null &&
-                          _end != null &&
-                          day.isAfter(_start!) &&
-                          day.isBefore(_end!);
-                      final isToday = _sameDay(day, now);
-                      final showBand =
-                          !isSingle &&
-                          _start != null &&
-                          _end != null &&
-                          (isEdge || inRange);
-                      return Stack(
-                        children: [
-                          if (showBand)
-                            Positioned.fill(
-                              child: CRangeBand(
-                                color: colors.brandSoft.withValues(alpha: 0.55),
-                                heightFactor: 35 / 37,
-                                edge: isStart
-                                    ? CRangeBandEdge.start
-                                    : isEnd
-                                    ? CRangeBandEdge.end
-                                    : CRangeBandEdge.none,
-                                cutRadius: 18,
-                              ),
-                            ),
-                          Center(
-                            child: CCenterSplash(
-                              splashColor: colors.ink.withValues(alpha: 0.12),
-                              hoverColor: isEdge
-                                  ? Colors.transparent
-                                  : colors.stateHover,
-                              customBorder: const CircleBorder(),
-                              onTap: () => _pickDay(day),
-                              child: Container(
-                                width: 36,
-                                height: 36,
-                                decoration: BoxDecoration(
-                                  color: isEdge
-                                      ? colors.brandFill
-                                      : isToday
-                                      ? colors.brandSoft
-                                      : Colors.transparent,
-                                  shape: BoxShape.circle,
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  '${day.day}',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: isEdge || isToday
-                                        ? FontWeight.w600
-                                        : FontWeight.w400,
-                                    color: isEdge
-                                        ? colors.onBrand
-                                        : isToday
-                                        ? colors.brandSoftInk
-                                        : colors.ink,
-                                  ),
-                                ),
-                              ),
-                            ),
+        COutInSwitch(
+          child: KeyedSubtree(
+            key: ValueKey(_yearMode ? 'years' : 'days'),
+            child: _yearMode
+                ? CYearGrid(
+                    year: _month.year,
+                    onPickYear: (picked) => setState(() {
+                      _month = DateTime(picked, _month.month);
+                      _yearMode = false;
+                    }),
+                  )
+                : GridView(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 7,
+                          mainAxisExtent: 37,
+                        ),
+                    children: [
+                      for (final w in widget.weekdayLabels)
+                        Center(
+                          child: Text(
+                            w,
+                            style: TextStyle(fontSize: 11, color: colors.muted),
                           ),
-                        ],
-                      );
-                    },
+                        ),
+                      for (final day in cells)
+                        if (day == null)
+                          const SizedBox.shrink()
+                        else
+                          Builder(
+                            builder: (context) {
+                              final isStart =
+                                  _start != null && _sameDay(day, _start!);
+                              final isEnd =
+                                  _end != null && _sameDay(day, _end!);
+                              final isEdge = isStart || isEnd;
+                              final isSingle =
+                                  _start != null &&
+                                  _end != null &&
+                                  _sameDay(_start!, _end!);
+                              final inRange =
+                                  _start != null &&
+                                  _end != null &&
+                                  day.isAfter(_start!) &&
+                                  day.isBefore(_end!);
+                              final isToday = _sameDay(day, now);
+                              final showBand =
+                                  !isSingle &&
+                                  _start != null &&
+                                  _end != null &&
+                                  (isEdge || inRange);
+                              return Stack(
+                                children: [
+                                  if (showBand)
+                                    Positioned.fill(
+                                      child: CRangeBand(
+                                        color: colors.brandSoft.withValues(
+                                          alpha: 0.55,
+                                        ),
+                                        heightFactor: 35 / 37,
+                                        edge: isStart
+                                            ? CRangeBandEdge.start
+                                            : isEnd
+                                            ? CRangeBandEdge.end
+                                            : CRangeBandEdge.none,
+                                        cutRadius: 18,
+                                      ),
+                                    ),
+                                  Center(
+                                    child: CCenterSplash(
+                                      splashColor: colors.ink.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      hoverColor: isEdge
+                                          ? Colors.transparent
+                                          : colors.stateHover,
+                                      customBorder: const CircleBorder(),
+                                      onTap: () => _pickDay(day),
+                                      child: Container(
+                                        width: 36,
+                                        height: 36,
+                                        decoration: BoxDecoration(
+                                          color: isEdge
+                                              ? colors.brandFill
+                                              : isToday
+                                              ? colors.brandSoft
+                                              : Colors.transparent,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: Text(
+                                          '${day.day}',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: isEdge || isToday
+                                                ? FontWeight.w600
+                                                : FontWeight.w400,
+                                            color: isEdge
+                                                ? colors.onBrand
+                                                : isToday
+                                                ? colors.brandSoftInk
+                                                : colors.ink,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                    ],
                   ),
-            ],
           ),
+        ),
         SizedBox(height: sp.sp2),
         CPickerFooter(
           cancelLabel: widget.cancelLabel,

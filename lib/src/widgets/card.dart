@@ -13,7 +13,7 @@ enum CCardTone { plain, glass }
 
 /// 无边框表面卡片。
 /// Borderless surface card.
-class CCard extends StatelessWidget {
+class CCard extends StatefulWidget {
   const CCard({
     super.key,
     required this.child,
@@ -41,10 +41,17 @@ class CCard extends StatelessWidget {
   final VoidCallback? onLongPress;
   final GestureTapDownCallback? onSecondaryTapDown;
 
+  @override
+  State<CCard> createState() => _CCardState();
+}
+
+class _CCardState extends State<CCard> {
+  bool _hovered = false;
+
   EdgeInsetsGeometry _resolvePadding(BuildContext context) {
-    if (customPadding != null) return customPadding!;
+    if (widget.customPadding != null) return widget.customPadding!;
     final sp = context.cSpacings;
-    return switch (padding) {
+    return switch (widget.padding) {
       CCardPadding.none => EdgeInsets.zero,
       CCardPadding.sm => EdgeInsets.all(sp.sp2),
       CCardPadding.md => EdgeInsets.all(sp.sp3),
@@ -56,49 +63,68 @@ class CCard extends StatelessWidget {
     final colors = context.appColors;
     final radii = context.cRadii;
     final material = context.cMaterial;
+    final motion = context.cMotion;
 
-    final resolvedRadius = borderRadius ?? radii.borderMd;
+    final resolvedRadius = widget.borderRadius ?? radii.borderMd;
     final resolvedPadding = _resolvePadding(context);
-    final isInteractive = onTap != null || onLongPress != null;
-    final enableRipple = ripple ?? isInteractive;
-    final blurEnabled = material.resolveBlur(useBlur);
+    final isInteractive = widget.onTap != null || widget.onLongPress != null;
+    final enableRipple = widget.ripple ?? isInteractive;
+    final blurEnabled = material.resolveBlur(widget.useBlur);
 
-    Widget inner = Padding(padding: resolvedPadding, child: child);
+    Widget inner = AnimatedContainer(
+      duration: motion.micro,
+      curve: motion.ease,
+      decoration: BoxDecoration(
+        color: _hovered && isInteractive
+            ? colors.stateHover
+            : colors.stateHover.withValues(alpha: 0),
+        borderRadius: resolvedRadius,
+      ),
+      child: Padding(padding: resolvedPadding, child: widget.child),
+    );
 
-    if (isInteractive || onSecondaryTapDown != null) {
+    if (isInteractive || widget.onSecondaryTapDown != null) {
       final splashFactory = enableRipple
           ? InkRipple.splashFactory
           : NoSplash.splashFactory;
       Widget interactive = Material(
         type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: resolvedRadius,
-          splashFactory: splashFactory,
-          splashColor: enableRipple
-              ? colors.ink.withValues(alpha: 0.12)
-              : Colors.transparent,
-          highlightColor: Colors.transparent,
-          hoverColor: isInteractive ? colors.stateHover : Colors.transparent,
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: inner,
+        child: MouseRegion(
+          onEnter: isInteractive
+              ? (_) => setState(() => _hovered = true)
+              : null,
+          onExit: isInteractive
+              ? (_) => setState(() => _hovered = false)
+              : null,
+          child: InkWell(
+            borderRadius: resolvedRadius,
+            splashFactory: splashFactory,
+            splashColor: enableRipple
+                ? colors.ink.withValues(alpha: 0.12)
+                : Colors.transparent,
+            highlightColor: Colors.transparent,
+            hoverColor: Colors.transparent,
+            onTap: widget.onTap,
+            onLongPress: widget.onLongPress,
+            child: inner,
+          ),
         ),
       );
-      if (onSecondaryTapDown != null) {
+      if (widget.onSecondaryTapDown != null) {
         interactive = GestureDetector(
           behavior: HitTestBehavior.translucent,
-          onSecondaryTapDown: onSecondaryTapDown,
+          onSecondaryTapDown: widget.onSecondaryTapDown,
           child: interactive,
         );
       }
       inner = interactive;
     }
 
-    if (tone == CCardTone.glass) {
+    if (widget.tone == CCardTone.glass) {
       return CGlassSurface(
         borderRadius: resolvedRadius,
-        color: color ?? colors.resolveCardGlassBg(blurEnabled),
-        useBlur: useBlur,
+        color: widget.color ?? colors.resolveCardGlassBg(blurEnabled),
+        useBlur: widget.useBlur,
         child: inner,
       );
     }
@@ -107,7 +133,7 @@ class CCard extends StatelessWidget {
       borderRadius: resolvedRadius,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: color ?? colors.surface,
+          color: widget.color ?? colors.surface,
           borderRadius: resolvedRadius,
         ),
         child: inner,

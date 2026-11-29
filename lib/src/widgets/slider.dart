@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/theme_context.dart';
+import 'pop_transition.dart';
 
 /// 单值滑杆，带品牌渐变填充、刻度与数值气泡。
 /// Single-value slider with gradient fill, ticks, and a value bubble.
@@ -336,9 +337,20 @@ class _CSliderState extends State<CSlider> {
                                     Positioned(
                                       bottom: _knobSize + 10,
                                       child: IgnorePointer(
-                                        child: AnimatedOpacity(
-                                          opacity: _bubbleOpen ? 1.0 : 0.0,
-                                          duration: motion.micro,
+                                        child: CPopTransition(
+                                          open: _bubbleOpen,
+                                          enter: CPopSpec(
+                                            duration: motion.microLg,
+                                            curve: motion.ease,
+                                            offset: const Offset(0, 6),
+                                            scale: 0.9,
+                                          ),
+                                          exit: CPopSpec(
+                                            duration: motion.micro,
+                                            curve: motion.ease,
+                                            offset: const Offset(0, 3),
+                                            scale: 0.95,
+                                          ),
                                           child: Container(
                                             padding: EdgeInsets.symmetric(
                                               horizontal: sp.sp2,

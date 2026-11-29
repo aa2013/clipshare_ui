@@ -4,6 +4,7 @@ import 'package:flutter/services.dart'
 
 import '../theme/theme_context.dart';
 import 'glass_surface.dart';
+import 'pop_transition.dart';
 
 /// 锚定在触发件上的毛玻璃弹层。
 /// Glass popover panel anchored to a trigger.
@@ -46,8 +47,9 @@ class CPopover extends StatefulWidget {
 class _CPopoverState extends State<CPopover> {
   final LayerLink _link = LayerLink();
   OverlayEntry? _entry;
+  bool _closing = false;
 
-  bool get _open => _entry != null;
+  bool get _open => _entry != null && !_closing;
 
   bool _onKey(KeyEvent event) {
     if (event is KeyDownEvent &&
@@ -69,6 +71,7 @@ class _CPopoverState extends State<CPopover> {
   }
 
   void _openPanel() {
+    if (_closing) _finalizeClose();
     if (_entry != null) return;
     HardwareKeyboard.instance.addHandler(_onKey);
     final overlay = Overlay.of(context);
@@ -80,6 +83,7 @@ class _CPopoverState extends State<CPopover> {
         final radii = context.cRadii;
         final shadows = context.cShadows;
         final sp = context.cSpacings;
+        final motion = context.cMotion;
         final viewportWidth = MediaQuery.sizeOf(overlayContext).width;
         final viewportMaxWidth = (viewportWidth - 16).clamp(
           0.0,
@@ -117,6 +121,16 @@ class _CPopoverState extends State<CPopover> {
           ),
         );
         if (widget.maxWidth.isInfinite) panel = IntrinsicWidth(child: panel);
+        panel = CPopTransition(
+          open: !_closing,
+          enter: CPopSpec(
+            duration: const Duration(milliseconds: 160),
+            curve: motion.ease,
+            offset: const Offset(0, 4),
+          ),
+          onExited: _finalizeClose,
+          child: panel,
+        );
         final measured = panelSize != null;
         final visiblePanel = IgnorePointer(
           ignoring: !measured,
@@ -168,10 +182,17 @@ class _CPopoverState extends State<CPopover> {
   }
 
   void _close() {
-    if (_entry == null) return;
+    if (_entry == null || _closing) return;
+    _closing = true;
+    _entry?.markNeedsBuild();
+    if (mounted) setState(() {});
+  }
+
+  void _finalizeClose() {
     HardwareKeyboard.instance.removeHandler(_onKey);
     _entry?.remove();
     _entry = null;
+    _closing = false;
     if (mounted) setState(() {});
   }
 

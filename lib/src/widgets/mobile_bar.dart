@@ -34,6 +34,16 @@ class CMobileBar extends StatelessWidget {
           Expanded(
             child: AnimatedSwitcher(
               duration: motion.micro,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 0.15),
+                    end: Offset.zero,
+                  ).animate(animation),
+                  child: child,
+                ),
+              ),
               child: Row(
                 key: ValueKey(title),
                 mainAxisSize: MainAxisSize.min,

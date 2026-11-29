@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
+import 'tooltip.dart';
 
 /// 可折叠侧栏外壳。
 /// Collapsible sidebar shell.
@@ -67,6 +68,10 @@ class CSidebarItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!collapsed) return expanded;
-    return Tooltip(message: label, child: collapsedChild);
+    return CTooltip(
+      message: label,
+      placement: CTooltipPlacement.right,
+      child: collapsedChild,
+    );
   }
 }

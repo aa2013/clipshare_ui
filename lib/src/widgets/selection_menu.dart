@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart' show SelectedContent;
 
 import '../theme/theme_context.dart';
 import 'glass_surface.dart';
+import 'pop_transition.dart';
 
 /// 划词菜单动作项。
 /// An action item in the selection menu.
@@ -46,16 +47,25 @@ class _CSelectionMenuState extends State<CSelectionMenu> {
   Offset _anchor = Offset.zero;
   SelectedContent? _lastContent;
   SelectableRegionState? _region;
+  bool _closing = false;
 
   bool get _hasSelection =>
       _lastContent != null && _lastContent!.plainText.isNotEmpty;
 
   void _hide() {
+    if (_entry == null || _closing) return;
+    _closing = true;
+    _entry?.markNeedsBuild();
+  }
+
+  void _finalizeHide() {
     _entry?.remove();
     _entry = null;
+    _closing = false;
   }
 
   void _show() {
+    if (_closing) _finalizeHide();
     if (_entry != null) {
       _entry!.markNeedsBuild();
       return;
@@ -139,12 +149,32 @@ class _CSelectionMenuState extends State<CSelectionMenu> {
     final size = (box != null && box.hasSize) ? box.size : const Size(300, 44);
     double x = _anchor.dx - size.width / 2;
     double y = _anchor.dy - _gap - size.height;
-    if (y < _edge && _anchor.dy + _gap + size.height <= screen.height - _edge) {
+    final below =
+        y < _edge && _anchor.dy + _gap + size.height <= screen.height - _edge;
+    if (below) {
       y = _anchor.dy + _gap;
     } else {
       y = y.clamp(_edge, screen.height - size.height - _edge);
     }
     x = x.clamp(_edge, screen.width - size.width - _edge);
+    final motion = overlayContext.cMotion;
+    final menu = CPopTransition(
+      open: !_closing,
+      enter: CPopSpec(
+        duration: motion.trans,
+        curve: motion.ease,
+        offset: Offset(0, below ? -4 : 4),
+        scale: 0.96,
+      ),
+      exit: CPopSpec(
+        duration: motion.micro,
+        curve: motion.ease,
+        offset: Offset(0, below ? -4 : 4),
+        scale: 0.96,
+      ),
+      onExited: _finalizeHide,
+      child: panel,
+    );
 
     return Stack(
       children: [
@@ -154,7 +184,7 @@ class _CSelectionMenuState extends State<CSelectionMenu> {
             onTap: _hide,
           ),
         ),
-        Positioned(left: x, top: y, child: panel),
+        Positioned(left: x, top: y, child: menu),
       ],
     );
   }
@@ -183,7 +213,8 @@ class _CSelectionMenuState extends State<CSelectionMenu> {
 
   @override
   void dispose() {
-    _hide();
+    _entry?.remove();
+    _entry = null;
     super.dispose();
   }
 }
