@@ -60,6 +60,15 @@ void main() {
     expect(find.text('15'), findsOneWidget);
     expect(find.text('撤销'), findsOneWidget);
 
+    // 回归：Material 文本继承 even 行距会把秒数压低约 1px，样式必须显式比例行距；
+    // 主题字距也不该带进秒数。
+    final clockStyle = tester.widget<Text>(find.text('15')).style!;
+    expect(
+      clockStyle.leadingDistribution,
+      TextLeadingDistribution.proportional,
+    );
+    expect(clockStyle.letterSpacing, 0);
+
     // 倒计时逐帧递减：3s 后环内数字同步到 12。
     await tester.pump(const Duration(seconds: 3));
     expect(find.text('12'), findsOneWidget);

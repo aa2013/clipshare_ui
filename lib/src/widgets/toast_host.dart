@@ -485,6 +485,12 @@ class _ToastCountdownRing extends StatelessWidget {
               height: 1,
               fontWeight: FontWeight.w500,
               color: colors.ink2 as Color,
+              // 显式比例行距：Material 文本继承 even，会把取整行高上下均分，
+              // 把秒数整体压低约 1px；主题字距也会让秒数多出尾隙。
+              // Explicit proportional leading; inherited even plus theme tracking
+              // sit the seconds ~1px low and off-centre.
+              leadingDistribution: TextLeadingDistribution.proportional,
+              letterSpacing: 0,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
