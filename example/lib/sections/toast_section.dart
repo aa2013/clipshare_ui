@@ -25,11 +25,26 @@ class _ToastSectionState extends State<ToastSection> {
       host.show(message, type: type);
     }
 
+    // 撤销条：15s 倒计时环 + 尾部撤销钮；连点同 key 顶替，旧条立即退场不叠条。
+    // Undo bar: 15s countdown ring with a trailing undo; repeat taps supersede.
+    void fireUndo() {
+      final host = _toastPosition == 1 ? widget.top : widget.bottom;
+      host.show(
+        '已删除 3 条记录',
+        type: CToastType.warn,
+        duration: const Duration(seconds: 15),
+        key: 'toast-undo-demo',
+        actions: [CToastAction(label: '撤销',icon: Icon(Icons.add), onTap: (ctx) => ctx.dismiss())],
+      );
+    }
+
     return DemoSection(
       title: 'Toast',
       desc:
           '浮于内容之上的毛玻璃胶囊，2.6s 自动消失；成功 / 失败 / 警告 / 信息'
-          '四种语义同构，落点由宿主 position 决定（底部默认 / 顶部）',
+          '四种语义同构，落点由宿主 position 决定（底部默认 / 顶部）。'
+          '带动作的交互 toast：头部倒计时环（环内秒数，悬停暂停），'
+          '尾部挂撤销类动作，倒计时归零前点击即生效',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -69,6 +84,11 @@ class _ToastSectionState extends State<ToastSection> {
                 label: '信息',
                 tone: CButtonTone.plain,
                 onPressed: () => fire(CToastType.info, '已复制到剪贴板'),
+              ),
+              CButton(
+                label: '撤销条',
+                tone: CButtonTone.plain,
+                onPressed: fireUndo,
               ),
             ],
           ),

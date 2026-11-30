@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
 import '../theme/theme_context.dart';
 
 /// 紧凑的确定型环形进度。
@@ -14,6 +15,7 @@ class CRingProgress extends StatelessWidget {
     this.strokeWidth = 2,
     this.trackColor,
     this.color,
+    this.animate = true,
   });
 
   final double value;
@@ -22,27 +24,36 @@ class CRingProgress extends StatelessWidget {
   final Color? trackColor;
   final Color? color;
 
+  /// 是否对取值做补间；逐帧驱动（倒计时环）须关掉，否则环始终落后一帧。
+  /// Whether value changes are tweened; per-frame drivers (countdown) turn it off.
+  final bool animate;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final motion = context.cMotion;
     final clamped = value.clamp(0.0, 100.0);
+
+    if (!animate) {
+      return _paint(clamped, colors);
+    }
 
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(end: clamped),
-      duration: motion.trans,
-      curve: motion.ease,
-      builder: (context, animatedValue, _) {
-        return CustomPaint(
-          size: Size.square(size),
-          painter: _RingPainter(
-            progress: animatedValue / 100,
-            strokeWidth: strokeWidth,
-            trackColor: trackColor ?? colors.ink.withValues(alpha: 0.16),
-            arcColor: color ?? colors.brandFill,
-          ),
-        );
-      },
+      duration: context.cMotion.trans,
+      curve: context.cMotion.ease,
+      builder: (context, animatedValue, _) => _paint(animatedValue, colors),
+    );
+  }
+
+  Widget _paint(double percent, AppColors colors) {
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _RingPainter(
+        progress: percent / 100,
+        strokeWidth: strokeWidth,
+        trackColor: trackColor ?? colors.ink.withValues(alpha: 0.16),
+        arcColor: color ?? colors.brandFill,
+      ),
     );
   }
 }

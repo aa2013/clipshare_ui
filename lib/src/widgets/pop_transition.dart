@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../theme/theme_context.dart';
 
@@ -69,6 +70,10 @@ class _CPopTransitionState extends State<CPopTransition>
     curve: _spec.curve,
   );
 
+  /// 退场回调代次：重开时作废尚未执行的旧回调。
+  /// Exit-callback generation; reopening invalidates pending callbacks.
+  int _exitToken = 0;
+
   @override
   void initState() {
     super.initState();
@@ -77,14 +82,34 @@ class _CPopTransitionState extends State<CPopTransition>
     if (widget.open) {
       _controller.duration = widget.enter.duration;
       _controller.forward();
+    } else {
+      // 一上来就是关闭态（例如宿主把新条目直接放进退场队列）：动画再不会
+      // 产生状态变化，必须立刻补一次回调，否则宿主永远等不到 onExited。
+      // Born closed: no status change will ever come, so report the exit now.
+      _scheduleExited();
     }
   }
 
   @override
   void didUpdateWidget(covariant CPopTransition oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.open == oldWidget.open) return;
+    // State 被同槽位的新条目复用（列表按位置重建，open 未变化）时，
+    // 上一次退场已经作废：作废旧回调，并为新条目补注册。
+    // A reused State keeps open unchanged; the previous exit is void, so
+    // invalidate it and re-register for the entry that took over the slot.
+    final reused = widget.key != oldWidget.key;
+
+    if (widget.open == oldWidget.open) {
+      if (!widget.open && _controller.isDismissed) {
+        if (reused) _exitToken++;
+        // 停在 dismissed 的残留态：补注册，否则宿主永远收不到 onExited。
+        // Stuck at dismissed: re-register so the host can remove the entry.
+        _scheduleExited();
+      }
+      return;
+    }
     if (widget.open) {
+      _exitToken++;
       _apply(widget.enter);
       _controller.forward();
     } else {
@@ -101,8 +126,21 @@ class _CPopTransitionState extends State<CPopTransition>
 
   void _onStatus(AnimationStatus status) {
     if (status == AnimationStatus.dismissed && !widget.open) {
-      widget.onExited?.call();
+      _scheduleExited();
     }
+  }
+
+  /// 退场归零后延迟到帧末通知宿主。
+  /// 建好即关闭时 reverse 同步归零，回调正落在 build 阶段，而宿主通常在回调里
+  /// 移除条目（触发通知）；代次标记用于作废被新条目接管的旧回调。
+  /// Defers the host notification to the frame end since dismissal can settle
+  /// during build, where removing entries would notify listeners mid-build.
+  void _scheduleExited() {
+    final token = ++_exitToken;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || token != _exitToken || widget.open) return;
+      widget.onExited?.call();
+    });
   }
 
   @override
