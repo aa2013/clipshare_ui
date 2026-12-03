@@ -1,44 +1,9 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
-
-/// 玻璃背景滤镜，先套 CSS saturate() 同源矩阵再模糊。
-/// Glass backdrop filter; applies a CSS saturate() matrix then blurs.
-ImageFilter _glassBackdropFilter(double sigma, double saturation) {
-  final blur = ImageFilter.blur(sigmaX: sigma, sigmaY: sigma);
-  if ((saturation - 1).abs() < 0.01) {
-    return blur;
-  }
-  final s = saturation;
-  return ImageFilter.compose(
-    outer: blur,
-    inner: ColorFilter.matrix(<double>[
-      0.213 + 0.787 * s,
-      0.715 - 0.715 * s,
-      0.072 - 0.072 * s,
-      0,
-      0,
-      0.213 - 0.213 * s,
-      0.715 + 0.285 * s,
-      0.072 - 0.072 * s,
-      0,
-      0,
-      0.213 - 0.213 * s,
-      0.715 - 0.715 * s,
-      0.072 + 0.928 * s,
-      0,
-      0,
-      0,
-      0,
-      0,
-      1,
-      0,
-    ]),
-  );
-}
+import 'glass_backdrop.dart';
 
 /// 毛玻璃容器。
 /// Frosted glass container.
@@ -93,6 +58,10 @@ class CGlassSurface extends StatelessWidget {
 
     if (blurEnabled && resolvedSigma > 0) {
       final margin = (resolvedSigma * 3).clamp(24.0, 96.0);
+      final staticBackdrop = CGlassBackdropScope.maybeOf(context);
+      final useStaticBackdrop = staticBackdrop != null &&
+          (staticBackdrop.sigma - resolvedSigma).abs() < 0.01 &&
+          (staticBackdrop.saturation - material.glassSaturation).abs() < 0.01;
       content = Stack(
         clipBehavior: Clip.none,
         children: [
@@ -101,13 +70,17 @@ class CGlassSurface extends StatelessWidget {
             top: -margin,
             right: -margin,
             bottom: -margin,
-            child: BackdropFilter(
-              filter: _glassBackdropFilter(
-                resolvedSigma,
-                material.glassSaturation,
-              ),
-              child: const SizedBox.expand(),
-            ),
+            // 在预模糊范围内时直接采样背景图，否则实时抓取背景做模糊。
+            // Sample the pre-blurred image when enabled, otherwise blur live.
+            child: useStaticBackdrop
+                ? _CGlassStaticBackdrop(scope: staticBackdrop)
+                : BackdropFilter(
+                    filter: cGlassBackdropFilter(
+                      resolvedSigma,
+                      material.glassSaturation,
+                    ),
+                    child: const SizedBox.expand(),
+                  ),
           ),
           content,
         ],
@@ -200,5 +173,71 @@ class _CGlassShadowPainter extends CustomPainter {
       if (oldDelegate.shadows[i] != shadows[i]) return true;
     }
     return false;
+  }
+}
+
+/// 从预模糊背景图采样当前区域并绘制。
+/// Samples the pre-blurred backdrop image for the current area.
+class _CGlassStaticBackdrop extends LeafRenderObjectWidget {
+  const _CGlassStaticBackdrop({required this.scope});
+
+  final CGlassBackdropScope scope;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) {
+    return _RenderCGlassStaticBackdrop(scope);
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderCGlassStaticBackdrop renderObject,
+  ) {
+    renderObject.scope = scope;
+  }
+}
+
+/// 按全局坐标截取背景图的对应区域绘制。
+/// Draws the matching image region based on global coordinates.
+class _RenderCGlassStaticBackdrop extends RenderBox {
+  _RenderCGlassStaticBackdrop(this._scope);
+
+  CGlassBackdropScope _scope;
+
+  set scope(CGlassBackdropScope value) {
+    if (identical(value, _scope)) {
+      return;
+    }
+    _scope = value;
+    markNeedsPaint();
+  }
+
+  @override
+  void performLayout() {
+    size = constraints.biggest;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final image = _scope.image;
+    if (image.debugDisposed || size.isEmpty) {
+      return;
+    }
+    final originContext = _scope.originKey.currentContext;
+    final originObject = originContext?.findRenderObject();
+    if (originObject is! RenderBox || !originObject.attached) {
+      return;
+    }
+    final global = localToGlobal(Offset.zero);
+    final origin = originObject.localToGlobal(Offset.zero);
+    final dpr = _scope.dpr;
+    final source = Rect.fromLTWH(
+      (global.dx - origin.dx) * dpr,
+      (global.dy - origin.dy) * dpr,
+      size.width * dpr,
+      size.height * dpr,
+    );
+    final paint = Paint()..filterQuality = FilterQuality.none;
+    context.canvas.drawImageRect(image, source, offset & size, paint);
   }
 }

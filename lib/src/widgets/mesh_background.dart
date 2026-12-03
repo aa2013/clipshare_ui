@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/theme_context.dart';
+import 'glass_backdrop.dart';
 
 /// 单团径向渐变光晕。
 /// A single radial-gradient glow.
@@ -73,10 +74,16 @@ class CMeshBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final gradientOn = context.cMaterial.resolveGradient(null);
+    final material = context.cMaterial;
+    final gradientOn = material.resolveGradient(null);
+    final blurEnabled = material.resolveBlur(null);
     return _MeshSurface(
       baseColor: base ? colors.stageBase : null,
       glows: gradientOn ? (glows ?? defaultGlows(colors)) : const [],
+      // 材质开启模糊时同时烘焙预模糊背景，供玻璃卡片采样。
+      // Bake the pre-blurred backdrop for glass cards when blur is enabled.
+      blurSigma: blurEnabled ? material.glassSigma : null,
+      blurSaturation: material.glassSaturation,
       child: child,
     );
   }
@@ -88,11 +95,22 @@ class _MeshSurface extends StatefulWidget {
   const _MeshSurface({
     required this.baseColor,
     required this.glows,
+    required this.blurSigma,
+    required this.blurSaturation,
     this.child,
   });
 
   final Color? baseColor;
   final List<CMeshGlow> glows;
+
+  /// 为空表示不烘焙预模糊背景。
+  /// Null disables baking the pre-blurred backdrop.
+  final double? blurSigma;
+
+  /// 预模糊背景使用的饱和度，需与玻璃卡片保持一致。
+  /// Saturation used by the pre-blurred backdrop, matching glass cards.
+  final double blurSaturation;
+
   final Widget? child;
 
   @override
@@ -106,13 +124,25 @@ class _MeshSurfaceState extends State<_MeshSurface> {
   Color? _bakedBaseColor;
   List<CMeshGlow> _bakedGlows = const [];
 
+  ui.Image? _blurredImage;
+  Size _blurredSize = Size.zero;
+  double _blurredDpr = 0;
+  double? _blurredSigma;
+  double? _blurredSaturation;
+
+  /// 背景图左上角对应的 render object，供玻璃卡片换算采样区域。
+  /// Render object mapped to the image top-left, used for sampling.
+  final GlobalKey _originKey = GlobalKey();
+
   @override
   void dispose() {
     _image?.dispose();
+    _blurredImage?.dispose();
     super.dispose();
   }
 
   /// 返回目标画笔尺寸对应的背景图；尺寸、DPR、底色或光晕变化时重建。
+  /// Returns the backdrop image for the paint size, rebuilding on any change.
   ui.Image? _ensureImage(Size size, double dpr) {
     if (!size.isFinite || size.isEmpty || dpr <= 0) {
       return null;
@@ -135,6 +165,7 @@ class _MeshSurfaceState extends State<_MeshSurface> {
   }
 
   /// 按逻辑尺寸与 DPR 烘焙底色和光晕；绘制参数与直接绘制时保持一致。
+  /// Bakes base color and glows at the logical size and DPR, matching direct painting.
   ui.Image? _bakeImage(Size size, double dpr) {
     final width = (size.width * dpr).ceil();
     final height = (size.height * dpr).ceil();
@@ -164,10 +195,79 @@ class _MeshSurfaceState extends State<_MeshSurface> {
     return image;
   }
 
+  /// 返回预模糊背景图；底图、尺寸或模糊参数变化时重建。
+  /// Returns the pre-blurred image, rebuilding when the source or settings change.
+  ui.Image? _ensureBlurredImage(Size size, double dpr) {
+    final sigma = widget.blurSigma;
+    if (sigma == null || _image == null) {
+      _blurredImage?.dispose();
+      _blurredImage = null;
+      return null;
+    }
+    final unchanged = _blurredImage != null &&
+        _blurredSize == size &&
+        _blurredDpr == dpr &&
+        _blurredSigma == sigma &&
+        _blurredSaturation == widget.blurSaturation;
+    if (unchanged) {
+      return _blurredImage;
+    }
+    _blurredImage?.dispose();
+    _blurredImage = _bakeBlurredImage(
+      _image!,
+      sigma,
+      widget.blurSaturation,
+      dpr,
+    );
+    _blurredSize = size;
+    _blurredDpr = dpr;
+    _blurredSigma = sigma;
+    _blurredSaturation = widget.blurSaturation;
+    return _blurredImage;
+  }
+
+  /// 在设备像素下先饱和再模糊，与玻璃卡片的 compose 顺序一致。
+  /// Applies saturation then blur in device pixels, matching the glass compose order.
+  ui.Image? _bakeBlurredImage(
+    ui.Image source,
+    double sigma,
+    double saturation,
+    double dpr,
+  ) {
+    final width = source.width;
+    final height = source.height;
+    if (width <= 0 || height <= 0) {
+      return null;
+    }
+    final rect = Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble());
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final layerPaint = Paint()
+      ..imageFilter = ui.ImageFilter.blur(
+        sigmaX: sigma * dpr,
+        sigmaY: sigma * dpr,
+        tileMode: TileMode.clamp,
+      );
+    canvas.saveLayer(rect, layerPaint);
+    final paint = Paint();
+    if ((saturation - 1).abs() >= 0.01) {
+      paint.colorFilter = ColorFilter.matrix(
+        cGlassSaturationMatrix(saturation),
+      );
+    }
+    canvas.drawImage(source, Offset.zero, paint);
+    canvas.restore();
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(width, height);
+    picture.dispose();
+    return image;
+  }
+
   @override
   Widget build(BuildContext context) {
     final child = widget.child;
     // 无光晕时底色用纯色绘制，避免为纯色分配整窗图片。
+    // Without glows, paint the base color directly to avoid a full-window image.
     if (widget.glows.isEmpty) {
       final baseColor = widget.baseColor;
       if (baseColor == null) {
@@ -178,11 +278,14 @@ class _MeshSurfaceState extends State<_MeshSurface> {
     final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final image = _ensureImage(constraints.biggest, dpr);
+        final size = constraints.biggest;
+        final image = _ensureImage(size, dpr);
         if (image == null) {
           return child ?? const SizedBox.shrink();
         }
-        return Stack(
+        final blurred = _ensureBlurredImage(size, dpr);
+        final stack = Stack(
+          key: _originKey,
           fit: StackFit.passthrough,
           children: [
             Positioned.fill(
@@ -194,6 +297,20 @@ class _MeshSurfaceState extends State<_MeshSurface> {
             ),
             ?child,
           ],
+        );
+        final sigma = widget.blurSigma;
+        if (blurred == null || sigma == null) {
+          return stack;
+        }
+        // 背景图与坐标信息下发给子树，由 CGlassMeshBackdrop 决定是否启用。
+        // Provide the image and mapping to the subtree; CGlassMeshBackdrop opts in.
+        return CGlassBackdropData(
+          image: blurred,
+          dpr: dpr,
+          sigma: sigma,
+          saturation: widget.blurSaturation,
+          originKey: _originKey,
+          child: stack,
         );
       },
     );
