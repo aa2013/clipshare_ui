@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
-/// 玻璃背景滤镜，模糊后接 CSS saturate() 同源矩阵。
-/// Glass backdrop filter; blur then a CSS saturate() matrix.
+/// 玻璃背景滤镜，先套 CSS saturate() 同源矩阵再模糊。
+/// Glass backdrop filter; applies a CSS saturate() matrix then blurs.
 ImageFilter _glassBackdropFilter(double sigma, double saturation) {
   final blur = ImageFilter.blur(sigmaX: sigma, sigmaY: sigma);
   if ((saturation - 1).abs() < 0.01) {
@@ -14,7 +14,8 @@ ImageFilter _glassBackdropFilter(double sigma, double saturation) {
   }
   final s = saturation;
   return ImageFilter.compose(
-    outer: ColorFilter.matrix(<double>[
+    outer: blur,
+    inner: ColorFilter.matrix(<double>[
       0.213 + 0.787 * s,
       0.715 - 0.715 * s,
       0.072 - 0.072 * s,
@@ -36,7 +37,6 @@ ImageFilter _glassBackdropFilter(double sigma, double saturation) {
       1,
       0,
     ]),
-    inner: blur,
   );
 }
 
