@@ -47,15 +47,43 @@ class CContextMenuPanel extends StatelessWidget {
   /// Current open menu; re-right-click drops it before opening a new one.
   static OverlayEntry? _activeEntry;
 
+  /// 遮罩层的命中行为。
+  /// Barrier hit test behavior.
+  ///
+  /// 默认 [HitTestBehavior.translucent]：下层控件仍参与命中测试，菜单打开期间
+  /// 可继续右键其它目标直接切换菜单。
+  /// Defaults to [HitTestBehavior.translucent]: widgets below still take part in
+  /// hit testing, so another target can be right-clicked to switch menus.
+  /// 传 [HitTestBehavior.opaque]：完全拦截下层，点击空白立即关闭；宿主若在
+  /// 下层持有双击等长等待识别器，避免关闭被其扣住手势竞技场拖慢。
+  /// Pass [HitTestBehavior.opaque] to block the layers below and dismiss on the
+  /// first blank click, so a long-holding recognizer such as double tap under
+  /// the host cannot stall the gesture arena.
   static Future<void> show(
     BuildContext context, {
     required Offset globalPosition,
     required List<CMenuEntry> entries,
+    HitTestBehavior barrierHitTestBehavior = HitTestBehavior.translucent,
   }) async {
     _activeEntry?.remove();
     _activeEntry = null;
 
     final overlay = Overlay.of(context);
+    // Overlay 可能整体位于窗口标题栏之下，定位必须换算成 Overlay 局部坐标；
+    // 直接套用全局坐标会让面板整体下移标题栏高度。可视区也以 Overlay 尺寸为准，
+    // 避免面板越出可点击范围。
+    // The overlay may sit below the window title bar, so positions must be
+    // converted into overlay-local coordinates; using global coordinates would
+    // shift the panel down by the title bar height. The viewport also follows
+    // the overlay size so the panel never leaves the hit-testable area.
+    final overlayBox = overlay.context.findRenderObject() as RenderBox?;
+    final hasOverlayBox = overlayBox != null && overlayBox.hasSize;
+    final localPosition = hasOverlayBox
+        ? overlayBox.globalToLocal(globalPosition)
+        : globalPosition;
+    final viewportSize = hasOverlayBox
+        ? overlayBox.size
+        : MediaQuery.sizeOf(context);
     final panelKey = GlobalKey();
     var closing = false;
     late OverlayEntry entry;
@@ -73,18 +101,18 @@ class CContextMenuPanel extends StatelessWidget {
 
     entry = OverlayEntry(
       builder: (ctx) {
-        final size = MediaQuery.sizeOf(ctx);
+        final size = viewportSize;
         final motion = ctx.cMotion;
         final panelBox =
             panelKey.currentContext?.findRenderObject() as RenderBox?;
         final panelSize = panelBox != null && panelBox.hasSize
             ? panelBox.size
             : const Size(180, 240);
-        final left = globalPosition.dx.clamp(
+        final left = localPosition.dx.clamp(
           4.0,
           (size.width - panelSize.width - 4).clamp(4.0, size.width),
         );
-        final top = globalPosition.dy.clamp(
+        final top = localPosition.dy.clamp(
           4.0,
           (size.height - panelSize.height - 4).clamp(4.0, size.height),
         );
@@ -93,7 +121,7 @@ class CContextMenuPanel extends StatelessWidget {
           children: [
             Positioned.fill(
               child: GestureDetector(
-                behavior: HitTestBehavior.translucent,
+                behavior: barrierHitTestBehavior,
                 onTap: close,
               ),
             ),
