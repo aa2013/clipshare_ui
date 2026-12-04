@@ -12,6 +12,7 @@ class CInput extends StatefulWidget {
     this.placeholder,
     this.label,
     this.prefixIcon,
+    this.trailing,
     this.mono = false,
     this.multiline = false,
     this.enabled = true,
@@ -24,6 +25,11 @@ class CInput extends StatefulWidget {
   final String? placeholder;
   final String? label;
   final Widget? prefixIcon;
+
+  /// 行尾插槽，例如清空按钮。
+  /// Trailing slot, e.g. a clear button.
+  final Widget? trailing;
+
   final bool mono;
   final bool multiline;
   final bool enabled;
@@ -128,6 +134,11 @@ class _CInputState extends State<CInput> {
               ),
             ),
           ),
+          if (widget.trailing != null)
+            Padding(
+              padding: EdgeInsets.only(right: sp.sp2),
+              child: widget.trailing!,
+            ),
         ],
       ),
     );

@@ -1,0 +1,54 @@
+import 'package:clipshare_ui/clipshare_ui.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Widget _wrap(Widget child) {
+  return MaterialApp(
+    theme: CTheme.light(material: const CMaterialConfig(useBlur: false)),
+    home: Scaffold(
+      body: Center(
+        child: SizedBox(width: 320, child: child),
+      ),
+    ),
+  );
+}
+
+void main() {
+  testWidgets('trailing 插槽渲染在输入框行尾', (tester) async {
+    // Trailing slot renders after the text field.
+    var cleared = 0;
+    await tester.pumpWidget(
+      _wrap(
+        CInput(
+          placeholder: 'search',
+          prefixIcon: const Icon(Icons.search),
+          trailing: IconButton(
+            key: const Key('clear'),
+            icon: const Icon(Icons.close),
+            onPressed: () => cleared++,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('search'), findsOneWidget);
+    expect(find.byKey(const Key('clear')), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(const Key('clear'))).dx,
+      greaterThan(tester.getTopLeft(find.byType(EditableText)).dx),
+    );
+
+    await tester.tap(find.byKey(const Key('clear')));
+    expect(cleared, 1);
+  });
+
+  testWidgets('输入内容通过 onChanged 回调', (tester) async {
+    // Typing reports through onChanged.
+    String? value;
+    await tester.pumpWidget(
+      _wrap(CInput(onChanged: (text) => value = text)),
+    );
+    await tester.enterText(find.byType(EditableText), 'abc');
+    expect(value, 'abc');
+  });
+}
