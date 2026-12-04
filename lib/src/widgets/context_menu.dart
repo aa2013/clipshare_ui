@@ -108,13 +108,20 @@ class CContextMenuPanel extends StatelessWidget {
         final panelSize = panelBox != null && panelBox.hasSize
             ? panelBox.size
             : const Size(180, 240);
-        final left = localPosition.dx.clamp(
-          4.0,
-          (size.width - panelSize.width - 4).clamp(4.0, size.width),
+        // 菜单始终以某个角对齐指针：正向放不下就反向展开，两端都放不下时
+        // 选择空间更大的一侧，仍保持角锚定。
+        // The menu always anchors a corner to the pointer: when it does not fit
+        // towards the end it expands towards the start; when neither side fits
+        // it picks the larger space and still keeps the corner anchor.
+        final left = _resolveMenuOffset(
+          pointer: localPosition.dx,
+          viewport: size.width,
+          extent: panelSize.width,
         );
-        final top = localPosition.dy.clamp(
-          4.0,
-          (size.height - panelSize.height - 4).clamp(4.0, size.height),
+        final top = _resolveMenuOffset(
+          pointer: localPosition.dy,
+          viewport: size.height,
+          extent: panelSize.height,
         );
         return Stack(
           clipBehavior: Clip.none,
@@ -259,4 +266,23 @@ class _MenuItemTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 单轴定位：正向放不下就反向展开；两端都放不下时选择空间更大的一侧。
+/// Resolves one axis: expand forwards when it fits, otherwise backwards; when
+/// neither side fits, pick the larger space.
+double _resolveMenuOffset({
+  required double pointer,
+  required double viewport,
+  required double extent,
+}) {
+  if (pointer + extent <= viewport) {
+    return pointer;
+  }
+  if (pointer - extent >= 0) {
+    return pointer - extent;
+  }
+  final spaceBefore = pointer;
+  final spaceAfter = viewport - pointer;
+  return spaceAfter >= spaceBefore ? pointer : pointer - extent;
 }
