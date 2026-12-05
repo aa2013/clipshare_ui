@@ -59,11 +59,18 @@ class CContextMenuPanel extends StatelessWidget {
   /// Pass [HitTestBehavior.opaque] to block the layers below and dismiss on the
   /// first blank click, so a long-holding recognizer such as double tap under
   /// the host cannot stall the gesture arena.
+  ///
+  /// [onSecondaryTapDown] 用于 opaque 遮罩：下层收不到右键时，遮罩关闭当前菜单
+  /// 后回调宿主，由宿主在新位置重开。
+  /// [onSecondaryTapDown] is for the opaque barrier: when the layers below cannot
+  /// receive secondary taps, the barrier closes the current menu and then calls
+  /// back so the host can reopen it at the new position.
   static Future<void> show(
     BuildContext context, {
     required Offset globalPosition,
     required List<CMenuEntry> entries,
     HitTestBehavior barrierHitTestBehavior = HitTestBehavior.translucent,
+    void Function(TapDownDetails details)? onSecondaryTapDown,
   }) async {
     _activeEntry?.remove();
     _activeEntry = null;
@@ -130,6 +137,12 @@ class CContextMenuPanel extends StatelessWidget {
               child: GestureDetector(
                 behavior: barrierHitTestBehavior,
                 onTap: close,
+                onSecondaryTapDown: onSecondaryTapDown == null
+                    ? null
+                    : (details) {
+                        close();
+                        onSecondaryTapDown(details);
+                      },
               ),
             ),
             Positioned(
