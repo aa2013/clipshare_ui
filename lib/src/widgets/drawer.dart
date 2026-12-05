@@ -78,11 +78,7 @@ class CDrawer extends StatelessWidget {
                         ),
                         child: Text(
                           title,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: colors.ink,
-                          ),
+                          style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ),
                       Expanded(

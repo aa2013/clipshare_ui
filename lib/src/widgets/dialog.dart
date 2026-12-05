@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
-import 'glass_surface.dart';
+import 'dialog_panel.dart';
 import 'overlay.dart';
 
-/// 居中毛玻璃/渐变对话框。
-/// Centered glass/gradient dialog.
+/// 居中不透明渐变对话框。
+/// Centered opaque-gradient dialog.
 class CDialog extends StatelessWidget {
   const CDialog({
     super.key,
@@ -17,8 +17,6 @@ class CDialog extends StatelessWidget {
     this.onClose,
     this.width = 400,
     this.maxHeight,
-    this.useBlur,
-    this.useGradient,
   });
 
   final bool open;
@@ -29,78 +27,26 @@ class CDialog extends StatelessWidget {
   final VoidCallback? onClose;
   final double width;
   final double? maxHeight;
-  final bool? useBlur;
-  final bool? useGradient;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final radii = context.cRadii;
     final sp = context.cSpacings;
-    final shadows = context.cShadows;
-    final material = context.cMaterial;
-
-    final blurEnabled = material.resolveBlur(useBlur);
-    final gradientEnabled = material.resolveGradient(useGradient);
 
     return COverlay(
       open: open,
       variant: COverlayVariant.dialog,
       onClose: onClose,
-      useBlur: useBlur,
-      child: Center(
-        child: Padding(
-          padding: EdgeInsets.all(sp.sp4),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: width,
-              maxHeight: maxHeight ?? double.infinity,
-            ),
-            child: CGlassSurface(
-              small: true,
-              useBlur: blurEnabled,
-              borderRadius: radii.borderOverlay,
-              gradient: colors.resolveDialogGradient(
-                useBlur: blurEnabled,
-                useGradient: gradientEnabled,
-              ),
-              boxShadow: shadows.overlay,
-              padding: EdgeInsets.all(sp.sp5),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: colors.ink,
-                    ),
-                  ),
-                  if (message != null && message!.isNotEmpty) ...[
-                    SizedBox(height: sp.sp2),
-                    Text(
-                      message!,
-                      style: TextStyle(fontSize: 14, color: colors.ink2),
-                    ),
-                  ],
-                  if (body != null) ...[
-                    SizedBox(height: sp.sp3),
-                    Flexible(child: body!),
-                  ],
-                  SizedBox(height: sp.sp4),
-                  Wrap(
-                    alignment: WrapAlignment.end,
-                    spacing: sp.sp2,
-                    runSpacing: sp.sp2,
-                    children: actions,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+      child: CDialogPanel(
+        title: title,
+        message: message,
+        body: body,
+        actions: actions,
+        maxWidth: width,
+        maxHeight: maxHeight,
+        padding: EdgeInsets.all(sp.sp5),
+        titleGap: sp.sp2,
+        bodyGap: sp.sp3,
+        actionsGap: sp.sp4,
       ),
     );
   }

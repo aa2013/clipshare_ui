@@ -23,6 +23,7 @@ export 'src/widgets/context_menu.dart';
 export 'src/widgets/date_picker.dart';
 export 'src/widgets/device_tag.dart';
 export 'src/widgets/dialog.dart';
+export 'src/widgets/dialog_panel.dart';
 export 'src/widgets/drawer.dart';
 export 'src/widgets/fab.dart';
 export 'src/widgets/fold.dart';

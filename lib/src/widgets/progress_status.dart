@@ -65,7 +65,7 @@ class CProgressStatus extends StatelessWidget {
                 ],
                 if (value != null) ...[
                   SizedBox(width: sp.sp1),
-                  DefaultTextStyle(
+                  DefaultTextStyle.merge(
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,

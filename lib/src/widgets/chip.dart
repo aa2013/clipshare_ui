@@ -78,7 +78,7 @@ class _CChipState extends State<CChip> {
 
     final content = Padding(
       padding: EdgeInsets.symmetric(horizontal: sp.sp3, vertical: sp.sp1),
-      child: DefaultTextStyle(style: textStyle, child: row),
+      child: DefaultTextStyle.merge(style: textStyle, child: row),
     );
 
     return AnimatedContainer(

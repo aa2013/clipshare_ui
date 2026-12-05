@@ -218,8 +218,11 @@ void main() {
       expect(colors.resolveCardGlassBg(false), colors.surface);
       expect(colors.resolveScrim(false), colors.scrimDegraded);
       expect(colors.resolvePanelBg(false), colors.surface2);
-      expect(colors.resolveDialogPanelFrom(false), colors.overlayPanelTintFrom);
-      expect(colors.resolveDialogPanelTo(false), colors.overlayPanelTintTo);
+      final dialogGradient = colors.resolveDialogGradient();
+      expect((dialogGradient as LinearGradient).colors, [
+        colors.overlayPanelTintFrom,
+        colors.overlayPanelTintTo,
+      ]);
 
       final solidBrand = colors.resolveBrandGradient(useGradient: false);
       expect((solidBrand as LinearGradient).colors, [
@@ -391,6 +394,156 @@ void main() {
       expect(taps, 4);
     });
 
+    testWidgets('CButton keeps the theme font family', (tester) async {
+      const family = 'ClipShareTestFont';
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CTheme.light(
+            config: CThemeConfig.standard.copyWith(fontFamily: family),
+          ),
+          home: Scaffold(
+            body: Center(
+              child: CButton(label: '确定', onPressed: () {}),
+            ),
+          ),
+        ),
+      );
+
+      final rich = tester.widget<RichText>(
+        find.descendant(of: find.text('确定'), matching: find.byType(RichText)),
+      );
+      expect(rich.text.style?.fontFamily, family);
+    });
+
+    testWidgets('CButton at the app root keeps the theme font family', (
+      tester,
+    ) async {
+      const family = 'ClipShareTestFont';
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CTheme.light(
+            config: CThemeConfig.standard.copyWith(fontFamily: family),
+          ),
+          builder: (context, child) => Stack(
+            children: [
+              child!,
+              Center(child: CButton(label: 'RootBtn', onPressed: () {})),
+            ],
+          ),
+          home: const SizedBox.shrink(),
+        ),
+      );
+
+      final rich = tester.widget<RichText>(
+        find.descendant(of: find.text('RootBtn'), matching: find.byType(RichText)),
+      );
+      expect(rich.text.style?.fontFamily, family);
+    });
+
+    testWidgets('text widgets keep the ambient font family', (tester) async {
+      const family = 'ClipShareTestFont';
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CTheme.light(
+            config: CThemeConfig.standard.copyWith(fontFamily: family),
+          ),
+          home: Scaffold(
+            body: Column(
+              children: [
+                CButton(label: 'Btn', onPressed: () {}),
+                CChip(label: 'Chip'),
+                CCheckbox<String>(
+                  value: 'a',
+                  checked: true,
+                  label: 'Check',
+                ),
+                CRadio<String>(value: 'r', label: 'Radio'),
+                CSeg(
+                  selectedIndex: 0,
+                  options: const ['SegA', 'SegB'],
+                  onChanged: (_) {},
+                ),
+                CProgressStatus(percent: 32, value: const Text('32%')),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      String? familyOf(String label) {
+        final rich = tester.widget<RichText>(
+          find.descendant(
+            of: find.text(label),
+            matching: find.byType(RichText),
+          ),
+        );
+        return rich.text.style?.fontFamily;
+      }
+
+      for (final label in ['Btn', 'Chip', 'Check', 'Radio', 'SegA', '32%']) {
+        expect(familyOf(label), family, reason: label);
+      }
+    });
+
+    testWidgets('CPopover content keeps the ambient font family', (tester) async {
+      const family = 'ClipShareTestFont';
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CTheme.light(
+            config: CThemeConfig.standard.copyWith(fontFamily: family),
+          ),
+          home: Scaffold(
+            body: CPopover(
+              triggerBuilder: (context, open, toggle) =>
+                  CButton(label: 'Open', onPressed: toggle),
+              contentBuilder: (context, close) => const Text('PopContent'),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      final rich = tester.widget<RichText>(
+        find.descendant(
+          of: find.text('PopContent'),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(rich.text.style?.fontFamily, family);
+    });
+
+    testWidgets('CDialogPanel text keeps the ambient font family', (
+      tester,
+    ) async {
+      const family = 'ClipShareTestFont';
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CTheme.light(
+            config: CThemeConfig.standard.copyWith(fontFamily: family),
+          ),
+          home: Scaffold(
+            body: CDialogPanel(
+              title: 'PanelTitle',
+              message: 'PanelMsg',
+              body: const Text('PanelBody'),
+            ),
+          ),
+        ),
+      );
+
+      for (final label in ['PanelTitle', 'PanelMsg', 'PanelBody']) {
+        final rich = tester.widget<RichText>(
+          find.descendant(
+            of: find.text(label),
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(rich.text.style?.fontFamily, family, reason: label);
+      }
+    });
+
     testWidgets('CSwitch, CCheckbox, CRadio, CSeg, CSlider update state', (
       tester,
     ) async {
@@ -509,6 +662,48 @@ void main() {
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
       expect(dialogOpen, isFalse);
+    });
+
+    testWidgets('CDialogPanel lays out title, body, and actions', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          CDialogPanel(
+            title: 'Panel',
+            message: 'Hint',
+            body: const Text('Body'),
+            actions: [CButton(label: 'OK', onPressed: () {})],
+          ),
+        ),
+      );
+
+      expect(find.text('Panel'), findsOneWidget);
+      expect(find.text('Hint'), findsOneWidget);
+      expect(find.text('Body'), findsOneWidget);
+      expect(find.text('OK'), findsOneWidget);
+      final glass = tester.widget<CGlassSurface>(
+        find.byType(CGlassSurface).first,
+      );
+      expect(glass.useBlur, isFalse);
+      final gradient = glass.gradient! as LinearGradient;
+      expect(gradient.colors.first, isNot(gradient.colors.last));
+      for (final color in gradient.colors) {
+        expect(color.toARGB32() >> 24, 0xFF);
+      }
+      expect(
+        tester.getSize(find.byType(CGlassSurface).first).width,
+        CDialogPanel.defaultMaxWidth,
+      );
+    });
+
+    testWidgets('CDialogPanel omits the action row when empty', (
+      tester,
+    ) async {
+      await tester.pumpWidget(wrap(const CDialogPanel(title: 'Empty')));
+
+      expect(find.text('Empty'), findsOneWidget);
+      expect(find.byType(CButton), findsNothing);
     });
 
     testWidgets('CXferBar fill window tracks value', (tester) async {

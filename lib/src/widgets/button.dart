@@ -22,6 +22,7 @@ class CButton extends StatefulWidget {
     this.onPressed,
     this.size = CButtonSize.md,
     this.tone = CButtonTone.brand,
+    this.hoverColor,
     this.block = false,
   }) : assert(label != null || child != null);
 
@@ -32,6 +33,10 @@ class CButton extends StatefulWidget {
   final VoidCallback? onPressed;
   final CButtonSize size;
   final CButtonTone tone;
+
+  /// 自定义 hover 底色；为空时按 [tone] 取默认值。
+  /// Custom hover background; falls back to the tone default when null.
+  final Color? hoverColor;
   final bool block;
 
   @override
@@ -80,18 +85,22 @@ class _CButtonState extends State<CButton> {
 
     final hoverBg = !enabled
         ? Colors.transparent
-        : switch (widget.tone) {
-            CButtonTone.brand => colors.brandHoverBg,
-            CButtonTone.plain => colors.surface3,
-            CButtonTone.danger => colors.dangerSoft,
-          };
+        : widget.hoverColor ??
+              switch (widget.tone) {
+                CButtonTone.brand => colors.brandHoverBg,
+                CButtonTone.plain => colors.surface3,
+                CButtonTone.danger => colors.dangerSoft,
+              };
 
-    final textStyle = TextStyle(
-      fontSize: fontSize,
-      fontWeight: FontWeight.w500,
-      color: fgColor,
-      height: 1.25,
-    );
+    // 按钮可能出现在 Overlay/Builder 根节点，那里没有主题文本样式，
+    // 直接以主题正文样式为基底，避免继承到 MaterialApp 的 monospace fallback。
+    // Derive from the theme: overlay roots only provide the monospace fallback style.
+    final textStyle = Theme.of(context).textTheme.bodyMedium!.copyWith(
+          fontSize: fontSize,
+          fontWeight: FontWeight.w500,
+          color: fgColor,
+          height: 1.25,
+        );
 
     final children = <Widget>[
       if (widget.leading != null) ...[

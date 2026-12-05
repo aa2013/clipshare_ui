@@ -11,8 +11,6 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.panelBg,
     required this.overlayPanelTintFrom,
     required this.overlayPanelTintTo,
-    required this.dialogPanelFrom,
-    required this.dialogPanelTo,
     required this.ink,
     required this.ink2,
     required this.muted,
@@ -65,8 +63,6 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color panelBg;
   final Color overlayPanelTintFrom;
   final Color overlayPanelTintTo;
-  final Color dialogPanelFrom;
-  final Color dialogPanelTo;
 
   final Color ink;
   final Color ink2;
@@ -125,10 +121,8 @@ class AppColors extends ThemeExtension<AppColors> {
     surface2: Color(0xFFEBEEF2),
     surface3: Color(0xFFE3E7ED),
     panelBg: Color(0xFFDDE1E3),
-    overlayPanelTintFrom: Color(0xFFFFFFFF),
-    overlayPanelTintTo: Color(0xFFEEF2FB),
-    dialogPanelFrom: Color(0xD9F0F5FB),
-    dialogPanelTo: Color(0xD9E8EEFA),
+    overlayPanelTintFrom: Color(0xFFDDE6F6),
+    overlayPanelTintTo: Color(0xFFC5D4F0),
     ink: Color(0xFF1F2329),
     ink2: Color(0xFF4E5969),
     muted: Color(0xFF616D7B),
@@ -181,9 +175,7 @@ class AppColors extends ThemeExtension<AppColors> {
     surface3: Color(0xFF2E343B),
     panelBg: Color(0xFF24292F),
     overlayPanelTintFrom: Color(0xFF2E343E),
-    overlayPanelTintTo: Color(0xFF262A35),
-    dialogPanelFrom: Color(0xD92E343E),
-    dialogPanelTo: Color(0xD9262A35),
+    overlayPanelTintTo: Color(0xFF20252C),
     ink: Color(0xFFECEFF3),
     ink2: Color(0xFFB4BCC6),
     muted: Color(0xFF99A3AF),
@@ -237,12 +229,6 @@ class AppColors extends ThemeExtension<AppColors> {
 
   Color resolvePanelBg(bool useBlur) => useBlur ? panelBg : surface2;
 
-  Color resolveDialogPanelFrom(bool useBlur) =>
-      useBlur ? dialogPanelFrom : overlayPanelTintFrom;
-
-  Color resolveDialogPanelTo(bool useBlur) =>
-      useBlur ? dialogPanelTo : overlayPanelTintTo;
-
   Gradient resolveBrandGradient({
     bool useGradient = true,
     AlignmentGeometry begin = Alignment.topLeft,
@@ -264,14 +250,15 @@ class AppColors extends ThemeExtension<AppColors> {
   }
 
   Gradient resolveDialogGradient({
-    bool useBlur = true,
     bool useGradient = true,
     AlignmentGeometry begin = Alignment.topLeft,
     AlignmentGeometry end = Alignment.bottomRight,
   }) {
-    final from = resolveDialogPanelFrom(useBlur);
-    final to = useGradient ? resolveDialogPanelTo(useBlur) : from;
-    return LinearGradient(begin: begin, end: end, colors: [from, to]);
+    return resolveOverlayGradient(
+      useGradient: useGradient,
+      begin: begin,
+      end: end,
+    );
   }
 
   @override
@@ -283,8 +270,6 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? panelBg,
     Color? overlayPanelTintFrom,
     Color? overlayPanelTintTo,
-    Color? dialogPanelFrom,
-    Color? dialogPanelTo,
     Color? ink,
     Color? ink2,
     Color? muted,
@@ -337,8 +322,6 @@ class AppColors extends ThemeExtension<AppColors> {
       panelBg: panelBg ?? this.panelBg,
       overlayPanelTintFrom: overlayPanelTintFrom ?? this.overlayPanelTintFrom,
       overlayPanelTintTo: overlayPanelTintTo ?? this.overlayPanelTintTo,
-      dialogPanelFrom: dialogPanelFrom ?? this.dialogPanelFrom,
-      dialogPanelTo: dialogPanelTo ?? this.dialogPanelTo,
       ink: ink ?? this.ink,
       ink2: ink2 ?? this.ink2,
       muted: muted ?? this.muted,
@@ -404,8 +387,6 @@ class AppColors extends ThemeExtension<AppColors> {
         other.overlayPanelTintTo,
         t,
       )!,
-      dialogPanelFrom: Color.lerp(dialogPanelFrom, other.dialogPanelFrom, t)!,
-      dialogPanelTo: Color.lerp(dialogPanelTo, other.dialogPanelTo, t)!,
       ink: Color.lerp(ink, other.ink, t)!,
       ink2: Color.lerp(ink2, other.ink2, t)!,
       muted: Color.lerp(muted, other.muted, t)!,
@@ -460,8 +441,6 @@ class AppColors extends ThemeExtension<AppColors> {
     'panelBg': panelBg.toARGB32(),
     'overlayPanelTintFrom': overlayPanelTintFrom.toARGB32(),
     'overlayPanelTintTo': overlayPanelTintTo.toARGB32(),
-    'dialogPanelFrom': dialogPanelFrom.toARGB32(),
-    'dialogPanelTo': dialogPanelTo.toARGB32(),
     'ink': ink.toARGB32(),
     'ink2': ink2.toARGB32(),
     'muted': muted.toARGB32(),
@@ -531,8 +510,6 @@ class AppColors extends ThemeExtension<AppColors> {
         'overlayPanelTintTo',
         fallback.overlayPanelTintTo,
       ),
-      dialogPanelFrom: read('dialogPanelFrom', fallback.dialogPanelFrom),
-      dialogPanelTo: read('dialogPanelTo', fallback.dialogPanelTo),
       ink: read('ink', fallback.ink),
       ink2: read('ink2', fallback.ink2),
       muted: read('muted', fallback.muted),

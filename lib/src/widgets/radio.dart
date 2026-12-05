@@ -292,7 +292,7 @@ class _CRadioState<T> extends State<CRadio<T>> {
                 ),
                 if (labelWidget != null) ...[
                   SizedBox(width: sp.sp2),
-                  DefaultTextStyle(
+                  DefaultTextStyle.merge(
                     style: TextStyle(fontSize: 13, color: textColor),
                     child: labelWidget,
                   ),

@@ -80,7 +80,7 @@ class _CFoldState extends State<CFold> {
                         widget.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: colors.ink2,

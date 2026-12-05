@@ -130,7 +130,10 @@ class _CPopoverState extends State<CPopover> {
           padding: widget.padding ?? EdgeInsets.all(sp.sp1 + 2),
           child: SingleChildScrollView(
             child: DefaultTextStyle(
-              style: TextStyle(fontSize: 13, color: colors.ink),
+              style: Theme.of(overlayContext).textTheme.bodyMedium!.copyWith(
+                fontSize: 13,
+                color: colors.ink,
+              ),
               child: widget.contentBuilder(overlayContext, _close),
             ),
           ),

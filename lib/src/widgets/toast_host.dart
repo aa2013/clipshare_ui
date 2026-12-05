@@ -426,7 +426,10 @@ class _ToastBubble extends StatelessWidget {
           Flexible(
             child: Text(
               item.message,
-              style: TextStyle(fontSize: 13, color: colors.ink),
+              style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                fontSize: 13,
+                color: colors.ink,
+              ),
             ),
           ),
           for (final action in item.actions)
@@ -480,7 +483,7 @@ class _ToastCountdownRing extends StatelessWidget {
           ),
           Text(
             '$seconds',
-            style: TextStyle(
+            style: Theme.of(context).textTheme.bodyMedium!.copyWith(
               fontSize: fontSize,
               height: 1,
               fontWeight: FontWeight.w500,

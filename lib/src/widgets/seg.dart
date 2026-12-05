@@ -185,7 +185,7 @@ class _SegItemState extends State<_SegItem> {
           child: AnimatedDefaultTextStyle(
             duration: motion.micro,
             curve: motion.ease,
-            style: TextStyle(
+            style: Theme.of(context).textTheme.bodyMedium!.copyWith(
               fontSize: 13,
               fontWeight: widget.selected ? FontWeight.w500 : FontWeight.w400,
               color: fgColor,
