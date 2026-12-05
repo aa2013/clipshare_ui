@@ -12,6 +12,7 @@ class CListRow extends StatelessWidget {
     this.icon,
     this.action,
     this.onTap,
+    this.onTapDown,
     this.hoverable = false,
     this.ripple,
     this.padding,
@@ -21,6 +22,7 @@ class CListRow extends StatelessWidget {
   final Widget? icon;
   final Widget? action;
   final VoidCallback? onTap;
+  final GestureTapDownCallback? onTapDown;
   final bool hoverable;
   final bool? ripple;
   final EdgeInsetsGeometry? padding;
@@ -75,6 +77,7 @@ class CListRow extends StatelessWidget {
       hoverTint: colors.stateHover,
       splashColor: enableRipple ? colors.ink.withValues(alpha: 0.12) : null,
       onTap: onTap,
+      onTapDown: onTapDown,
       padding: resolvedPadding,
       child: rowContent,
     );

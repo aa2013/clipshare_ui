@@ -9,6 +9,7 @@ class CRowTile extends StatefulWidget {
     super.key,
     required this.child,
     this.onTap,
+    this.onTapDown,
     this.radius,
     this.height,
     this.minHeight,
@@ -23,6 +24,7 @@ class CRowTile extends StatefulWidget {
 
   final Widget child;
   final VoidCallback? onTap;
+  final GestureTapDownCallback? onTapDown;
 
   final BorderRadius? radius;
   final double? height;
@@ -80,6 +82,7 @@ class _CRowTileState extends State<CRowTile> {
         hoverColor: Colors.transparent,
         onHover: trackHover ? _handleHover : null,
         onTap: widget.onTap,
+        onTapDown: widget.onTapDown,
         child: content,
       ),
     );
