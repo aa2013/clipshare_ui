@@ -177,7 +177,7 @@ void main() {
           await tester.pumpAndSettle();
           final rect = tester.getRect(panel);
           if (label == 'Copy') {
-            expect(rect.width, 180);
+            expect(rect.width, CContextMenuPanel.defaultMinWidth);
           } else {
             expect(rect.width, greaterThan(260));
           }

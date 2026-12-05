@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../theme/theme_context.dart';
 import 'glass_surface.dart';
@@ -36,8 +37,12 @@ class CContextMenuPanel extends StatelessWidget {
     super.key,
     required this.entries,
     required this.onDismiss,
-    this.minWidth = 180,
+    this.minWidth = defaultMinWidth,
   });
+
+  static const double defaultMinWidth = 150;
+
+  static const double _adaptiveExtraWidth = 5;
 
   final List<CMenuEntry> entries;
   final VoidCallback onDismiss;
@@ -114,7 +119,7 @@ class CContextMenuPanel extends StatelessWidget {
             panelKey.currentContext?.findRenderObject() as RenderBox?;
         final panelSize = panelBox != null && panelBox.hasSize
             ? panelBox.size
-            : const Size(180, 240);
+            : const Size(CContextMenuPanel.defaultMinWidth, 240);
         // 菜单始终以某个角对齐指针：正向放不下就反向展开，两端都放不下时
         // 选择空间更大的一侧，仍保持角锚定。
         // The menu always anchors a corner to the pointer: when it does not fit
@@ -200,7 +205,8 @@ class CContextMenuPanel extends StatelessWidget {
         minWidth: minWidth.clamp(0.0, maxWidth),
         maxWidth: maxWidth,
       ),
-      child: IntrinsicWidth(
+      child: _IntrinsicWidthPlus(
+        extra: _adaptiveExtraWidth,
         child: CGlassSurface(
           borderRadius: radii.borderMd,
           boxShadow: shadows.pop,
@@ -298,4 +304,79 @@ double _resolveMenuOffset({
   final spaceBefore = pointer;
   final spaceAfter = viewport - pointer;
   return spaceAfter >= spaceBefore ? pointer : pointer - extent;
+}
+
+/// 固有宽度加固定余量。
+/// Adds a fixed amount to the intrinsic width.
+class _IntrinsicWidthPlus extends SingleChildRenderObjectWidget {
+  const _IntrinsicWidthPlus({required this.extra, super.child});
+
+  final double extra;
+
+  @override
+  _RenderIntrinsicWidthPlus createRenderObject(BuildContext context) {
+    return _RenderIntrinsicWidthPlus(extra: extra);
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderIntrinsicWidthPlus renderObject,
+  ) {
+    renderObject.extra = extra;
+  }
+}
+
+class _RenderIntrinsicWidthPlus extends RenderProxyBox {
+  _RenderIntrinsicWidthPlus({required this.extra});
+
+  double extra;
+
+  BoxConstraints _childConstraints(RenderBox child, BoxConstraints constraints) {
+    if (constraints.hasTightWidth) {
+      return constraints;
+    }
+    final width = constraints.constrainWidth(
+      child.getMaxIntrinsicWidth(constraints.maxHeight) + extra,
+    );
+    return constraints.copyWith(minWidth: width, maxWidth: width);
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) {
+    if (child == null) {
+      return 0.0;
+    }
+    return child!.getMaxIntrinsicWidth(height) + extra;
+  }
+
+  @override
+  double computeMaxIntrinsicWidth(double height) {
+    return computeMinIntrinsicWidth(height);
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final child = this.child;
+    if (child == null) {
+      return constraints.smallest;
+    }
+    return ChildLayoutHelper.dryLayoutChild(
+      child,
+      _childConstraints(child, constraints),
+    );
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    size = ChildLayoutHelper.layoutChild(
+      child,
+      _childConstraints(child, constraints),
+    );
+  }
 }
