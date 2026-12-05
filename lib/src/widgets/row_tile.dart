@@ -61,11 +61,28 @@ class _CRowTileState extends State<CRowTile> {
   Widget build(BuildContext context) {
     final motion = context.cMotion;
     final radius = widget.radius;
+    final trackHover =
+        widget.hoverTint != null || widget.onHoverChanged != null;
 
     Widget content = widget.child;
     if (widget.padding != null) {
       content = Padding(padding: widget.padding!, child: content);
     }
+    content = Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: radius,
+        splashFactory: widget.splashColor != null
+            ? InkRipple.splashFactory
+            : NoSplash.splashFactory,
+        splashColor: widget.splashColor ?? Colors.transparent,
+        highlightColor: Colors.transparent,
+        hoverColor: Colors.transparent,
+        onHover: trackHover ? _handleHover : null,
+        onTap: widget.onTap,
+        child: content,
+      ),
+    );
 
     if (widget.animated) {
       final hoverTint = widget.hoverTint;
@@ -118,23 +135,6 @@ class _CRowTileState extends State<CRowTile> {
       content = SizedBox(height: widget.height, child: content);
     }
 
-    final trackHover =
-        widget.hoverTint != null || widget.onHoverChanged != null;
-
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        borderRadius: radius,
-        splashFactory: widget.splashColor != null
-            ? InkRipple.splashFactory
-            : NoSplash.splashFactory,
-        splashColor: widget.splashColor ?? Colors.transparent,
-        highlightColor: Colors.transparent,
-        hoverColor: Colors.transparent,
-        onHover: trackHover ? _handleHover : null,
-        onTap: widget.onTap,
-        child: content,
-      ),
-    );
+    return content;
   }
 }
