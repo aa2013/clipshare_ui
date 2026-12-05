@@ -51,4 +51,12 @@ void main() {
     await tester.enterText(find.byType(EditableText), 'abc');
     expect(value, 'abc');
   });
+
+  testWidgets('点击输入区触发 onTap', (tester) async {
+    // Tapping the input reports through onTap.
+    var taps = 0;
+    await tester.pumpWidget(_wrap(CInput(onTap: () => taps++)));
+    await tester.tap(find.byType(EditableText));
+    expect(taps, 1);
+  });
 }

@@ -16,6 +16,7 @@ class CInput extends StatefulWidget {
     this.mono = false,
     this.multiline = false,
     this.enabled = true,
+    this.onTap,
     this.onChanged,
     this.onSubmitted,
   });
@@ -29,6 +30,10 @@ class CInput extends StatefulWidget {
   /// 行尾插槽，例如清空按钮。
   /// Trailing slot, e.g. a clear button.
   final Widget? trailing;
+
+  /// 点击输入区回调。
+  /// Called when the input area is tapped.
+  final VoidCallback? onTap;
 
   final bool mono;
   final bool multiline;
@@ -110,6 +115,7 @@ class _CInputState extends State<CInput> {
               enabled: widget.enabled,
               minLines: widget.multiline ? 3 : 1,
               maxLines: widget.multiline ? 6 : 1,
+              onTap: widget.onTap,
               onChanged: widget.onChanged,
               onSubmitted: widget.onSubmitted,
               style: TextStyle(
