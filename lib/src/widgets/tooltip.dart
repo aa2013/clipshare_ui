@@ -14,15 +14,17 @@ enum CTooltipPlacement { above, below, left, right }
 class CTooltip extends StatefulWidget {
   const CTooltip({
     super.key,
-    required this.message,
+    this.message,
     required this.child,
     this.rich,
-    this.placement = CTooltipPlacement.above,
+    this.placement = CTooltipPlacement.below,
     this.waitDuration = const Duration(milliseconds: 120),
     this.disabled = false,
   });
 
-  final String message;
+  /// 提示文案，为空或 null 时不显示。
+  /// Tooltip text; hidden when null or empty.
+  final String? message;
   final Widget child;
   final CTooltipPlacement placement;
   final Duration waitDuration;
@@ -49,7 +51,8 @@ class _CTooltipState extends State<CTooltip> {
   bool get _open => _entry != null;
 
   void _show() {
-    if (widget.disabled || (widget.message.isEmpty && widget.rich == null)) {
+    final message = widget.message;
+    if (widget.disabled || ((message == null || message.isEmpty) && widget.rich == null)) {
       return;
     }
     _placement = widget.placement;
@@ -159,7 +162,7 @@ class _CTooltipState extends State<CTooltip> {
                 child:
                     widget.rich ??
                     Text(
-                      widget.message,
+                      widget.message ?? '',
                       style: TextStyle(
                         fontSize: 12,
                         color: colors.ink,
@@ -179,7 +182,13 @@ class _CTooltipState extends State<CTooltip> {
     return MouseRegion(
       onEnter: (_) => _show(),
       onExit: (_) => _hide(),
-      child: CompositedTransformTarget(link: _link, child: widget.child),
+      child: GestureDetector(
+        // 触屏长按触发，补齐无 hover 平台的提示入口。
+        // Long press trigger for touch platforms without hover.
+        onLongPressStart: (_) => _show(),
+        onLongPressEnd: (_) => _hide(),
+        child: CompositedTransformTarget(link: _link, child: widget.child),
+      ),
     );
   }
 

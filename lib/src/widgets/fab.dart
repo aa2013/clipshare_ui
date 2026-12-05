@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
+import 'tooltip.dart';
 
 /// 悬浮操作按钮。
 /// Floating action button.
@@ -74,7 +75,7 @@ class _CFabState extends State<CFab> {
     );
 
     if (widget.tooltip != null) {
-      fab = Tooltip(message: widget.tooltip!, child: fab);
+      fab = CTooltip(message: widget.tooltip!, child: fab);
     }
 
     return Semantics(button: true, enabled: enabled, child: fab);

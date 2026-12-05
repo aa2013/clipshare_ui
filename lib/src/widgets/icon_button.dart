@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 import 'button.dart';
+import 'tooltip.dart';
 
 /// 图标按钮尺寸预设。
 /// Icon button size presets.
@@ -94,7 +95,7 @@ class _CIconButtonState extends State<CIconButton> {
     );
 
     if (widget.tooltip != null) {
-      button = Tooltip(message: widget.tooltip!, child: button);
+      button = CTooltip(message: widget.tooltip!, child: button);
     }
 
     return Semantics(

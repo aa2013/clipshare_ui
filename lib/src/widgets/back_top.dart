@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 import 'glass_surface.dart';
+import 'tooltip.dart';
 
 /// 毛玻璃圆形回到顶部按钮。
 /// Glass circular back-to-top button.
@@ -72,7 +73,7 @@ class _CBackTopState extends State<CBackTop> {
         opacity: _visible ? 1.0 : 0.0,
         duration: motion.microLg,
         curve: motion.ease,
-        child: Tooltip(
+        child: CTooltip(
           message: widget.tooltip,
           child: CGlassSurface(
             borderRadius: radii.borderFull,
