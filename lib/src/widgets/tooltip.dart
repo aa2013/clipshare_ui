@@ -48,6 +48,10 @@ class _CTooltipState extends State<CTooltip> {
   Timer? _timer;
   late CTooltipPlacement _placement;
 
+  /// 首次布局完成并确定最终方位前保持透明，避免默认方位先闪一帧。
+  /// Stay transparent until the first layout resolves the final placement, avoiding a one-frame flash.
+  var _ready = false;
+
   bool get _open => _entry != null;
 
   void _show() {
@@ -63,6 +67,7 @@ class _CTooltipState extends State<CTooltip> {
       return;
     }
     _placement = widget.placement;
+    _ready = false;
     _timer = Timer(widget.waitDuration, () {
       if (!mounted || _entry != null) {
         return;
@@ -93,9 +98,15 @@ class _CTooltipState extends State<CTooltip> {
   }
 
   void _flipIfNeeded() {
+    if (!mounted || !_open) return;
     final box = context.findRenderObject() as RenderBox?;
     final tip = _tipKey.currentContext?.findRenderObject() as RenderBox?;
-    if (!mounted || box == null || tip == null || !tip.hasSize) return;
+    if (box == null || tip == null || !tip.hasSize) {
+      // 布局尚未完成时重试，期间保持透明。
+      // Retry while layout is incomplete; keep the panel transparent meanwhile.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _flipIfNeeded());
+      return;
+    }
     final origin = box.localToGlobal(Offset.zero);
     final screen = MediaQuery.sizeOf(context);
     final room = (
@@ -128,10 +139,15 @@ class _CTooltipState extends State<CTooltip> {
             ? CTooltipPlacement.left
             : _placement,
     };
-    if (flipped != _placement && _open) {
-      setState(() => _placement = flipped);
-      _entry!.markNeedsBuild();
+    final reveal = !_ready;
+    if (flipped == _placement && !reveal) {
+      return;
     }
+    setState(() {
+      _placement = flipped;
+      _ready = true;
+    });
+    _entry?.markNeedsBuild();
   }
 
   Widget _buildPanel(BuildContext overlayContext) {
@@ -174,32 +190,35 @@ class _CTooltipState extends State<CTooltip> {
             child: const SizedBox.expand(),
           ),
         ),
-        IgnorePointer(
-          child: CompositedTransformFollower(
-            link: _link,
-            targetAnchor: target,
-            followerAnchor: follower,
-            offset: offset,
-            showWhenUnlinked: false,
-            child: Material(
-              type: MaterialType.transparency,
-              child: CGlassSurface(
-                key: _tipKey,
-                small: true,
-                borderRadius: radii.borderMd,
-                color: colors.glassBg,
-                boxShadow: shadows.pop,
-                padding: EdgeInsets.symmetric(horizontal: sp.sp3, vertical: 6),
-                child:
-                    widget.rich ??
-                    Text(
-                      widget.message ?? '',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: colors.ink,
-                        height: 1.35,
+        Opacity(
+          opacity: _ready ? 1 : 0,
+          child: IgnorePointer(
+            child: CompositedTransformFollower(
+              link: _link,
+              targetAnchor: target,
+              followerAnchor: follower,
+              offset: offset,
+              showWhenUnlinked: false,
+              child: Material(
+                type: MaterialType.transparency,
+                child: CGlassSurface(
+                  key: _tipKey,
+                  small: true,
+                  borderRadius: radii.borderMd,
+                  color: colors.glassBg,
+                  boxShadow: shadows.pop,
+                  padding: EdgeInsets.symmetric(horizontal: sp.sp3, vertical: 6),
+                  child:
+                      widget.rich ??
+                      Text(
+                        widget.message ?? '',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colors.ink,
+                          height: 1.35,
+                        ),
                       ),
-                    ),
+                ),
               ),
             ),
           ),
