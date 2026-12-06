@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../theme/theme_context.dart';
 import 'glass_backdrop.dart';
@@ -178,14 +180,36 @@ class _CGlassShadowPainter extends CustomPainter {
 
 /// 从预模糊背景图采样当前区域并绘制。
 /// Samples the pre-blurred backdrop image for the current area.
-class _CGlassStaticBackdrop extends LeafRenderObjectWidget {
+class _CGlassStaticBackdrop extends StatelessWidget {
   const _CGlassStaticBackdrop({required this.scope});
 
   final CGlassBackdropScope scope;
 
   @override
+  Widget build(BuildContext context) {
+    // 采样区域取决于绘制时的全局位置；滚动只平移合成图层、不会重绘，
+    // 需要订阅滚动位置，让玻璃面在相对背景移动时重新采样。
+    // The sampled region depends on the paint-time global position; scrolling
+    // only translates composited layers, so the surface must resample on scroll.
+    return _CGlassStaticBackdropBox(
+      scope: scope,
+      scrollPosition: Scrollable.maybeOf(context)?.position,
+    );
+  }
+}
+
+class _CGlassStaticBackdropBox extends LeafRenderObjectWidget {
+  const _CGlassStaticBackdropBox({
+    required this.scope,
+    required this.scrollPosition,
+  });
+
+  final CGlassBackdropScope scope;
+  final ScrollPosition? scrollPosition;
+
+  @override
   RenderObject createRenderObject(BuildContext context) {
-    return _RenderCGlassStaticBackdrop(scope);
+    return _RenderCGlassStaticBackdrop(scope, scrollPosition);
   }
 
   @override
@@ -193,16 +217,37 @@ class _CGlassStaticBackdrop extends LeafRenderObjectWidget {
     BuildContext context,
     _RenderCGlassStaticBackdrop renderObject,
   ) {
-    renderObject.scope = scope;
+    renderObject
+      ..scope = scope
+      ..scrollPosition = scrollPosition;
   }
 }
 
 /// 按全局坐标截取背景图的对应区域绘制。
 /// Draws the matching image region based on global coordinates.
+///
+/// 采样区域与全局位置绑定，而图层平移（滚动、布局位移、祖先变换）不会触发重绘，
+/// 采样区会停留在旧位置。因此需要监听滚动位置，并在每帧结束后比对绘制时的
+/// 全局位置作为兜底，位置变化即重绘。
+/// The sampled region is tied to the global position, but layer translation
+/// (scrolling, layout shifts, ancestor transforms) does not repaint; without
+/// correction the surface keeps sampling the stale region. Listen to the scroll
+/// position and, as a fallback, compare the global position after each frame.
 class _RenderCGlassStaticBackdrop extends RenderBox {
-  _RenderCGlassStaticBackdrop(this._scope);
+  _RenderCGlassStaticBackdrop(this._scope, ScrollPosition? scrollPosition)
+    : _scrollPosition = scrollPosition {
+    _scrollPosition?.addListener(_handlePositionChanged);
+  }
 
   CGlassBackdropScope _scope;
+
+  ScrollPosition? _scrollPosition;
+
+  /// 上一次绘制时使用的全局位置，为空表示尚未绘制过。
+  /// Global position used by the last paint; null before the first paint.
+  Offset? _paintedGlobalOffset;
+
+  bool _positionCheckScheduled = false;
 
   set scope(CGlassBackdropScope value) {
     if (identical(value, _scope)) {
@@ -210,6 +255,53 @@ class _RenderCGlassStaticBackdrop extends RenderBox {
     }
     _scope = value;
     markNeedsPaint();
+  }
+
+  set scrollPosition(ScrollPosition? value) {
+    if (identical(value, _scrollPosition)) {
+      return;
+    }
+    _scrollPosition?.removeListener(_handlePositionChanged);
+    _scrollPosition = value;
+    _scrollPosition?.addListener(_handlePositionChanged);
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _schedulePositionCheck();
+  }
+
+  @override
+  void dispose() {
+    _scrollPosition?.removeListener(_handlePositionChanged);
+    super.dispose();
+  }
+
+  void _handlePositionChanged() {
+    markNeedsPaint();
+  }
+
+  /// 每帧结束后比对当前全局位置与绘制时的位置，发现移动就重绘。
+  /// Compares the global position with the painted one after each frame.
+  void _schedulePositionCheck() {
+    if (_positionCheckScheduled || !attached) {
+      return;
+    }
+    _positionCheckScheduled = true;
+    SchedulerBinding.instance.addPostFrameCallback(_checkPositionAfterFrame);
+  }
+
+  void _checkPositionAfterFrame(Duration _) {
+    _positionCheckScheduled = false;
+    if (!attached) {
+      return;
+    }
+    final painted = _paintedGlobalOffset;
+    if (painted != null && localToGlobal(Offset.zero) != painted) {
+      markNeedsPaint();
+    }
+    _schedulePositionCheck();
   }
 
   @override
@@ -221,14 +313,17 @@ class _RenderCGlassStaticBackdrop extends RenderBox {
   void paint(PaintingContext context, Offset offset) {
     final image = _scope.image;
     if (image.debugDisposed || size.isEmpty) {
+      _paintedGlobalOffset = null;
       return;
     }
     final originContext = _scope.originKey.currentContext;
     final originObject = originContext?.findRenderObject();
     if (originObject is! RenderBox || !originObject.attached) {
+      _paintedGlobalOffset = null;
       return;
     }
     final global = localToGlobal(Offset.zero);
+    _paintedGlobalOffset = global;
     final origin = originObject.localToGlobal(Offset.zero);
     final dpr = _scope.dpr;
     final source = Rect.fromLTWH(
