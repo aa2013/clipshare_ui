@@ -1,5 +1,6 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -48,6 +49,15 @@ Widget _popover({Widget? content, bool alignEnd = false}) {
 
 void main() {
   final panel = find.byType(CGlassSurface);
+
+  /// 断言浮层内的某个选项标签未被省略号截断。
+  /// Asserts an option label inside the open menu is not ellipsized.
+  void expectNotTruncated(WidgetTester tester, String label) {
+    final text = find.descendant(of: panel, matching: find.text(label));
+    expect(text, findsOneWidget, reason: label);
+    final paragraph = tester.renderObject<RenderParagraph>(text);
+    expect(paragraph.didExceedMaxLines, isFalse, reason: '$label truncated');
+  }
 
   for (final brightness in Brightness.values) {
     group('${brightness.name} menu widths', () {
@@ -123,6 +133,110 @@ void main() {
           await tester.sendKeyEvent(LogicalKeyboardKey.escape);
           await tester.pumpAndSettle();
         }
+      });
+
+      testWidgets('select shifts left instead of clipping on a narrow screen', (
+        tester,
+      ) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(393, 800);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        const options = [
+          CSelectOption(
+            value: 1,
+            label: '跟随系统',
+            icon: Icon(Icons.brightness_auto_outlined),
+          ),
+          CSelectOption(
+            value: 2,
+            label: '亮色',
+            icon: Icon(Icons.light_mode_outlined),
+          ),
+          CSelectOption(
+            value: 3,
+            label: '暗色',
+            icon: Icon(Icons.dark_mode_outlined),
+          ),
+        ];
+        await tester.pumpWidget(
+          _wrap(
+            Stack(
+              children: [
+                Positioned(
+                  left: 281,
+                  top: 40,
+                  width: 96,
+                  child: _select(options: options),
+                ),
+              ],
+            ),
+            brightness,
+          ),
+        );
+        await tester.tap(find.byType(CSelect<int>));
+        await tester.pumpAndSettle();
+        final rect = tester.getRect(panel);
+        expect(rect.width, greaterThanOrEqualTo(120));
+        expect(rect.left, greaterThanOrEqualTo(8));
+        expect(rect.right, lessThanOrEqualTo(385));
+        // 贴右触发器时菜单整体左移，而不是被压窄。
+        expect(rect.left, lessThan(281));
+        for (final option in options) {
+          expectNotTruncated(tester, option.label);
+        }
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(panel, findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('icon options reserve the icon slot in the menu width', (
+        tester,
+      ) async {
+        const label = 'A much longer option for a desktop menu';
+        const options = [
+          CSelectOption(
+            value: 1,
+            label: label,
+            icon: Icon(Icons.brightness_auto_outlined),
+          ),
+        ];
+        await tester.pumpWidget(
+          _wrap(
+            Stack(
+              children: [
+                Positioned(
+                  left: 20,
+                  top: 40,
+                  width: 96,
+                  child: _select(options: options),
+                ),
+              ],
+            ),
+            brightness,
+          ),
+        );
+        await tester.tap(find.byType(CSelect<int>));
+        await tester.pumpAndSettle();
+        final rect = tester.getRect(panel);
+        final painter = TextPainter(
+          text: const TextSpan(
+            text: label,
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+          ),
+          textDirection: TextDirection.ltr,
+          textScaler: TextScaler.noScaling,
+        )..layout();
+        final labelWidth = painter.width;
+        painter.dispose();
+        // 图标槽 20 + 图标间距 8 + 行左右内边距 24 + 面板内边距 12
+        expect(rect.width, greaterThanOrEqualTo(labelWidth + 64));
+        expect(rect.right, lessThanOrEqualTo(792));
+        expectNotTruncated(tester, label);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
       });
 
       testWidgets('empty select sizes to its message', (tester) async {

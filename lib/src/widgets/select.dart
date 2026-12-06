@@ -51,8 +51,15 @@ class CSelect<T> extends StatefulWidget {
 
 class _CSelectState<T> extends State<CSelect<T>> {
   static const double _edge = 8.0;
+  static const double _minPopWidth = 120.0;
   static const double _minPopHeight = 120.0;
   static const double _maxPopHeight = 280.0;
+  static const double _panelPadding = 6.0;
+  static const double _menuGap = 4.0;
+
+  /// 菜单项图标槽宽度：同时容纳 16 图标与 20 自定义徽标，参与浮层宽度估算。
+  /// Option icon slot width: fits both 16px icons and 20px custom badges, and feeds the width estimate.
+  static const double _optionIconSlot = 20.0;
 
   final LayerLink _link = LayerLink();
   final GlobalKey _panelKey = GlobalKey();
@@ -150,7 +157,6 @@ class _CSelectState<T> extends State<CSelect<T>> {
     final box = context.findRenderObject() as RenderBox?;
     final triggerWidth = box?.size.width ?? 120;
     final triggerOrigin = box?.localToGlobal(Offset.zero) ?? Offset.zero;
-    final triggerLeft = triggerOrigin.dx;
     final triggerTop = triggerOrigin.dy;
     final triggerBottom = triggerTop + (box?.size.height ?? 32);
     _rowKeys.clear();
@@ -172,7 +178,9 @@ class _CSelectState<T> extends State<CSelect<T>> {
         );
         final textStyle = Theme.of(ctx).textTheme.bodyMedium!
             .copyWith(fontSize: 13);
-        double labelWidth = 0;
+        // 最宽一行的内容宽度：标签加图标槽，需与 _SelectOptionRow 的布局保持一致。
+        // Widest row content: label plus icon slot, kept in sync with the layout in _SelectOptionRow.
+        var rowWidth = 0.0;
         for (final option in widget.options) {
           painter.text = TextSpan(
             text: option.label,
@@ -183,31 +191,56 @@ class _CSelectState<T> extends State<CSelect<T>> {
             ),
           );
           painter.layout();
-          labelWidth = math.max(labelWidth, painter.width);
+          final iconWidth = option.icon == null
+              ? 0.0
+              : _optionIconSlot + sp.sp2;
+          rowWidth = math.max(rowWidth, painter.width + iconWidth);
         }
         if (widget.options.isEmpty) {
           painter.text = TextSpan(text: widget.emptyText, style: textStyle);
           painter.layout();
-          labelWidth = painter.width;
+          rowWidth = painter.width;
         }
         painter.dispose();
-        final contentWidth = labelWidth + 12 + sp.sp4 + sp.sp2;
-        final availableWidth = math.max(
-          0.0,
-          MediaQuery.sizeOf(ctx).width - triggerLeft - 8,
-        );
+        final contentWidth = rowWidth + sp.sp4 + sp.sp2 + _panelPadding * 2;
+
+        // 浮层在 Overlay 空间排布；外层布局（如标题栏）可能偏移 Overlay，统一换算到 Overlay 坐标。
+        // The overlay lays out in Overlay space; outer layout (e.g. a title bar) may offset it, so convert.
+        final overlayBox = overlay.context.findRenderObject() as RenderBox?;
+        final viewport = overlayBox?.size ?? MediaQuery.sizeOf(ctx);
+        final triggerBox = context.findRenderObject() as RenderBox?;
+        final triggerRect = triggerBox != null && overlayBox != null
+            ? MatrixUtils.transformRect(
+                triggerBox.getTransformTo(overlayBox),
+                Offset.zero & triggerBox.size,
+              )
+            : Rect.fromLTWH(
+                triggerOrigin.dx,
+                triggerOrigin.dy,
+                triggerWidth,
+                triggerBottom - triggerTop,
+              );
+
+        final maxMenuWidth = math.max(0.0, viewport.width - _edge * 2);
         final menuWidth = math.min(
-          math.max(120.0, math.max(triggerWidth, contentWidth)),
-          availableWidth,
+          math.max(_minPopWidth, math.max(triggerRect.width, contentWidth)),
+          maxMenuWidth,
         );
-        final viewportHeight = MediaQuery.sizeOf(ctx).height;
+        // 优先与触发器左缘对齐；贴近屏幕右侧时整体左移，保证两端都在安全边距内。
+        // Prefer left alignment with the trigger; shift left near the right edge so both sides stay inside.
+        final preferredLeft = triggerRect.left;
+        final left = preferredLeft.clamp(
+          _edge,
+          math.max(_edge, viewport.width - menuWidth - _edge),
+        );
+
         final panelBox =
             _panelKey.currentContext?.findRenderObject() as RenderBox?;
         final panelHeight = panelBox != null && panelBox.hasSize
             ? panelBox.size.height
             : _maxPopHeight;
-        final spaceBelow = viewportHeight - triggerBottom - _edge;
-        final spaceAbove = triggerTop - _edge;
+        final spaceBelow = viewport.height - triggerRect.bottom - _edge;
+        final spaceAbove = triggerRect.top - _edge;
         final flip =
             spaceBelow < math.min(panelHeight, _minPopHeight) &&
             spaceAbove > spaceBelow;
@@ -229,7 +262,10 @@ class _CSelectState<T> extends State<CSelect<T>> {
               showWhenUnlinked: false,
               targetAnchor: flip ? Alignment.topLeft : Alignment.bottomLeft,
               followerAnchor: flip ? Alignment.bottomLeft : Alignment.topLeft,
-              offset: Offset(0, flip ? -4 : 4),
+              offset: Offset(
+                left - preferredLeft,
+                flip ? -_menuGap : _menuGap,
+              ),
               child: Material(
                 type: MaterialType.transparency,
                 child: ConstrainedBox(
@@ -259,7 +295,7 @@ class _CSelectState<T> extends State<CSelect<T>> {
                       key: _panelKey,
                       borderRadius: radii.borderMd,
                       boxShadow: shadows.pop,
-                      padding: const EdgeInsets.all(6),
+                      padding: const EdgeInsets.all(_panelPadding),
                       child: widget.options.isEmpty
                           ? Padding(
                               padding: EdgeInsets.all(sp.sp3),
@@ -596,16 +632,20 @@ class _SelectOptionRow<T> extends StatelessWidget {
             child: Row(
               children: [
                 if (option.icon != null) ...[
-                  IconTheme(
-                    data: IconThemeData(
-                      size: sp.iconSm,
-                      color: selected ? colors.brand : colors.ink2,
+                  SizedBox(
+                    width: _CSelectState._optionIconSlot,
+                    height: _CSelectState._optionIconSlot,
+                    child: IconTheme(
+                      data: IconThemeData(
+                        size: sp.iconSm,
+                        color: selected ? colors.brand : colors.ink2,
+                      ),
+                      child: option.icon!,
                     ),
-                    child: option.icon!,
                   ),
                   SizedBox(width: sp.sp2),
                 ],
-                Expanded(
+                Flexible(
                   child: Text(
                     option.label,
                     maxLines: 1,
