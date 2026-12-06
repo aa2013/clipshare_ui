@@ -1,31 +1,42 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
-import 'overlay.dart';
+import 'tooltip.dart';
 
-/// 右侧滑出抽屉。
-/// Right-edge sliding drawer.
-class CDrawer extends StatelessWidget {
-  const CDrawer({
+/// 抽屉面板：不透明渐变底 + 标题/正文/底栏，不含遮罩与进出场。
+/// Drawer panel with an opaque gradient surface; renders no scrim or transition.
+///
+/// 只负责面板本身，由调用方放入浮层或现有多抽屉容器。
+/// Renders the panel only; the caller places it in an overlay or multi-drawer host.
+class CDrawerPanel extends StatelessWidget {
+  const CDrawerPanel({
     super.key,
-    required this.open,
     required this.title,
     required this.child,
     this.footer,
     this.onClose,
-    this.wide = false,
-    this.useBlur,
-    this.useGradient,
+    this.closeTooltip,
   });
 
-  final bool open;
+  /// 面板标题。
+  /// Panel title.
   final String title;
+
+  /// 正文内容；高度受限时由调用方自行提供滚动。
+  /// Body content; the caller provides scrolling when height is constrained.
   final Widget child;
+
+  /// 底部操作区，为空时不渲染。
+  /// Footer area; omitted when null.
   final Widget? footer;
+
+  /// 关闭回调；传入时在标题行右侧显示关闭按钮。
+  /// Close callback; shows a close button in the title row when non-null.
   final VoidCallback? onClose;
-  final bool wide;
-  final bool? useBlur;
-  final bool? useGradient;
+
+  /// 关闭按钮的提示文案，为空时不展示 Tooltip。
+  /// Tooltip text for the close button; hidden when null.
+  final String? closeTooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -33,77 +44,66 @@ class CDrawer extends StatelessWidget {
     final radii = context.cRadii;
     final sp = context.cSpacings;
     final shadows = context.cShadows;
-    final motion = context.cMotion;
     final material = context.cMaterial;
-    final gradientEnabled = material.resolveGradient(useGradient);
-
-    return COverlay(
-      open: open,
-      variant: COverlayVariant.drawer,
-      onClose: onClose,
-      useBlur: useBlur,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final panelWidth = wide
-              ? (constraints.maxWidth * 0.8).clamp(320.0, 760.0)
-              : 400.0.clamp(0.0, constraints.maxWidth - sp.sp4);
-
-          return Stack(
-            children: [
-              AnimatedPositioned(
-                duration: motion.overlay,
-                curve: motion.ease,
-                top: sp.sp2,
-                bottom: sp.sp2,
-                right: open ? sp.sp2 : -(panelWidth + sp.sp4),
-                width: panelWidth,
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: colors.resolveOverlayGradient(
-                      useGradient: gradientEnabled,
+    final gradientEnabled = material.resolveGradient(null);
+    final closeTooltipText = closeTooltip;
+    Widget? closeButton;
+    if (onClose != null) {
+      final button = IconButton(
+        onPressed: onClose,
+        icon: const Icon(Icons.close, size: 20),
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(
+          minWidth: 32,
+          minHeight: 32,
+        ),
+      );
+      closeButton = closeTooltipText == null || closeTooltipText.isEmpty
+          ? button
+          : CTooltip(message: closeTooltipText, child: button);
+    }
+    return Container(
+      decoration: BoxDecoration(
+        gradient: colors.resolveOverlayGradient(useGradient: gradientEnabled),
+        borderRadius: radii.borderOverlay,
+        boxShadow: shadows.overlay,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(sp.sp5, sp.sp4, sp.sp5, sp.sp3),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    borderRadius: radii.borderOverlay,
-                    boxShadow: shadows.overlay,
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          sp.sp5,
-                          sp.sp4,
-                          sp.sp5,
-                          sp.sp3,
-                        ),
-                        child: Text(
-                          title,
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                      ),
-                      Expanded(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: sp.sp5),
-                          child: child,
-                        ),
-                      ),
-                      if (footer != null)
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            sp.sp5,
-                            sp.sp3,
-                            sp.sp5,
-                            sp.sp4,
-                          ),
-                          child: footer!,
-                        ),
-                    ],
-                  ),
-                ),
+                  ?closeButton,
+                ],
               ),
-            ],
-          );
-        },
+            ),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: sp.sp5),
+                child: child,
+              ),
+            ),
+            if (footer != null)
+              Padding(
+                padding: EdgeInsets.fromLTRB(sp.sp5, sp.sp3, sp.sp5, sp.sp4),
+                child: footer!,
+              ),
+          ],
+        ),
       ),
     );
   }
