@@ -49,11 +49,14 @@ class CDrawerPanel extends StatelessWidget {
     final closeTooltipText = closeTooltip;
     Widget? closeButton;
     if (onClose != null) {
-      closeButton = CIconButton(
-        icon: const Icon(Icons.close),
-        onPressed: onClose,
-        size: .sm,
-        tooltip: closeTooltipText,
+      // 包裹为输入框内部点击区域：关闭抽屉时不先触发输入框失焦确认。
+      closeButton = TextFieldTapRegion(
+        child: CIconButton(
+          icon: const Icon(Icons.close),
+          onPressed: onClose,
+          size: .sm,
+          tooltip: closeTooltipText,
+        ),
       );
     }
     return Container(
