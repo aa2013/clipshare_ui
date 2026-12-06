@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
-import 'tooltip.dart';
+import 'icon_button.dart';
 
 /// 抽屉面板：不透明渐变底 + 标题/正文/底栏，不含遮罩与进出场。
 /// Drawer panel with an opaque gradient surface; renders no scrim or transition.
@@ -49,19 +49,12 @@ class CDrawerPanel extends StatelessWidget {
     final closeTooltipText = closeTooltip;
     Widget? closeButton;
     if (onClose != null) {
-      final button = IconButton(
+      closeButton = CIconButton(
+        icon: const Icon(Icons.close),
         onPressed: onClose,
-        icon: const Icon(Icons.close, size: 20),
-        visualDensity: VisualDensity.compact,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(
-          minWidth: 32,
-          minHeight: 32,
-        ),
+        size: .sm,
+        tooltip: closeTooltipText,
       );
-      closeButton = closeTooltipText == null || closeTooltipText.isEmpty
-          ? button
-          : CTooltip(message: closeTooltipText, child: button);
     }
     return Container(
       decoration: BoxDecoration(

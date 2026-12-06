@@ -130,13 +130,13 @@ class CHistoryCard extends StatelessWidget {
                 else ...[
                   if (onToggleRaw != null)
                     CIconButton(
-                      size: CIconButtonSize.sm,
+                      size: .sm,
                       icon: Icon(showRaw ? Icons.notes : Icons.code),
                       onPressed: onToggleRaw,
                     ),
                   if (onCopy != null)
                     CIconButton(
-                      size: CIconButtonSize.sm,
+                      size: .sm,
                       icon: const Icon(Icons.content_copy),
                       onPressed: onCopy,
                     ),

@@ -55,8 +55,17 @@ class _CTooltipState extends State<CTooltip> {
     if (widget.disabled || ((message == null || message.isEmpty) && widget.rich == null)) {
       return;
     }
+    // 同一实例只保留一条浮层：hover 与长按可能先后触发，重复插入会复用 _tipKey。
+    _timer?.cancel();
+    _timer = null;
+    if (_entry != null) {
+      return;
+    }
     _placement = widget.placement;
     _timer = Timer(widget.waitDuration, () {
+      if (!mounted || _entry != null) {
+        return;
+      }
       _entry = OverlayEntry(builder: _buildPanel);
       Overlay.of(context).insert(_entry!);
       WidgetsBinding.instance.addPostFrameCallback((_) => _flipIfNeeded());
@@ -143,6 +152,14 @@ class _CTooltipState extends State<CTooltip> {
 
     return Stack(
       children: [
+        // 任意位置按下即关闭提示；用 Listener 不参与手势竞技场，点击仍可穿透到下层控件。
+        Positioned.fill(
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: (_) => _hide(),
+            child: const SizedBox.expand(),
+          ),
+        ),
         IgnorePointer(
           child: CompositedTransformFollower(
             link: _link,

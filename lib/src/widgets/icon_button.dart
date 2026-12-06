@@ -19,6 +19,10 @@ class CIconButton extends StatefulWidget {
     this.size = CIconButtonSize.md,
     this.tone = CButtonTone.plain,
     this.tooltip,
+    this.iconSize,
+    this.color,
+    this.hoverColor,
+    this.mouseCursor,
   });
 
   final Widget icon;
@@ -27,6 +31,22 @@ class CIconButton extends StatefulWidget {
   final CIconButtonSize size;
   final CButtonTone tone;
   final String? tooltip;
+
+  /// 图标尺寸覆盖值，为空时按 [size] 预设。
+  /// Icon size override; falls back to the [size] preset when null.
+  final double? iconSize;
+
+  /// 图标颜色覆盖值，为空时按 [tone] 与选中态取色。
+  /// Icon color override; falls back to [tone] and selection colors when null.
+  final Color? color;
+
+  /// 悬停底色覆盖值，为空时按 [tone] 取色。
+  /// Hover background override; falls back to the [tone] color when null.
+  final Color? hoverColor;
+
+  /// 自定义鼠标指针；为空时可用为手型、禁用为普通箭头。
+  /// Custom mouse cursor; defaults to a hand when enabled and arrow when disabled.
+  final MouseCursor? mouseCursor;
 
   @override
   State<CIconButton> createState() => _CIconButtonState();
@@ -44,23 +64,23 @@ class _CIconButtonState extends State<CIconButton> {
     final enabled = widget.onPressed != null;
 
     final boxSize = widget.size == CIconButtonSize.sm ? 28.0 : 32.0;
-    final iconSize = widget.size == CIconButtonSize.sm ? sp.iconSm : sp.iconMd;
+    final iconSize = widget.iconSize ?? (widget.size == CIconButtonSize.sm ? sp.iconSm : sp.iconMd);
 
-    final fgColor = !enabled
-        ? colors.faint
-        : widget.selected
+    final toneColor = widget.selected
         ? colors.brandSoftInk
         : switch (widget.tone) {
             CButtonTone.brand => _hovered ? colors.brandSoftInk : colors.brand,
             CButtonTone.plain => _hovered ? colors.ink : colors.ink2,
             CButtonTone.danger => colors.danger,
           };
+    final fgColor = !enabled ? colors.faint : (widget.color ?? toneColor);
 
-    final hoverToneBg = switch (widget.tone) {
-      CButtonTone.brand => colors.brandHoverBg,
-      CButtonTone.plain => colors.stateHover,
-      CButtonTone.danger => colors.dangerSoft,
-    };
+    final hoverToneBg = widget.hoverColor ??
+        switch (widget.tone) {
+          CButtonTone.brand => colors.brandHoverBg,
+          CButtonTone.plain => colors.stateHover,
+          CButtonTone.danger => colors.dangerSoft,
+        };
     final bgColor = !enabled
         ? hoverToneBg.withValues(alpha: 0)
         : widget.selected
@@ -82,6 +102,8 @@ class _CIconButtonState extends State<CIconButton> {
           splashColor: fgColor.withValues(alpha: 0.16),
           highlightColor: Colors.transparent,
           hoverColor: Colors.transparent,
+          mouseCursor: widget.mouseCursor ??
+              (enabled ? SystemMouseCursors.click : SystemMouseCursors.basic),
           onHover: enabled ? (value) => setState(() => _hovered = value) : null,
           onTap: widget.onPressed,
           child: Center(

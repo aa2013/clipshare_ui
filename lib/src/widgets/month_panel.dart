@@ -125,14 +125,14 @@ class _CMonthPanelState extends State<CMonthPanel> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   CIconButton(
-                    size: CIconButtonSize.sm,
+                    size: .sm,
                     icon: const Icon(Icons.chevron_left),
                     onPressed: widget.year > widget.minYear
                         ? () => widget.onYearChanged(widget.year - 1)
                         : null,
                   ),
                   CIconButton(
-                    size: CIconButtonSize.sm,
+                    size: .sm,
                     icon: const Icon(Icons.chevron_right),
                     onPressed: widget.year < widget.maxYear
                         ? () => widget.onYearChanged(widget.year + 1)

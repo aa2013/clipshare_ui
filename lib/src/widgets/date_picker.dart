@@ -74,7 +74,7 @@ class CDatePicker extends StatelessWidget {
               ),
               if (value != null)
                 CIconButton(
-                  size: CIconButtonSize.sm,
+                  size: .sm,
                   icon: const Icon(Icons.close),
                   onPressed: () => onChanged(null),
                 ),
@@ -179,7 +179,7 @@ class CDateRangePicker extends StatelessWidget {
               ),
               if (hasAny)
                 CIconButton(
-                  size: CIconButtonSize.sm,
+                  size: .sm,
                   icon: const Icon(Icons.close),
                   onPressed: () => onChanged(const CDateRange()),
                 ),
@@ -327,14 +327,14 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   CIconButton(
-                    size: CIconButtonSize.sm,
+                    size: .sm,
                     icon: const Icon(Icons.chevron_left),
                     onPressed: () => setState(
                       () => _month = DateTime(_month.year, _month.month - 1),
                     ),
                   ),
                   CIconButton(
-                    size: CIconButtonSize.sm,
+                    size: .sm,
                     icon: const Icon(Icons.chevron_right),
                     onPressed: () => setState(
                       () => _month = DateTime(_month.year, _month.month + 1),
