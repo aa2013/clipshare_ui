@@ -29,7 +29,6 @@ export 'src/widgets/fab.dart';
 export 'src/widgets/fold.dart';
 export 'src/widgets/glass_backdrop.dart';
 export 'src/widgets/glass_surface.dart';
-export 'src/widgets/history_card.dart';
 export 'src/widgets/icon_button.dart';
 export 'src/widgets/input.dart';
 export 'src/widgets/list_row.dart';

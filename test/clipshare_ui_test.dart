@@ -723,7 +723,7 @@ void main() {
       expect(switchKnobLeft(tester), isNot(initialLeft));
     });
 
-    testWidgets('CXferBar, CDeviceTag, CHistoryCard, and CDialog render', (
+    testWidgets('CXferBar, CDeviceTag, and CDialog render', (
       tester,
     ) async {
       var dialogOpen = true;
@@ -739,16 +739,6 @@ void main() {
                       const CXferBar(value: 42, left: '12 MB', right: '2 MB/s'),
                       const CDeviceTag(count: 3),
                       const CDeviceTag(count: 0),
-                      CHistoryCard(
-                        kind: CHistoryKind.text,
-                        text: 'Hello ClipShare',
-                        device: 'MacBook',
-                        time: '12:00',
-                        size: '16 B',
-                        tags: const ['work'],
-                        pinned: true,
-                        unsynced: true,
-                      ),
                     ],
                   ),
                   CDialog(
@@ -771,7 +761,6 @@ void main() {
 
       expect(find.text('42%'), findsNWidgets(2));
       expect(find.text('3'), findsOneWidget);
-      expect(find.text('Hello ClipShare'), findsOneWidget);
       expect(find.text('Confirm'), findsOneWidget);
 
       await tester.tap(find.text('Close'));
