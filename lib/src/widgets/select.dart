@@ -370,6 +370,11 @@ class _CSelectState<T> extends State<CSelect<T>> {
   void _pick(CSelectOption<T> option) {
     if (option.disabled) return;
     _close();
+    // 选中的仍是当前值时不回调，避免上层重复执行切换流程。
+    // Picking the current value is a no-op so hosts do not rerun their switch flow.
+    if (option.value == widget.value) {
+      return;
+    }
     final value = option.value;
     // 选项确认通常会触发上层主题/语言重建；延后到帧末，避开鼠标设备更新阶段。
     // Selection often rebuilds the host theme/locale; defer to the frame end to avoid mouse device updates.
