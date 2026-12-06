@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -7,6 +8,18 @@ import 'package:flutter/services.dart'
 import '../theme/theme_context.dart';
 import 'glass_surface.dart';
 import 'pop_transition.dart';
+
+/// 弹层触发方式。
+/// Popover trigger mode.
+enum CPopoverTrigger {
+  /// 点击开合。
+  /// Toggle by click.
+  tap,
+
+  /// 悬浮展开，移出触发器/面板后延时收起；点击同样可开合。
+  /// Open on hover, close shortly after leaving trigger/panel; click still toggles.
+  hover,
+}
 
 /// 锚定在触发件上的毛玻璃弹层，下方空间不足时自动翻转向上。
 /// Glass popover panel anchored to a trigger; flips above when space below is tight.
@@ -20,6 +33,7 @@ class CPopover extends StatefulWidget {
     this.maxWidth = double.infinity,
     this.maxHeight = 320,
     this.alignEnd = false,
+    this.trigger = CPopoverTrigger.tap,
     this.padding,
     this.color,
     this.sigma,
@@ -36,6 +50,10 @@ class CPopover extends StatefulWidget {
   final double maxHeight;
   final bool alignEnd;
 
+  /// 触发方式；悬浮模式下触发器自带手型光标。
+  /// Trigger mode; hover mode applies a hand cursor on the trigger.
+  final CPopoverTrigger trigger;
+
   final EdgeInsetsGeometry? padding;
 
   final Color? color;
@@ -50,11 +68,46 @@ class _CPopoverState extends State<CPopover> {
   static const double _edge = 8.0;
   static const double _minPopHeight = 120.0;
 
+  /// 悬浮移出后的收起延时，留出从触发器移入面板的过桥时间。
+  /// Close delay after hover leaves, so the pointer can bridge into the panel.
+  static const Duration _hoverCloseDelay = Duration(milliseconds: 160);
+
   final LayerLink _link = LayerLink();
   OverlayEntry? _entry;
   bool _closing = false;
+  Timer? _hoverCloseTimer;
 
   bool get _open => _entry != null && !_closing;
+
+  /// 取消待执行的悬浮收起，指针回到触发器或面板时调用。
+  /// Cancel the pending hover close when the pointer returns to the trigger or panel.
+  void _cancelHoverClose() {
+    _hoverCloseTimer?.cancel();
+    _hoverCloseTimer = null;
+  }
+
+  /// 安排延时收起；仅悬浮触发生效。
+  /// Schedule a delayed close; only applies to the hover trigger.
+  void _scheduleHoverClose() {
+    if (widget.trigger != CPopoverTrigger.hover) {
+      return;
+    }
+    _cancelHoverClose();
+    _hoverCloseTimer = Timer(_hoverCloseDelay, () {
+      _hoverCloseTimer = null;
+      _close();
+    });
+  }
+
+  void _onTriggerEnter() {
+    if (widget.trigger != CPopoverTrigger.hover) {
+      return;
+    }
+    _cancelHoverClose();
+    if (_entry == null || _closing) {
+      _openPanel();
+    }
+  }
 
   bool _onKey(KeyEvent event) {
     if (event is KeyDownEvent &&
@@ -150,9 +203,13 @@ class _CPopoverState extends State<CPopover> {
           child: panel,
         );
         final measured = panelSize != null;
-        final visiblePanel = IgnorePointer(
-          ignoring: !measured,
-          child: Opacity(opacity: measured ? 1 : 0, child: panel),
+        final visiblePanel = MouseRegion(
+          onEnter: (_) => _cancelHoverClose(),
+          onExit: (_) => _scheduleHoverClose(),
+          child: IgnorePointer(
+            ignoring: !measured,
+            child: Opacity(opacity: measured ? 1 : 0, child: panel),
+          ),
         );
         return Stack(
           clipBehavior: Clip.none,
@@ -208,12 +265,14 @@ class _CPopoverState extends State<CPopover> {
 
   void _close() {
     if (_entry == null || _closing) return;
+    _cancelHoverClose();
     _closing = true;
     _entry?.markNeedsBuild();
     if (mounted) setState(() {});
   }
 
   void _finalizeClose() {
+    _cancelHoverClose();
     HardwareKeyboard.instance.removeHandler(_onKey);
     _entry?.remove();
     _entry = null;
@@ -223,6 +282,7 @@ class _CPopoverState extends State<CPopover> {
 
   @override
   void dispose() {
+    _cancelHoverClose();
     HardwareKeyboard.instance.removeHandler(_onKey);
     _entry?.remove();
     _entry = null;
@@ -231,9 +291,18 @@ class _CPopoverState extends State<CPopover> {
 
   @override
   Widget build(BuildContext context) {
+    Widget trigger = widget.triggerBuilder(context, _open, _toggle);
+    if (widget.trigger == CPopoverTrigger.hover) {
+      trigger = MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => _onTriggerEnter(),
+        onExit: (_) => _scheduleHoverClose(),
+        child: trigger,
+      );
+    }
     return CompositedTransformTarget(
       link: _link,
-      child: widget.triggerBuilder(context, _open, _toggle),
+      child: trigger,
     );
   }
 }
