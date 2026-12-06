@@ -1,6 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
+
+/// 开关值变更回调。
+/// 返回 `true` 表示变更已生效；同步返回 `false`、异步失败或抛异常时，开关回退原值并短暂显示错误色。
+/// Switch value change callback.
+/// Return `true` when the change is applied; a synchronous `false`, async failure or throw
+/// reverts the switch to its previous value and flashes the error color briefly.
+typedef CSwitchChanged = FutureOr<bool> Function(bool value);
 
 /// 支持拖拽预览与异步状态的开关。
 /// Switch with drag preview and async state.
@@ -9,13 +18,14 @@ class CSwitch extends StatefulWidget {
     super.key,
     required this.value,
     this.onChanged,
-    this.onAsyncChanged,
     this.disabled = false,
   });
 
   final bool value;
-  final ValueChanged<bool>? onChanged;
-  final Future<bool> Function(bool target)? onAsyncChanged;
+
+  /// 值变更回调，同步或异步均可；返回值语义见 [CSwitchChanged]。
+  /// Value change callback, sync or async; see [CSwitchChanged] for the return contract.
+  final CSwitchChanged? onChanged;
   final bool disabled;
 
   @override
@@ -24,9 +34,12 @@ class CSwitch extends StatefulWidget {
 
 class _CSwitchState extends State<CSwitch> {
   static const double _trackWidth = 44;
-  static const double _trackHeight = 24;
-  static const double _knobSize = 20;
-  static const double _inset = 2;
+  static const double _trackHeight = 26;
+  static const double _knobSize = 18;
+  /// 圆钮与轨道上下边的间距，按轨道高度与圆钮直径居中推导，避免改圆钮尺寸后出现偏心。
+  /// Gap between the knob and the track's top/bottom edges, derived from track height and knob
+  /// size so resizing the knob keeps it vertically centered.
+  static const double _inset = (_trackHeight - _knobSize) / 2;
   static const double _travel = _trackWidth - _knobSize - _inset * 2;
   static const Duration _errorResetDelay = Duration(milliseconds: 600);
 
@@ -37,8 +50,7 @@ class _CSwitchState extends State<CSwitch> {
   double _dragRatio = 0;
 
   bool get _enabled =>
-      !widget.disabled &&
-      (widget.onChanged != null || widget.onAsyncChanged != null);
+      !widget.disabled && widget.onChanged != null;
 
   @override
   void initState() {
@@ -56,47 +68,77 @@ class _CSwitchState extends State<CSwitch> {
     }
   }
 
+  /// 提交目标值：同步结果立即生效，异步结果期间展示加载态，未生效则回退并闪错误色。
+  /// Commit the target value: sync results apply immediately, async ones show a loading state
+  /// until settled, and an unapplied change reverts with an error flash.
   Future<void> _commit(bool target) async {
-    if (!_enabled || _loading) return;
-
-    if (widget.onAsyncChanged == null) {
-      setState(() {
-        _visualValue = target;
-      });
-      widget.onChanged?.call(target);
+    final onChanged = widget.onChanged;
+    if (!_enabled || _loading || onChanged == null) {
       return;
     }
 
-    setState(() {
-      _loading = true;
-      _error = false;
-      _visualValue = target;
-    });
-
-    var ok = false;
+    final FutureOr<bool> result;
     try {
-      ok = await widget.onAsyncChanged!(target);
+      result = onChanged(target);
     } catch (_) {
-      ok = false;
+      _revertWithError();
+      return;
     }
 
-    if (!mounted) return;
-    if (ok) {
+    if (result is Future<bool>) {
       setState(() {
-        _loading = false;
+        _loading = true;
+        _error = false;
         _visualValue = target;
       });
-      widget.onChanged?.call(target);
-    } else {
-      setState(() {
-        _loading = false;
-        _error = true;
-        _visualValue = widget.value;
-      });
-      Future<void>.delayed(_errorResetDelay, () {
-        if (mounted) setState(() => _error = false);
-      });
+
+      var ok = false;
+      try {
+        ok = await result;
+      } catch (_) {
+        ok = false;
+      }
+
+      if (!mounted) {
+        return;
+      }
+      if (ok) {
+        setState(() {
+          _loading = false;
+          _visualValue = target;
+        });
+      } else {
+        _revertWithError();
+      }
+      return;
     }
+
+    if (result) {
+      setState(() {
+        _visualValue = target;
+      });
+    } else {
+      _revertWithError();
+    }
+  }
+
+  /// 回退到当前 [CSwitch.value] 并短暂显示错误色，异步失败与同步拒绝共用。
+  /// Revert to the current [CSwitch.value] and flash the error color briefly; shared by
+  /// async failures and synchronous rejections.
+  void _revertWithError() {
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _loading = false;
+      _error = true;
+      _visualValue = widget.value;
+    });
+    Future<void>.delayed(_errorResetDelay, () {
+      if (mounted) {
+        setState(() => _error = false);
+      }
+    });
   }
 
   void _onTap() {
@@ -171,6 +213,11 @@ class _CSwitchState extends State<CSwitch> {
           type: MaterialType.transparency,
           child: InkWell(
             customBorder: const StadiumBorder(),
+            // 可交互时显示手型光标，禁用态保持默认箭头，避免暗示可点击。
+            // Show a hand cursor when interactive; keep the default arrow otherwise.
+            mouseCursor: _enabled
+                ? SystemMouseCursors.click
+                : SystemMouseCursors.basic,
             splashColor: _enabled
                 ? colors.ink.withValues(alpha: 0.16)
                 : Colors.transparent,

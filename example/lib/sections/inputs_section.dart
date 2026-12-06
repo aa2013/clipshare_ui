@@ -30,7 +30,13 @@ class _InputsSectionState extends State<InputsSection> {
             ),
           ),
           SizedBox(width: sp.sp3),
-          CSwitch(value: value, onChanged: (_) => toggle()),
+          CSwitch(
+            value: value,
+            onChanged: (_) {
+              toggle();
+              return true;
+            },
+          ),
         ],
       );
     }
@@ -53,9 +59,11 @@ class _InputsSectionState extends State<InputsSection> {
           SizedBox(width: sp.sp3),
           CSwitch(
             value: value,
-            onChanged: set,
-            onAsyncChanged: (v) async {
+            onChanged: (v) async {
               await Future<void>.delayed(delay);
+              if (succeed) {
+                set(v);
+              }
               return succeed;
             },
           ),

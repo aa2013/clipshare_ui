@@ -257,6 +257,18 @@ void main() {
       );
     }
 
+    /// 读取开关圆钮的左偏移，用于断言视觉状态是否回退。
+    /// Read the switch knob's left offset to assert whether the visual state reverted.
+    double switchKnobLeft(WidgetTester tester) {
+      final positioned = tester.widget<AnimatedPositioned>(
+        find.descendant(
+          of: find.byType(CSwitch),
+          matching: find.byType(AnimatedPositioned),
+        ),
+      );
+      return positioned.left!;
+    }
+
     for (final brightness in Brightness.values) {
       for (final blur in [true, false]) {
         testWidgets(
@@ -562,7 +574,10 @@ void main() {
                 children: [
                   CSwitch(
                     value: switched,
-                    onChanged: (v) => setState(() => switched = v),
+                    onChanged: (v) {
+                      setState(() => switched = v);
+                      return true;
+                    },
                   ),
                   CCheckboxGroup<String>(
                     values: checked,
@@ -606,6 +621,106 @@ void main() {
       expect(checked, ['a', 'b']);
       expect(radio, 'r2');
       expect(seg, 1);
+    });
+
+    testWidgets('CSwitch reverts when a synchronous change is rejected', (
+      tester,
+    ) async {
+      var switched = false;
+      var calls = 0;
+
+      await tester.pumpWidget(
+        wrap(
+          StatefulBuilder(
+            builder: (context, setState) {
+              return CSwitch(
+                value: switched,
+                onChanged: (v) {
+                  calls++;
+                  return false;
+                },
+              );
+            },
+          ),
+        ),
+      );
+
+      final initialLeft = switchKnobLeft(tester);
+      await tester.tap(find.byType(CSwitch));
+      await tester.pumpAndSettle();
+
+      expect(calls, 1);
+      expect(switched, isFalse);
+      expect(switchKnobLeft(tester), initialLeft);
+    });
+
+    testWidgets('CSwitch reverts after an async change fails', (tester) async {
+      var switched = false;
+      var calls = 0;
+
+      await tester.pumpWidget(
+        wrap(
+          StatefulBuilder(
+            builder: (context, setState) {
+              return CSwitch(
+                value: switched,
+                onChanged: (v) async {
+                  calls++;
+                  await Future<void>.delayed(
+                    const Duration(milliseconds: 30),
+                  );
+                  return false;
+                },
+              );
+            },
+          ),
+        ),
+      );
+
+      final initialLeft = switchKnobLeft(tester);
+      await tester.tap(find.byType(CSwitch));
+      await tester.pump();
+
+      // 异步等待期间乐观移动到目标位置并显示加载态
+      // While awaiting, the knob moves to the target optimistically with a loading spinner
+      expect(switchKnobLeft(tester), isNot(initialLeft));
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      await tester.pumpAndSettle();
+
+      expect(calls, 1);
+      expect(switched, isFalse);
+      expect(switchKnobLeft(tester), initialLeft);
+    });
+
+    testWidgets('CSwitch applies an async change on success', (tester) async {
+      var switched = false;
+
+      await tester.pumpWidget(
+        wrap(
+          StatefulBuilder(
+            builder: (context, setState) {
+              return CSwitch(
+                value: switched,
+                onChanged: (v) async {
+                  await Future<void>.delayed(
+                    const Duration(milliseconds: 30),
+                  );
+                  setState(() => switched = v);
+                  return true;
+                },
+              );
+            },
+          ),
+        ),
+      );
+
+      final initialLeft = switchKnobLeft(tester);
+      await tester.tap(find.byType(CSwitch));
+      await tester.pumpAndSettle();
+
+      expect(switched, isTrue);
+      expect(switchKnobLeft(tester), isNot(initialLeft));
     });
 
     testWidgets('CXferBar, CDeviceTag, CHistoryCard, and CDialog render', (

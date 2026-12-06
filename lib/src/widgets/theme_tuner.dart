@@ -61,9 +61,14 @@ class CThemeTuner extends StatelessWidget {
             Text('Use Blur', style: TextStyle(fontSize: 13, color: colors.ink)),
             CSwitch(
               value: config.material.useBlur,
-              onChanged: (v) => onChanged(
-                config.copyWith(material: config.material.copyWith(useBlur: v)),
-              ),
+              onChanged: (v) {
+                onChanged(
+                  config.copyWith(
+                    material: config.material.copyWith(useBlur: v),
+                  ),
+                );
+                return true;
+              },
             ),
           ],
         ),
@@ -77,11 +82,14 @@ class CThemeTuner extends StatelessWidget {
             ),
             CSwitch(
               value: config.material.useGradient,
-              onChanged: (v) => onChanged(
-                config.copyWith(
-                  material: config.material.copyWith(useGradient: v),
-                ),
-              ),
+              onChanged: (v) {
+                onChanged(
+                  config.copyWith(
+                    material: config.material.copyWith(useGradient: v),
+                  ),
+                );
+                return true;
+              },
             ),
           ],
         ),
