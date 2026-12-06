@@ -54,7 +54,7 @@ class _CRowTileState extends State<CRowTile> {
   bool _hovered = false;
 
   void _handleHover(bool value) {
-    if (_hovered == value) return;
+    if (!mounted || _hovered == value) return;
     setState(() => _hovered = value);
     widget.onHoverChanged?.call(value);
   }

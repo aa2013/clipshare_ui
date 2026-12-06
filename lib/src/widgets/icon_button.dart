@@ -104,7 +104,7 @@ class _CIconButtonState extends State<CIconButton> {
           hoverColor: Colors.transparent,
           mouseCursor: widget.mouseCursor ??
               (enabled ? SystemMouseCursors.click : SystemMouseCursors.basic),
-          onHover: enabled ? (value) => setState(() => _hovered = value) : null,
+          onHover: enabled ? (value) { if (mounted) setState(() => _hovered = value); } : null,
           onTap: widget.onPressed,
           child: Center(
             child: IconTheme(

@@ -213,7 +213,7 @@ class _CCheckboxState<T> extends State<CCheckbox<T>>
           hoverColor: isDisabled ? Colors.transparent : colors.stateHover,
           onHover: isDisabled
               ? null
-              : (value) => setState(() => _hovered = value),
+              : (value) { if (mounted) setState(() => _hovered = value); },
           onTap: isDisabled ? null : handleTap,
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: sp.sp2, vertical: sp.sp1),

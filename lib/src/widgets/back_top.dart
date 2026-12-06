@@ -88,7 +88,7 @@ class _CBackTopState extends State<CBackTop> {
                   splashColor: colors.brand.withValues(alpha: 0.16),
                   highlightColor: Colors.transparent,
                   hoverColor: Colors.transparent,
-                  onHover: (v) => setState(() => _hovered = v),
+                  onHover: (v) { if (mounted) setState(() => _hovered = v); },
                   onTap: () => widget.controller.animateTo(
                     0,
                     duration: motion.page,

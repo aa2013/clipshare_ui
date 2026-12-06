@@ -220,7 +220,7 @@ class _BottomNavButtonState extends State<_BottomNavButton> {
           splashColor: fg.withValues(alpha: 0.16),
           highlightColor: Colors.transparent,
           hoverColor: Colors.transparent,
-          onHover: (value) => setState(() => _hovered = value),
+          onHover: (value) { if (mounted) setState(() => _hovered = value); },
           onTapDown: (_) => setState(() => _pressed = true),
           onTapUp: (_) => setState(() => _pressed = false),
           onTapCancel: () => setState(() => _pressed = false),

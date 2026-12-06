@@ -50,6 +50,7 @@ class CDrawerPanel extends StatelessWidget {
     Widget? closeButton;
     if (onClose != null) {
       // 包裹为输入框内部点击区域：关闭抽屉时不先触发输入框失焦确认。
+      // Wrap as part of the text field tap region so closing the drawer does not blur the field first.
       closeButton = TextFieldTapRegion(
         child: CIconButton(
           icon: const Icon(Icons.close),

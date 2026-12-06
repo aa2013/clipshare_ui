@@ -444,8 +444,8 @@ class _CPickerFieldState extends State<CPickerField> {
     final radii = context.cRadii;
     final motion = context.cMotion;
     return MouseRegion(
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
+      onEnter: (_) { if (mounted) setState(() => _hovered = true); },
+      onExit: (_) { if (mounted) setState(() => _hovered = false); },
       child: AnimatedContainer(
         duration: motion.micro,
         curve: motion.ease,

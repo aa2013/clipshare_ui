@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -69,6 +70,30 @@ class _CSelectState<T> extends State<CSelect<T>> {
   void initState() {
     super.initState();
     _focusNode.onKeyEvent = _onKey;
+  }
+
+  @override
+  void didUpdateWidget(covariant CSelect<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.options.length != oldWidget.options.length) {
+      _rowKeys.clear();
+      for (var i = 0; i < widget.options.length; i++) {
+        _rowKeys[i] = GlobalKey();
+      }
+      if (_active >= widget.options.length) {
+        _active = -1;
+      }
+    }
+    if (_entry != null) {
+      // 父级构建期间不能直接 markNeedsBuild，延后一帧刷新浮层内容。
+      // Overlay content cannot be marked dirty during the parent build; refresh next frame.
+      final entry = _entry!;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (entry.mounted) {
+          entry.markNeedsBuild();
+        }
+      });
+    }
   }
 
   CSelectOption<T>? get _selectedOption {
@@ -251,21 +276,14 @@ class _CSelectState<T> extends State<CSelect<T>> {
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  for (final option in widget.options)
+                                  for (var index = 0; index < widget.options.length; index++)
                                     _SelectOptionRow<T>(
-                                      key:
-                                          _rowKeys[widget.options.indexOf(
-                                            option,
-                                          )],
-                                      option: option,
-                                      active:
-                                          widget.options.indexOf(option) ==
-                                          _active,
-                                      selected: option.value == widget.value,
-                                      onHover: () => _hoverIndex(
-                                        widget.options.indexOf(option),
-                                      ),
-                                      onTap: () => _pick(option),
+                                      key: _rowKeys[index],
+                                      option: widget.options[index],
+                                      active: index == _active,
+                                      selected: widget.options[index].value == widget.value,
+                                      onHover: () => _hoverIndex(index),
+                                      onTap: () => _pickAt(index),
                                     ),
                                 ],
                               ),
@@ -289,9 +307,17 @@ class _CSelectState<T> extends State<CSelect<T>> {
   }
 
   void _hoverIndex(int index) {
+    if (!mounted || index < 0 || index >= widget.options.length) return;
     if (widget.options[index].disabled) return;
     setState(() => _active = index);
     _entry?.markNeedsBuild();
+  }
+
+  /// 按下指定索引的选项；浮层可能因上层重建而持有过期索引。
+  /// Picks the option at [index]; the overlay may hold a stale index after host rebuilds.
+  void _pickAt(int index) {
+    if (!mounted || index < 0 || index >= widget.options.length) return;
+    _pick(widget.options[index]);
   }
 
   void _scrollActiveIntoView() {
@@ -308,7 +334,14 @@ class _CSelectState<T> extends State<CSelect<T>> {
   void _pick(CSelectOption<T> option) {
     if (option.disabled) return;
     _close();
-    widget.onChanged(option.value);
+    final value = option.value;
+    // 选项确认通常会触发上层主题/语言重建；延后到帧末，避开鼠标设备更新阶段。
+    // Selection often rebuilds the host theme/locale; defer to the frame end to avoid mouse device updates.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        widget.onChanged(value);
+      }
+    });
   }
 
   /// 触发件键盘流：关闭态打开，打开态移动高亮。
@@ -395,6 +428,8 @@ class _CSelectState<T> extends State<CSelect<T>> {
     }
     // 退出动画结束时可能仍在鼠标设备更新阶段，直接移除含 MouseRegion 的浮层
     // 会让 MouseTracker 重入断言；延后到帧末再移除。
+    // The exit animation may still sit inside a mouse device update; removing an overlay with MouseRegion
+    // synchronously would reenter MouseTracker, so defer removal to the end of the frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (entry.mounted) {
         entry.remove();
@@ -404,9 +439,18 @@ class _CSelectState<T> extends State<CSelect<T>> {
 
   @override
   void dispose() {
-    _entry?.remove();
+    final entry = _entry;
     _entry = null;
     _focusNode.dispose();
+    if (entry != null) {
+      // 销毁也可能发生在鼠标设备更新阶段；同步移除浮层会触发 MouseTracker 重入。
+      // Disposal can also happen during mouse device updates; removing the overlay synchronously reenters MouseTracker.
+      scheduleMicrotask(() {
+        if (entry.mounted) {
+          entry.remove();
+        }
+      });
+    }
     super.dispose();
   }
 
@@ -449,7 +493,7 @@ class _CSelectState<T> extends State<CSelect<T>> {
             focusColor: Colors.transparent,
             onHover: widget.disabled
                 ? null
-                : (value) => setState(() => _hovered = value),
+                : (value) { if (mounted) setState(() => _hovered = value); },
             onTap: widget.disabled ? null : _toggle,
             child: Padding(
               padding: EdgeInsets.symmetric(

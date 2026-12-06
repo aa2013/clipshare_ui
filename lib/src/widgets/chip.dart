@@ -93,7 +93,7 @@ class _CChipState extends State<CChip> {
                 splashColor: fgColor.withValues(alpha: 0.16),
                 highlightColor: Colors.transparent,
                 hoverColor: Colors.transparent,
-                onHover: (value) => setState(() => _hovered = value),
+                onHover: (value) { if (mounted) setState(() => _hovered = value); },
                 onTap: widget.onTap,
                 child: content,
               ),

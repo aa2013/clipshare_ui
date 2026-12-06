@@ -59,7 +59,7 @@ class _CFoldState extends State<CFold> {
               splashColor: colors.ink.withValues(alpha: 0.12),
               highlightColor: Colors.transparent,
               hoverColor: Colors.transparent,
-              onHover: (value) => setState(() => _hovered = value),
+              onHover: (value) { if (mounted) setState(() => _hovered = value); },
               onTap: () => widget.onChanged(!widget.open),
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: sp.sp2),

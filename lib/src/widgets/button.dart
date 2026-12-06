@@ -138,7 +138,7 @@ class _CButtonState extends State<CButton> {
           splashColor: fgColor.withValues(alpha: 0.16),
           highlightColor: Colors.transparent,
           hoverColor: Colors.transparent,
-          onHover: enabled ? (value) => setState(() => _hovered = value) : null,
+          onHover: enabled ? (value) { if (mounted) setState(() => _hovered = value); } : null,
           onTap: widget.onPressed,
           child: Padding(
             padding: padding,

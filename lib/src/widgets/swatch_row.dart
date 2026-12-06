@@ -50,7 +50,7 @@ class _CSwatchRowState extends State<CSwatchRow> {
       selectedTint: colors.brandSoftNav,
       splashColor: enableRipple ? fgColor.withValues(alpha: 0.14) : null,
       onHoverChanged: widget.onTap != null
-          ? (value) => setState(() => _hovered = value)
+          ? (value) { if (mounted) setState(() => _hovered = value); }
           : null,
       onTap: widget.onTap,
       padding: EdgeInsets.symmetric(horizontal: sp.sp2),

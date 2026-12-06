@@ -56,6 +56,7 @@ class _CTooltipState extends State<CTooltip> {
       return;
     }
     // 同一实例只保留一条浮层：hover 与长按可能先后触发，重复插入会复用 _tipKey。
+    // Keep a single overlay per instance: hover and long-press can both fire and reuse _tipKey.
     _timer?.cancel();
     _timer = null;
     if (_entry != null) {
@@ -75,8 +76,20 @@ class _CTooltipState extends State<CTooltip> {
   void _hide() {
     _timer?.cancel();
     _timer = null;
-    _entry?.remove();
+    final entry = _entry;
     _entry = null;
+    if (entry == null) {
+      return;
+    }
+    // 指针事件/鼠标设备更新阶段同步移除带 MouseRegion 的浮层会触发
+    // MouseTracker 重入断言，延后到当前事件分发结束后再移除。
+    // Removing an overlay with MouseRegion during pointer/mouse device updates triggers
+    // a MouseTracker reentry assertion; defer removal until the current dispatch ends.
+    scheduleMicrotask(() {
+      if (entry.mounted) {
+        entry.remove();
+      }
+    });
   }
 
   void _flipIfNeeded() {
@@ -153,6 +166,7 @@ class _CTooltipState extends State<CTooltip> {
     return Stack(
       children: [
         // 任意位置按下即关闭提示；用 Listener 不参与手势竞技场，点击仍可穿透到下层控件。
+        // Dismiss on any pointer down; Listener stays out of the gesture arena so taps still reach widgets below.
         Positioned.fill(
           child: Listener(
             behavior: HitTestBehavior.translucent,

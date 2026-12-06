@@ -91,10 +91,10 @@ class _CCardState extends State<CCard> {
         type: MaterialType.transparency,
         child: MouseRegion(
           onEnter: isInteractive
-              ? (_) => setState(() => _hovered = true)
+              ? (_) { if (mounted) setState(() => _hovered = true); }
               : null,
           onExit: isInteractive
-              ? (_) => setState(() => _hovered = false)
+              ? (_) { if (mounted) setState(() => _hovered = false); }
               : null,
           child: InkWell(
             borderRadius: resolvedRadius,

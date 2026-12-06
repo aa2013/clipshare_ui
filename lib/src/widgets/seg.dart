@@ -178,7 +178,7 @@ class _SegItemState extends State<_SegItem> {
         hoverColor: Colors.transparent,
         onHover: widget.disabled
             ? null
-            : (value) => setState(() => _hovered = value),
+            : (value) { if (mounted) setState(() => _hovered = value); },
         onTap: widget.disabled ? null : widget.onTap,
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: sp.sp3, vertical: sp.sp1),

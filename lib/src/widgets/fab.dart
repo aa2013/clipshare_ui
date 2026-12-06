@@ -57,7 +57,7 @@ class _CFabState extends State<CFab> {
             highlightColor: Colors.transparent,
             hoverColor: Colors.transparent,
             onHover: enabled
-                ? (value) => setState(() => _hovered = value)
+                ? (value) { if (mounted) setState(() => _hovered = value); }
                 : null,
             onHighlightChanged: enabled
                 ? (value) => setState(() => _pressed = value)
