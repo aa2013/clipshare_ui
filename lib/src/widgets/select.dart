@@ -384,12 +384,22 @@ class _CSelectState<T> extends State<CSelect<T>> {
   }
 
   void _finalizeClose() {
-    _entry?.remove();
+    final entry = _entry;
     _entry = null;
     _closing = false;
     if (mounted) {
       setState(() {});
     }
+    if (entry == null) {
+      return;
+    }
+    // 退出动画结束时可能仍在鼠标设备更新阶段，直接移除含 MouseRegion 的浮层
+    // 会让 MouseTracker 重入断言；延后到帧末再移除。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (entry.mounted) {
+        entry.remove();
+      }
+    });
   }
 
   @override
@@ -436,6 +446,7 @@ class _CSelectState<T> extends State<CSelect<T>> {
                 : fg.withValues(alpha: 0.14),
             highlightColor: Colors.transparent,
             hoverColor: Colors.transparent,
+            focusColor: Colors.transparent,
             onHover: widget.disabled
                 ? null
                 : (value) => setState(() => _hovered = value),
