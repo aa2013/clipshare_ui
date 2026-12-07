@@ -49,6 +49,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.cardGlassBg,
     required this.stateHover,
     required this.statePressed,
+    required this.stageHover,
     required this.sheen,
     required this.stageBase,
     required this.stageCyan,
@@ -108,6 +109,14 @@ class AppColors extends ThemeExtension<AppColors> {
 
   final Color stateHover;
   final Color statePressed;
+
+  /// 舞台（mesh）背景上的中性悬浮遮罩：浅色主题压暗、深色主题提亮。
+  /// 舞台是带光晕的渐变，透明度需高于 [stateHover] 才能在任意位置可辨。
+  /// Neutral hover overlay for the stage (mesh) backdrop: darkens in light
+  /// themes and lightens in dark themes. The stage is a glowing gradient, so
+  /// this needs a higher alpha than [stateHover] to stay legible anywhere.
+  final Color stageHover;
+
   final Color sheen;
 
   final Color stageBase;
@@ -161,6 +170,7 @@ class AppColors extends ThemeExtension<AppColors> {
     cardGlassBg: Color(0x66FFFFFF),
     stateHover: Color(0x0F1F2329),
     statePressed: Color(0x1A1F2329),
+    stageHover: Color(0x1F1F2329),
     sheen: Color(0x73FFFFFF),
     stageBase: Color(0xFFF0F5FB),
     stageCyan: Color(0x574FA8E8),
@@ -214,6 +224,7 @@ class AppColors extends ThemeExtension<AppColors> {
     cardGlassBg: Color(0x6624292F),
     stateHover: Color(0x14FFFFFF),
     statePressed: Color(0x1FFFFFFF),
+    stageHover: Color(0x26FFFFFF),
     sheen: Color(0x12FFFFFF),
     stageBase: Color(0xFF0B0F16),
     stageCyan: Color(0x294FA8E8),
@@ -308,6 +319,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? cardGlassBg,
     Color? stateHover,
     Color? statePressed,
+    Color? stageHover,
     Color? sheen,
     Color? stageBase,
     Color? stageCyan,
@@ -360,6 +372,7 @@ class AppColors extends ThemeExtension<AppColors> {
       cardGlassBg: cardGlassBg ?? this.cardGlassBg,
       stateHover: stateHover ?? this.stateHover,
       statePressed: statePressed ?? this.statePressed,
+      stageHover: stageHover ?? this.stageHover,
       sheen: sheen ?? this.sheen,
       stageBase: stageBase ?? this.stageBase,
       stageCyan: stageCyan ?? this.stageCyan,
@@ -425,6 +438,7 @@ class AppColors extends ThemeExtension<AppColors> {
       cardGlassBg: Color.lerp(cardGlassBg, other.cardGlassBg, t)!,
       stateHover: Color.lerp(stateHover, other.stateHover, t)!,
       statePressed: Color.lerp(statePressed, other.statePressed, t)!,
+      stageHover: Color.lerp(stageHover, other.stageHover, t)!,
       sheen: Color.lerp(sheen, other.sheen, t)!,
       stageBase: Color.lerp(stageBase, other.stageBase, t)!,
       stageCyan: Color.lerp(stageCyan, other.stageCyan, t)!,
@@ -479,6 +493,7 @@ class AppColors extends ThemeExtension<AppColors> {
     'cardGlassBg': cardGlassBg.toARGB32(),
     'stateHover': stateHover.toARGB32(),
     'statePressed': statePressed.toARGB32(),
+    'stageHover': stageHover.toARGB32(),
     'sheen': sheen.toARGB32(),
     'stageBase': stageBase.toARGB32(),
     'stageCyan': stageCyan.toARGB32(),
@@ -548,6 +563,7 @@ class AppColors extends ThemeExtension<AppColors> {
       cardGlassBg: read('cardGlassBg', fallback.cardGlassBg),
       stateHover: read('stateHover', fallback.stateHover),
       statePressed: read('statePressed', fallback.statePressed),
+      stageHover: read('stageHover', fallback.stageHover),
       sheen: read('sheen', fallback.sheen),
       stageBase: read('stageBase', fallback.stageBase),
       stageCyan: read('stageCyan', fallback.stageCyan),
