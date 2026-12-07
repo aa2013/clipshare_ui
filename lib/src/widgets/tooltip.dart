@@ -43,7 +43,6 @@ class _CTooltipState extends State<CTooltip> {
   static const _edge = 8.0;
 
   final LayerLink _link = LayerLink();
-  final GlobalKey _tipKey = GlobalKey();
   OverlayEntry? _entry;
   Timer? _timer;
   late CTooltipPlacement _placement;
@@ -72,9 +71,15 @@ class _CTooltipState extends State<CTooltip> {
       if (!mounted || _entry != null) {
         return;
       }
-      _entry = OverlayEntry(builder: _buildPanel);
-      Overlay.of(context).insert(_entry!);
-      WidgetsBinding.instance.addPostFrameCallback((_) => _flipIfNeeded());
+      // 测量键随浮层实例创建，旧浮层延迟移除期间不会与新浮层复用同一个 key。
+      // The measuring key is per overlay entry, so a deferred removal cannot share it with a newer panel.
+      final tipKey = GlobalKey();
+      final entry = OverlayEntry(
+        builder: (overlayContext) => _buildPanel(overlayContext, tipKey),
+      );
+      _entry = entry;
+      Overlay.of(context).insert(entry);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _flipIfNeeded(tipKey));
     });
   }
 
@@ -82,7 +87,6 @@ class _CTooltipState extends State<CTooltip> {
     _timer?.cancel();
     _timer = null;
     final entry = _entry;
-    _entry = null;
     if (entry == null) {
       return;
     }
@@ -90,21 +94,30 @@ class _CTooltipState extends State<CTooltip> {
     // MouseTracker 重入断言，延后到当前事件分发结束后再移除。
     // Removing an overlay with MouseRegion during pointer/mouse device updates triggers
     // a MouseTracker reentry assertion; defer removal until the current dispatch ends.
+    //
+    // 延迟期间保留 _entry 引用，阻止再次插入浮层：否则新旧两个浮层会同时挂在树上，
+    // 同一测量 key 会被两个 widget 使用并触发 "Multiple widgets used the same GlobalKey"。
+    // Keep _entry during the deferred removal so no second panel is inserted; otherwise two panels
+    // coexist and reuse the same measuring key, tripping the duplicate-GlobalKey assertion.
     scheduleMicrotask(() {
+      if (!identical(_entry, entry)) {
+        return;
+      }
+      _entry = null;
       if (entry.mounted) {
         entry.remove();
       }
     });
   }
 
-  void _flipIfNeeded() {
+  void _flipIfNeeded(GlobalKey tipKey) {
     if (!mounted || !_open) return;
     final box = context.findRenderObject() as RenderBox?;
-    final tip = _tipKey.currentContext?.findRenderObject() as RenderBox?;
+    final tip = tipKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || tip == null || !tip.hasSize) {
       // 布局尚未完成时重试，期间保持透明。
       // Retry while layout is incomplete; keep the panel transparent meanwhile.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _flipIfNeeded());
+      WidgetsBinding.instance.addPostFrameCallback((_) => _flipIfNeeded(tipKey));
       return;
     }
     final origin = box.localToGlobal(Offset.zero);
@@ -150,7 +163,7 @@ class _CTooltipState extends State<CTooltip> {
     _entry?.markNeedsBuild();
   }
 
-  Widget _buildPanel(BuildContext overlayContext) {
+  Widget _buildPanel(BuildContext overlayContext, GlobalKey tipKey) {
     final colors = overlayContext.appColors;
     final radii = overlayContext.cRadii;
     final shadows = overlayContext.cShadows;
@@ -202,7 +215,7 @@ class _CTooltipState extends State<CTooltip> {
               child: Material(
                 type: MaterialType.transparency,
                 child: CGlassSurface(
-                  key: _tipKey,
+                  key: tipKey,
                   small: true,
                   borderRadius: radii.borderMd,
                   color: colors.glassBg,

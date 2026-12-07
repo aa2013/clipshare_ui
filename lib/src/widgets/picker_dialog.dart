@@ -5,6 +5,11 @@ import 'button.dart';
 import 'dialog.dart';
 import 'fold.dart';
 import 'row_tile.dart';
+import 'tooltip.dart';
+
+/// 分组折叠块底部间距。
+/// Bottom gap between grouped sections.
+const double _foldGap = 2;
 
 /// 扁平选项项。
 /// A flat picker option.
@@ -57,6 +62,7 @@ class CPickerDialog extends StatefulWidget {
     this.emptyText = 'No matches',
     this.cancelText = 'Cancel',
     this.confirmText = 'Confirm',
+    this.createLabelBuilder,
     required this.onCommit,
     required this.onClose,
   });
@@ -73,6 +79,11 @@ class CPickerDialog extends StatefulWidget {
   final String emptyText;
   final String cancelText;
   final String confirmText;
+
+  /// 创建行文案生成器；为空时使用 `Create "name"`。
+  /// Builds the create-row label; falls back to `Create "name"` when null.
+  final String Function(String name)? createLabelBuilder;
+
   final ValueChanged<List<String>> onCommit;
   final VoidCallback onClose;
 
@@ -223,24 +234,33 @@ class _CPickerDialogState extends State<CPickerDialog> {
                     children: [
                       if (widget.groups.isNotEmpty)
                         for (final group in filteredGroups)
-                          CFold(
-                            open: _foldOpen[group.key] ?? true,
-                            onChanged: (v) =>
-                                setState(() => _foldOpen[group.key] = v),
-                            title: group.suffix != null
-                                ? '${group.title} · ${group.suffix}'
-                                : group.title,
-                            icon: group.icon,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                for (final opt in group.options)
-                                  _PickerRow(
-                                    option: opt,
-                                    selected: _local.contains(opt.key),
-                                    onTap: () => _toggle(opt.key),
-                                  ),
-                              ],
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: _foldGap),
+                            child: CFold(
+                              open: _foldOpen[group.key] ?? true,
+                              onChanged: (v) =>
+                                  setState(() => _foldOpen[group.key] = v),
+                              title: group.suffix != null
+                                  ? '${group.title} · ${group.suffix}'
+                                  : group.title,
+                              icon: group.icon,
+                              child: Padding(
+                                padding: EdgeInsets.only(
+                                  top: sp.sp1,
+                                  bottom: _foldGap,
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    for (final opt in group.options)
+                                      _PickerRow(
+                                        option: opt,
+                                        selected: _local.contains(opt.key),
+                                        onTap: () => _toggle(opt.key),
+                                      ),
+                                  ],
+                                ),
+                              ),
                             ),
                           )
                       else ...[
@@ -254,7 +274,9 @@ class _CPickerDialogState extends State<CPickerDialog> {
                           _PickerRow(
                             option: CPickerOption(
                               key: createName,
-                              label: 'Create "$createName"',
+                              label:
+                                  widget.createLabelBuilder?.call(createName) ??
+                                  'Create "$createName"',
                               icon: Icon(
                                 Icons.add,
                                 size: sp.iconSm,
@@ -354,13 +376,18 @@ class _PickerRow extends StatelessWidget {
                     ),
                   ),
                   if (option.sub != null)
-                    Text(
-                      option.sub!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: selected ? colors.brandSoftInk : colors.muted,
+                    // 次行多为长路径，超宽省略后用气泡补全内容。
+                    // The sub line is often a long path; show it fully in a tooltip when truncated.
+                    CTooltip(
+                      message: option.sub,
+                      child: Text(
+                        option.sub!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: selected ? colors.brandSoftInk : colors.muted,
+                        ),
                       ),
                     ),
                 ],
