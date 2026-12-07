@@ -312,7 +312,16 @@ class _RenderCGlassStaticBackdrop extends RenderBox {
   @override
   void paint(PaintingContext context, Offset offset) {
     final image = _scope.image;
-    if (image.debugDisposed || size.isEmpty) {
+    // Image.debugDisposed 仅在开启断言时可用，release 下读取会直接抛异常；
+    // 该判断只用于开发期拦截已释放的烘焙图，发布构建必须跳过。
+    // Image.debugDisposed is only available when asserts are enabled and throws
+    // in release; this is a debug-only guard for a disposed baked image.
+    var disposed = false;
+    assert(() {
+      disposed = image.debugDisposed;
+      return true;
+    }());
+    if (disposed || size.isEmpty) {
       _paintedGlobalOffset = null;
       return;
     }
