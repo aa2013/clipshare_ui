@@ -16,6 +16,7 @@ class CInput extends StatefulWidget {
     this.mono = false,
     this.multiline = false,
     this.enabled = true,
+    this.fillColor,
     this.onTap,
     this.onChanged,
     this.onSubmitted,
@@ -30,6 +31,10 @@ class CInput extends StatefulWidget {
   /// 行尾插槽，例如清空按钮。
   /// Trailing slot, e.g. a clear button.
   final Widget? trailing;
+
+  /// 填充底色覆盖值，为空时取 [surface2]。
+  /// Fill color override; defaults to [surface2].
+  final Color? fillColor;
 
   /// 点击输入区回调。
   /// Called when the input area is tapped.
@@ -85,7 +90,7 @@ class _CInputState extends State<CInput> {
       duration: motion.trans,
       curve: motion.ease,
       decoration: BoxDecoration(
-        color: colors.surface2,
+        color: widget.fillColor ?? colors.surface2,
         borderRadius: radii.borderMd,
         border: Border.all(
           color: _focused ? colors.brand : colors.brand.withValues(alpha: 0),

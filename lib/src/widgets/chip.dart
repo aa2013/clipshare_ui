@@ -43,7 +43,7 @@ class _CChipState extends State<CChip> {
 
     final fgColor = widget.selected ? colors.brandSoftInk : colors.ink2;
     final bgColor = widget.selected
-        ? (widget.selectedBackgroundColor ?? colors.brandSoft)
+        ? (widget.selectedBackgroundColor ?? colors.selectionTint)
         : (_hovered && interactive
               ? colors.surface3
               : (widget.backgroundColor ?? colors.surface2));

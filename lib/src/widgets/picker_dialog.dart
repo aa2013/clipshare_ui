@@ -4,6 +4,7 @@ import '../theme/theme_context.dart';
 import 'button.dart';
 import 'dialog.dart';
 import 'fold.dart';
+import 'input.dart';
 import 'row_tile.dart';
 import 'tooltip.dart';
 
@@ -154,7 +155,6 @@ class _CPickerDialogState extends State<CPickerDialog> {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final radii = context.cRadii;
     final sp = context.cSpacings;
 
     final allFlat = [..._created, ...widget.options];
@@ -194,29 +194,11 @@ class _CPickerDialogState extends State<CPickerDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (widget.searchable) ...[
-            TextField(
+            CInput(
               controller: _searchCtrl,
+              placeholder: widget.searchHint,
+              fillColor: colors.panelFill,
               onChanged: (value) => setState(() => _query = value),
-              style: TextStyle(fontSize: 13, color: colors.ink),
-              decoration: InputDecoration(
-                hintText: widget.searchHint,
-                hintStyle: TextStyle(fontSize: 13, color: colors.faint),
-                filled: true,
-                fillColor: colors.surface2,
-                isDense: true,
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: sp.sp3,
-                  vertical: sp.sp2,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: radii.borderLg,
-                  borderSide: BorderSide.none,
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: radii.borderLg,
-                  borderSide: BorderSide(color: colors.brand, width: 1.5),
-                ),
-              ),
             ),
             SizedBox(height: sp.sp2),
           ],
@@ -339,11 +321,11 @@ class _PickerRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: CRowTile(
-        radius: radii.borderLg,
+        radius: radii.borderMd,
         animated: true,
-        hoverTint: colors.stateHover,
+        hoverTint: colors.stageHover,
         selected: selected,
-        selectedTint: colors.brandSoft,
+        selectedTint: colors.selectionTint,
         splashColor: fg.withValues(alpha: 0.14),
         onTap: onTap,
         padding: EdgeInsets.symmetric(
@@ -478,7 +460,7 @@ class _CPickerFieldState extends State<CPickerField> {
         curve: motion.ease,
         height: 32,
         decoration: BoxDecoration(
-          color: (_hovered || widget.open) ? colors.surface3 : colors.surface2,
+          color: (_hovered || widget.open) ? colors.surface3 : colors.panelFill,
           borderRadius: radii.borderMd,
         ),
         child: Material(

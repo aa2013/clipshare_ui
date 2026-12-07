@@ -47,8 +47,10 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.scrimDegraded,
     required this.glassBg,
     required this.cardGlassBg,
+    required this.panelFill,
     required this.stateHover,
     required this.statePressed,
+    required this.selectionTint,
     required this.stageHover,
     required this.sheen,
     required this.stageBase,
@@ -107,8 +109,20 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color glassBg;
   final Color cardGlassBg;
 
+  /// 浮层/面板上的浅色填充底（chip、输入框）：比 [surface2] 亮一档、
+  /// 比 [surface] 柔和，压在淡色面板上既有层次又不刺眼。
+  /// Light fill on overlays and panels (chips, inputs): brighter than
+  /// [surface2] but softer than [surface], separating from tinted panels
+  /// without glaring.
+  final Color panelFill;
+
   final Color stateHover;
   final Color statePressed;
+
+  /// 面板内的选中填充：比 [brandSoft] 深一档，压在同族淡蓝面板上仍可分辨。
+  /// Selection fill inside tinted panels: one step deeper than [brandSoft] so it
+  /// stays legible on brand-tinted panel gradients.
+  final Color selectionTint;
 
   /// 舞台（mesh）背景上的中性悬浮遮罩：浅色主题压暗、深色主题提亮。
   /// 舞台是带光晕的渐变，透明度需高于 [stateHover] 才能在任意位置可辨。
@@ -130,8 +144,8 @@ class AppColors extends ThemeExtension<AppColors> {
     surface2: Color(0xFFEBEEF2),
     surface3: Color(0xFFE3E7ED),
     panelBg: Color(0xFFDDE1E3),
-    overlayPanelTintFrom: Color(0xFFDDE6F6),
-    overlayPanelTintTo: Color(0xFFC5D4F0),
+    overlayPanelTintFrom: Color(0xFFE7EDF9),
+    overlayPanelTintTo: Color(0xFFD6E1F4),
     ink: Color(0xFF1F2329),
     ink2: Color(0xFF4E5969),
     muted: Color(0xFF616D7B),
@@ -168,8 +182,10 @@ class AppColors extends ThemeExtension<AppColors> {
     scrimDegraded: Color(0x59000000),
     glassBg: Color(0x38F7FAFD),
     cardGlassBg: Color(0x66FFFFFF),
+    panelFill: Color(0xFFF3F5FA),
     stateHover: Color(0x0F1F2329),
     statePressed: Color(0x1A1F2329),
+    selectionTint: Color(0xFFC3D1F2),
     stageHover: Color(0x1F1F2329),
     sheen: Color(0x73FFFFFF),
     stageBase: Color(0xFFF0F5FB),
@@ -185,7 +201,7 @@ class AppColors extends ThemeExtension<AppColors> {
     surface3: Color(0xFF2E343B),
     panelBg: Color(0xFF24292F),
     overlayPanelTintFrom: Color(0xFF2E343E),
-    overlayPanelTintTo: Color(0xFF20252C),
+    overlayPanelTintTo: Color(0xFF262A35),
     ink: Color(0xFFECEFF3),
     ink2: Color(0xFFB4BCC6),
     muted: Color(0xFF99A3AF),
@@ -222,8 +238,10 @@ class AppColors extends ThemeExtension<AppColors> {
     scrimDegraded: Color(0x59000000),
     glassBg: Color(0x38161E26),
     cardGlassBg: Color(0x6624292F),
+    panelFill: Color(0xFF15181C),
     stateHover: Color(0x14FFFFFF),
     statePressed: Color(0x1FFFFFFF),
+    selectionTint: Color(0xFF33415C),
     stageHover: Color(0x26FFFFFF),
     sheen: Color(0x12FFFFFF),
     stageBase: Color(0xFF0B0F16),
@@ -317,8 +335,10 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? scrimDegraded,
     Color? glassBg,
     Color? cardGlassBg,
+    Color? panelFill,
     Color? stateHover,
     Color? statePressed,
+    Color? selectionTint,
     Color? stageHover,
     Color? sheen,
     Color? stageBase,
@@ -370,8 +390,10 @@ class AppColors extends ThemeExtension<AppColors> {
       scrimDegraded: scrimDegraded ?? this.scrimDegraded,
       glassBg: glassBg ?? this.glassBg,
       cardGlassBg: cardGlassBg ?? this.cardGlassBg,
+      panelFill: panelFill ?? this.panelFill,
       stateHover: stateHover ?? this.stateHover,
       statePressed: statePressed ?? this.statePressed,
+      selectionTint: selectionTint ?? this.selectionTint,
       stageHover: stageHover ?? this.stageHover,
       sheen: sheen ?? this.sheen,
       stageBase: stageBase ?? this.stageBase,
@@ -436,8 +458,10 @@ class AppColors extends ThemeExtension<AppColors> {
       scrimDegraded: Color.lerp(scrimDegraded, other.scrimDegraded, t)!,
       glassBg: Color.lerp(glassBg, other.glassBg, t)!,
       cardGlassBg: Color.lerp(cardGlassBg, other.cardGlassBg, t)!,
+      panelFill: Color.lerp(panelFill, other.panelFill, t)!,
       stateHover: Color.lerp(stateHover, other.stateHover, t)!,
       statePressed: Color.lerp(statePressed, other.statePressed, t)!,
+      selectionTint: Color.lerp(selectionTint, other.selectionTint, t)!,
       stageHover: Color.lerp(stageHover, other.stageHover, t)!,
       sheen: Color.lerp(sheen, other.sheen, t)!,
       stageBase: Color.lerp(stageBase, other.stageBase, t)!,
@@ -491,8 +515,10 @@ class AppColors extends ThemeExtension<AppColors> {
     'scrimDegraded': scrimDegraded.toARGB32(),
     'glassBg': glassBg.toARGB32(),
     'cardGlassBg': cardGlassBg.toARGB32(),
+    'panelFill': panelFill.toARGB32(),
     'stateHover': stateHover.toARGB32(),
     'statePressed': statePressed.toARGB32(),
+    'selectionTint': selectionTint.toARGB32(),
     'stageHover': stageHover.toARGB32(),
     'sheen': sheen.toARGB32(),
     'stageBase': stageBase.toARGB32(),
@@ -561,8 +587,10 @@ class AppColors extends ThemeExtension<AppColors> {
       scrimDegraded: read('scrimDegraded', fallback.scrimDegraded),
       glassBg: read('glassBg', fallback.glassBg),
       cardGlassBg: read('cardGlassBg', fallback.cardGlassBg),
+      panelFill: read('panelFill', fallback.panelFill),
       stateHover: read('stateHover', fallback.stateHover),
       statePressed: read('statePressed', fallback.statePressed),
+      selectionTint: read('selectionTint', fallback.selectionTint),
       stageHover: read('stageHover', fallback.stageHover),
       sheen: read('sheen', fallback.sheen),
       stageBase: read('stageBase', fallback.stageBase),
