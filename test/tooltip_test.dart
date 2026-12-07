@@ -27,6 +27,10 @@ void main() {
     await gesture.moveTo(tester.getCenter(find.text('target')));
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('tip'), findsOneWidget);
+    // 浮层首帧保持透明直到确定最终方位，需再推进一帧才能测量跟随层位置。
+    // The panel stays transparent for one frame until its placement resolves;
+    // advance one more frame before measuring the follower's position.
+    await tester.pump();
     // 默认显示在目标下方。
     // Defaults to below the target.
     expect(

@@ -357,8 +357,15 @@ void main() {
               expect(rect.left, preferredLeft.clamp(8.0, 792 - rect.width));
               expect(rect.width, maxWidth.isInfinite ? 232 : 220);
               expect(find.text('Panel action').hitTestable(), findsOneWidget);
-              await tester.pump(const Duration(milliseconds: 16));
-              expect(tester.getRect(panel), rect);
+              // 入场动画自带 4px 位移，位置在动画结束时上移；布局尺寸与水平位置不变。
+              // The enter animation translates the panel by 4px; size and horizontal
+              // position stay fixed while the vertical offset settles.
+              await tester.pumpAndSettle();
+              final settled = tester.getRect(panel);
+              expect(settled.left, rect.left);
+              expect(settled.width, rect.width);
+              expect(settled.height, rect.height);
+              expect(settled.top, rect.top - 4);
               await tester.tap(find.text('Panel action'));
               await tester.pumpAndSettle();
               expect(panel, findsNothing);
