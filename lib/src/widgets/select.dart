@@ -544,6 +544,17 @@ class _CSelectState<T> extends State<CSelect<T>> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (selected?.icon != null) ...[
+                    SizedBox(
+                      width: _optionIconSlot,
+                      height: _optionIconSlot,
+                      child: IconTheme(
+                        data: IconThemeData(size: sp.iconSm, color: fg),
+                        child: selected!.icon!,
+                      ),
+                    ),
+                    SizedBox(width: sp.sp1),
+                  ],
                   Flexible(
                     child: Text(
                       selected?.label ?? widget.placeholder,
