@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/surface_scope.dart';
 import '../theme/theme_context.dart';
 import 'icon_button.dart';
 
@@ -60,46 +61,52 @@ class CDrawerPanel extends StatelessWidget {
         ),
       );
     }
-    return Container(
-      decoration: BoxDecoration(
-        gradient: colors.resolveOverlayGradient(useGradient: gradientEnabled),
-        borderRadius: radii.borderOverlay,
-        boxShadow: shadows.overlay,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        type: MaterialType.transparency,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(sp.sp5, sp.sp4, sp.sp5, sp.sp3),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ),
-                  ?closeButton,
-                ],
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: sp.sp5),
-                child: child,
-              ),
-            ),
-            if (footer != null)
+    return CSurfaceScope(
+      // 抽屉与弹窗同为蓝紫渐变底，中性 hover 需用同族低透明度着色。
+      // The drawer shares the dialog's gradient surface, so neutral hover
+      // must use a same-hue low-alpha tint.
+      neutralHoverColor: colors.brandHoverBg,
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: colors.resolveOverlayGradient(useGradient: gradientEnabled),
+          borderRadius: radii.borderOverlay,
+          boxShadow: shadows.overlay,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Padding(
-                padding: EdgeInsets.fromLTRB(sp.sp5, sp.sp3, sp.sp5, sp.sp4),
-                child: footer!,
+                padding: EdgeInsets.fromLTRB(sp.sp5, sp.sp4, sp.sp5, sp.sp3),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    ?closeButton,
+                  ],
+                ),
               ),
-          ],
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: sp.sp5),
+                  child: child,
+                ),
+              ),
+              if (footer != null)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(sp.sp5, sp.sp3, sp.sp5, sp.sp4),
+                  child: footer!,
+                ),
+            ],
+          ),
         ),
       ),
     );

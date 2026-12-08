@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/surface_scope.dart';
 import '../theme/theme_context.dart';
 import 'overlay.dart';
 
@@ -55,35 +56,40 @@ class CSheet extends StatelessWidget {
                 curve: motion.ease,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxHeight: maxH),
-                  child: Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      gradient: colors.resolveOverlayGradient(
-                        useGradient: gradientEnabled,
+                  // 底部弹层与弹窗同为渐变底，中性 hover 需用同族着色。
+                  // The sheet shares the dialog's gradient surface.
+                  child: CSurfaceScope(
+                    neutralHoverColor: colors.brandHoverBg,
+                    child: Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        gradient: colors.resolveOverlayGradient(
+                          useGradient: gradientEnabled,
+                        ),
+                        borderRadius: radii.borderOverlay,
+                        boxShadow: shadows.overlay,
                       ),
-                      borderRadius: radii.borderOverlay,
-                      boxShadow: shadows.overlay,
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(height: sp.sp2),
-                        Container(
-                          width: 36,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: colors.line2,
-                            borderRadius: radii.borderFull,
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(height: sp.sp2),
+                          Container(
+                            width: 36,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: colors.line2,
+                              borderRadius: radii.borderFull,
+                            ),
                           ),
-                        ),
-                        Flexible(
-                          child: SingleChildScrollView(
-                            padding: EdgeInsets.all(sp.sp4),
-                            child: child,
+                          Flexible(
+                            child: SingleChildScrollView(
+                              padding: EdgeInsets.all(sp.sp4),
+                              child: child,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

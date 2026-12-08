@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/surface_scope.dart';
 import '../theme/theme_context.dart';
 import 'glass_surface.dart';
 
@@ -142,12 +143,18 @@ class CDialogPanel extends StatelessWidget {
             maxWidth: maxWidth,
             maxHeight: hasBoundedHeight ? maxHeight! : double.infinity,
           ),
-          child: CGlassSurface(
-            useBlur: false,
-            gradient: colors.resolveDialogGradient(),
-            borderRadius: radii.borderOverlay,
-            boxShadow: shadows.overlay,
-            child: content,
+          // 渐变面板上的中性 hover 用品牌色低透明度，与面板同族不发灰。
+          // Neutral hover on a gradient panel uses a low-alpha brand tint so it
+          // stays in the panel's own hue family instead of reading as grey.
+          child: CSurfaceScope(
+            neutralHoverColor: colors.brandHoverBg,
+            child: CGlassSurface(
+              useBlur: false,
+              gradient: colors.resolveDialogGradient(),
+              borderRadius: radii.borderOverlay,
+              boxShadow: shadows.overlay,
+              child: content,
+            ),
           ),
         ),
       ),

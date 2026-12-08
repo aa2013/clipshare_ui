@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/surface_scope.dart';
 import '../theme/theme_context.dart';
 import 'button.dart';
 import 'tooltip.dart';
@@ -78,7 +79,12 @@ class _CIconButtonState extends State<CIconButton> {
     final hoverToneBg = widget.hoverColor ??
         switch (widget.tone) {
           CButtonTone.brand => colors.brandHoverBg,
-          CButtonTone.plain => colors.stateHover,
+          // 渐变面板上实灰会显脏，优先取面板声明的同族中性 hover。
+          // On gradient panels a solid grey reads dirty; prefer the
+          // same-hue neutral hover declared by the panel.
+          CButtonTone.plain =>
+            CSurfaceScope.maybeOf(context)?.neutralHoverColor ??
+                colors.stateHover,
           CButtonTone.danger => colors.dangerSoft,
         };
     final bgColor = !enabled

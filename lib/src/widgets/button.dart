@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/surface_scope.dart';
 import '../theme/theme_context.dart';
 
 /// 按钮尺寸预设。
@@ -88,7 +89,12 @@ class _CButtonState extends State<CButton> {
         : widget.hoverColor ??
               switch (widget.tone) {
                 CButtonTone.brand => colors.brandHoverBg,
-                CButtonTone.plain => colors.surface3,
+                // 渐变面板上实灰会显脏，优先取面板声明的同族中性 hover。
+                // On gradient panels a solid grey reads dirty; prefer the
+                // same-hue neutral hover declared by the panel.
+                CButtonTone.plain =>
+                  CSurfaceScope.maybeOf(context)?.neutralHoverColor ??
+                      colors.surface3,
                 CButtonTone.danger => colors.dangerSoft,
               };
 
