@@ -17,7 +17,7 @@ Widget _picker() {
         ],
       ),
     ],
-    onCommit: (_) {},
+    onCommit: (_) => true,
     onClose: () {},
   );
 }

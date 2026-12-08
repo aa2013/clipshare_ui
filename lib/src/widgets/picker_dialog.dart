@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
@@ -64,6 +66,8 @@ class CPickerDialog extends StatefulWidget {
     this.cancelText = 'Cancel',
     this.confirmText = 'Confirm',
     this.createLabelBuilder,
+    this.createActionBuilder,
+    this.createdLabelBuilder,
     required this.onCommit,
     required this.onClose,
   });
@@ -85,7 +89,19 @@ class CPickerDialog extends StatefulWidget {
   /// Builds the create-row label; falls back to `Create "name"` when null.
   final String Function(String name)? createLabelBuilder;
 
-  final ValueChanged<List<String>> onCommit;
+  /// 搜索框下方的自定义创建控件；非空时代替列表内置创建行。
+  /// Custom create action below the search field; replaces the built-in
+  /// create row when set.
+  final Widget Function(String name, VoidCallback onCreate)? createActionBuilder;
+
+  /// 新建选项的行标签构造器；为空时直接使用名称。
+  /// Builds the list label of a newly created option; defaults to the raw name.
+  final String Function(String name)? createdLabelBuilder;
+
+  /// 确认回调；返回 false 时保持弹窗打开（如异步保存失败），期间按钮禁用。
+  /// Confirm callback; returning false keeps the dialog open (e.g. save failed),
+  /// with actions disabled while the future is pending.
+  final FutureOr<bool> Function(List<String> keys) onCommit;
   final VoidCallback onClose;
 
   @override
@@ -95,6 +111,10 @@ class CPickerDialog extends StatefulWidget {
 class _CPickerDialogState extends State<CPickerDialog> {
   late List<String> _local;
   String _query = '';
+
+  /// 确认回调执行中：按钮禁用，避免重复提交。
+  /// A commit is in flight: actions are disabled to prevent duplicate submits.
+  bool _committing = false;
   final Map<String, bool> _foldOpen = {};
   final List<CPickerOption> _created = [];
   late final TextEditingController _searchCtrl;
@@ -143,13 +163,40 @@ class _CPickerDialogState extends State<CPickerDialog> {
   }
 
   void _createOption(String name) {
-    final opt = CPickerOption(key: name, label: name);
+    final label = widget.createdLabelBuilder?.call(name) ?? name;
+    final opt = CPickerOption(key: name, label: label);
     setState(() {
       _created.add(opt);
       _local = widget.multiple ? [..._local, opt.key] : [opt.key];
       _query = '';
       _searchCtrl.clear();
     });
+  }
+
+  /// 名称归一化：去首尾空白与开头 #，转小写后用于判重。
+  /// Normalizes a name for duplicate checks: trims, strips a leading #, lowercases.
+  String _normalizeName(String text) {
+    return text.trim().replaceFirst(RegExp(r'^#'), '').toLowerCase();
+  }
+
+  /// 执行确认回调；返回 true 才关闭弹窗，失败时保留当前选择以便重试。
+  /// Runs the confirm callback; closes only on true, keeping the selection on failure.
+  Future<void> _confirm() async {
+    if (_committing) {
+      return;
+    }
+    setState(() => _committing = true);
+    var committed = false;
+    try {
+      committed = await widget.onCommit([..._local]);
+    } finally {
+      if (mounted) {
+        setState(() => _committing = false);
+      }
+    }
+    if (mounted && committed) {
+      widget.onClose();
+    }
   }
 
   @override
@@ -173,12 +220,15 @@ class _CPickerDialogState extends State<CPickerDialog> {
         .toList();
 
     final createName = _query.trim().replaceFirst(RegExp(r'^#'), '');
+    final createKey = _normalizeName(_query);
     final canCreate =
         widget.creatable &&
         widget.groups.isEmpty &&
-        createName.isNotEmpty &&
+        createKey.isNotEmpty &&
         !allFlat.any(
-          (o) => o.label.trim().toLowerCase() == createName.toLowerCase(),
+          (o) =>
+              _normalizeName(o.key) == createKey ||
+              _normalizeName(o.label) == createKey,
         );
 
     final hasResults = widget.groups.isNotEmpty
@@ -199,6 +249,13 @@ class _CPickerDialogState extends State<CPickerDialog> {
               placeholder: widget.searchHint,
               fillColor: colors.panelFill,
               onChanged: (value) => setState(() => _query = value),
+            ),
+            SizedBox(height: sp.sp2),
+          ],
+          if (canCreate && widget.createActionBuilder != null) ...[
+            widget.createActionBuilder!(
+              createName,
+              () => _createOption(createName),
             ),
             SizedBox(height: sp.sp2),
           ],
@@ -252,7 +309,7 @@ class _CPickerDialogState extends State<CPickerDialog> {
                             selected: _local.contains(opt.key),
                             onTap: () => _toggle(opt.key),
                           ),
-                        if (canCreate)
+                        if (canCreate && widget.createActionBuilder == null)
                           _PickerRow(
                             option: CPickerOption(
                               key: createName,
@@ -279,14 +336,11 @@ class _CPickerDialogState extends State<CPickerDialog> {
         CButton(
           label: widget.cancelText,
           tone: CButtonTone.plain,
-          onPressed: widget.onClose,
+          onPressed: _committing ? null : widget.onClose,
         ),
         CButton(
           label: widget.confirmText,
-          onPressed: () {
-            widget.onCommit([..._local]);
-            widget.onClose();
-          },
+          onPressed: _committing ? null : _confirm,
         ),
       ],
     );
