@@ -16,6 +16,7 @@ class CSidebar extends StatelessWidget {
     this.collapsedWidth = 64,
     this.padding = EdgeInsets.zero,
     this.backgroundColor,
+    this.bodyScrollable = true,
   });
 
   final bool collapsed;
@@ -24,6 +25,11 @@ class CSidebar extends StatelessWidget {
   final Widget? footer;
   final double expandedWidth;
   final double collapsedWidth;
+
+  /// 中段是否由侧栏整体滚动；关闭时 body 占满中段高度，自行安排滚动区域。
+  /// Whether the middle section scrolls as a whole; when disabled the body
+  /// fills the middle height and owns its own scrolling.
+  final bool bodyScrollable;
 
   /// 内容内边距。
   /// Content padding.
@@ -64,7 +70,16 @@ class CSidebar extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     ?brand,
-                    Expanded(child: SingleChildScrollView(child: body)),
+                    // 整体滚动时 body 随内容伸展；关闭后 body 直接占满中段，
+                    // 由内容自己决定哪一块滚动（如快捷栏标题固定、条目区滚）。
+                    // When scrolling as a whole the body grows with its content;
+                    // otherwise it fills the middle and decides its own scroll
+                    // regions (e.g. a pinned header with a scrolling list).
+                    Expanded(
+                      child: bodyScrollable
+                          ? SingleChildScrollView(child: body)
+                          : body,
+                    ),
                     ?footer,
                   ],
                 ),

@@ -14,6 +14,7 @@ class CFold extends StatefulWidget {
     this.icon,
     this.action,
     this.caretIcon,
+    this.fill = false,
   });
 
   final bool open;
@@ -24,12 +25,65 @@ class CFold extends StatefulWidget {
   final Widget? action;
   final Widget? caretIcon;
 
+  /// 填充父级可用高度：标题固定，内容占满剩余高度并自行滚动。
+  /// 需要父级提供有界高度。
+  /// Fills the parent's available height with a pinned header and a content
+  /// area that owns the remaining space and scrolls itself. The parent must
+  /// provide a bounded height.
+  final bool fill;
+
   @override
   State<CFold> createState() => _CFoldState();
 }
 
-class _CFoldState extends State<CFold> {
+class _CFoldState extends State<CFold> with SingleTickerProviderStateMixin {
   bool _hovered = false;
+
+  /// 填充模式的展开进度：1 为完全展开，0 为只留标题。
+  /// Expansion progress in fill mode: 1 fully open, 0 header only.
+  late final AnimationController _fillController;
+  late Animation<double> _fillFactor;
+
+  @override
+  void initState() {
+    super.initState();
+    _fillController = AnimationController(
+      vsync: this,
+      value: widget.open ? 1 : 0,
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final motion = context.cMotion;
+    _fillController.duration = motion.trans;
+    _fillFactor = _fillController.drive(CurveTween(curve: motion.ease));
+  }
+
+  @override
+  void didUpdateWidget(CFold oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final open = widget.open;
+    if (open == oldWidget.open) {
+      return;
+    }
+    if (!widget.fill) {
+      _fillController.value = open ? 1 : 0;
+      return;
+    }
+    if (open) {
+      _fillController.forward();
+    } else {
+      _fillController.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _fillController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,8 +92,31 @@ class _CFoldState extends State<CFold> {
     final sp = context.cSpacings;
     final motion = context.cMotion;
 
+    // 填充模式内容区保持挂载，只收缩高度，滚动位置与列表状态不丢失。
+    // In fill mode the content stays mounted and only shrinks, so the scroll
+    // position and list state survive collapse.
+    final Widget body = widget.fill
+        ? Flexible(
+            child: SizeTransition(
+              alignment: AlignmentDirectional.topStart,
+              sizeFactor: _fillFactor,
+              child: widget.child,
+            ),
+          )
+        : AnimatedCrossFade(
+            firstChild: const SizedBox(width: double.infinity, height: 0),
+            secondChild: widget.child,
+            crossFadeState: widget.open
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
+            duration: motion.trans,
+            sizeCurve: motion.ease,
+            firstCurve: motion.ease,
+            secondCurve: motion.ease,
+          );
+
     return Column(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisSize: widget.fill ? MainAxisSize.max : MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AnimatedContainer(
@@ -118,17 +195,7 @@ class _CFoldState extends State<CFold> {
             ),
           ),
         ),
-        AnimatedCrossFade(
-          firstChild: const SizedBox(width: double.infinity, height: 0),
-          secondChild: widget.child,
-          crossFadeState: widget.open
-              ? CrossFadeState.showSecond
-              : CrossFadeState.showFirst,
-          duration: motion.trans,
-          sizeCurve: motion.ease,
-          firstCurve: motion.ease,
-          secondCurve: motion.ease,
-        ),
+        body,
       ],
     );
   }
