@@ -21,6 +21,8 @@ class CDialogPanel extends StatelessWidget {
     this.body,
     this.actions = const [],
     this.maxWidth = defaultMaxWidth,
+    this.minWidth = 0,
+    this.shrinkWrap = false,
     this.maxHeight,
     this.insetPadding,
     this.padding,
@@ -48,6 +50,19 @@ class CDialogPanel extends StatelessWidget {
   /// 面板最大宽度。
   /// Panel max width.
   final double maxWidth;
+
+  /// 面板最小宽度；仅在 [shrinkWrap] 为 true 时生效。
+  /// Panel min width; only applies when [shrinkWrap] is true.
+  final double minWidth;
+
+  /// 是否按内容宽度收缩面板。
+  /// Whether the panel shrinks to fit its content width.
+  ///
+  /// 关闭时面板铺满 [maxWidth]；开启后宽度取最宽子项并限制在
+  /// [minWidth] 与 [maxWidth] 之间。
+  /// When disabled the panel fills [maxWidth]; when enabled the width follows the
+  /// widest child, clamped between [minWidth] and [maxWidth].
+  final bool shrinkWrap;
 
   /// 面板最大高度；为空时不限制高度。
   /// Panel max height; unbounded when null.
@@ -116,12 +131,36 @@ class CDialogPanel extends StatelessWidget {
         ],
         if (actions.isNotEmpty) ...[
           SizedBox(height: resolvedActionsGap),
-          Wrap(
-            alignment: WrapAlignment.end,
-            spacing: sp.sp2,
-            runSpacing: sp.sp2,
-            children: actions,
-          ),
+          // 按钮行右对齐。收缩宽度时额外包一层 Row + Flexible，为按钮区提供有界宽度：
+          // Column 的固有宽度测量会对非 flex 子项按无界宽度求固有高度，Wrap 在该宽度下
+          // 无法 dry layout 含 Expanded 的按钮条；Row 是 Column 的非 flex 子项，布局时
+          // 由 stretch 拿到 tight 宽度，Flexible 再把该宽度传给 Wrap。
+          // Right-aligned action row. When shrink-wrapping, an extra Row + Flexible
+          // bounds the action area: the column's intrinsic width measurement queries
+          // intrinsic heights at unbounded width, where Wrap cannot dry-lay out an
+          // action bar built with Expanded. The Row is a non-flex child of the
+          // column, so stretch gives it a tight width that Flexible forwards to Wrap.
+          if (shrinkWrap)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Flexible(
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: sp.sp2,
+                    runSpacing: sp.sp2,
+                    children: actions,
+                  ),
+                ),
+              ],
+            )
+          else
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: sp.sp2,
+              runSpacing: sp.sp2,
+              children: actions,
+            ),
         ],
       ],
     );
@@ -134,12 +173,19 @@ class CDialogPanel extends StatelessWidget {
         child: content,
       ),
     );
+    // 内容宽度优先：短文案不被按钮行撑满，宽度在 minWidth 与 maxWidth 之间。
+    // Content-first width: short copy is not stretched by the action row, and the
+    // width stays between minWidth and maxWidth.
+    if (shrinkWrap) {
+      content = IntrinsicWidth(child: content);
+    }
 
     return Center(
       child: Padding(
         padding: insetPadding ?? EdgeInsets.all(sp.sp4),
         child: ConstrainedBox(
           constraints: BoxConstraints(
+            minWidth: shrinkWrap ? minWidth.clamp(0.0, maxWidth).toDouble() : 0,
             maxWidth: maxWidth,
             maxHeight: hasBoundedHeight ? maxHeight! : double.infinity,
           ),
