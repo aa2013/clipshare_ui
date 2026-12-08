@@ -89,8 +89,9 @@ class _ColorPickerSectionState extends State<ColorPickerSection> {
     return DemoSection(
       title: '色块选择',
       desc:
-          '色块触发，点开为预置色 + 自定义取色；选色即时回传，'
-          '点击外部、Esc 或滚动收起，面板可对齐触发器起点或终点',
+          '色块触发，点开为预置色 + 自定义入口；自定义展开为补充色板，'
+          '末尾的取色键打开取色面板（饱和度/明度方块 + 竖向色相条 + HEX/RGB/HSL），'
+          '选色即时回传，点击外部、Esc 或滚动收起',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -120,7 +121,8 @@ class _ColorPickerSectionState extends State<ColorPickerSection> {
           SizedBox(height: sp.sp3),
           Text(
             '两个触发器共享同一选中值：任一处改色另一处立即同步；'
-            '自定义色非空时优先于预置色。',
+            '自定义色非空时优先于预置色，取色键不受补充色板限制，'
+            '可输入 #RRGGBB 精确取色。',
             style: TextStyle(fontSize: 12, color: colors.muted),
           ),
         ],

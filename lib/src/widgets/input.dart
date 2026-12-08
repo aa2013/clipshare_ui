@@ -8,6 +8,7 @@ class CInput extends StatefulWidget {
   const CInput({
     super.key,
     this.controller,
+    this.focusNode,
     this.initialValue,
     this.placeholder,
     this.label,
@@ -23,6 +24,11 @@ class CInput extends StatefulWidget {
   });
 
   final TextEditingController? controller;
+
+  /// 外部持有的焦点节点，用于在焦点变化时联动外部状态。
+  /// Externally owned focus node so callers can react to focus changes.
+  final FocusNode? focusNode;
+
   final String? initialValue;
   final String? placeholder;
   final String? label;
@@ -51,9 +57,11 @@ class CInput extends StatefulWidget {
 }
 
 class _CInputState extends State<CInput> {
-  final FocusNode _focusNode = FocusNode();
+  final FocusNode _ownedFocus = FocusNode();
   TextEditingController? _ownedController;
   bool _focused = false;
+
+  FocusNode get _focusNode => widget.focusNode ?? _ownedFocus;
 
   TextEditingController get _controller =>
       widget.controller ??
@@ -63,6 +71,18 @@ class _CInputState extends State<CInput> {
   void initState() {
     super.initState();
     _focusNode.addListener(_onFocusChange);
+    _focused = _focusNode.hasFocus;
+  }
+
+  @override
+  void didUpdateWidget(covariant CInput oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.focusNode == oldWidget.focusNode) {
+      return;
+    }
+    (oldWidget.focusNode ?? _ownedFocus).removeListener(_onFocusChange);
+    _focusNode.addListener(_onFocusChange);
+    _focused = _focusNode.hasFocus;
   }
 
   void _onFocusChange() {
@@ -74,7 +94,7 @@ class _CInputState extends State<CInput> {
   @override
   void dispose() {
     _focusNode.removeListener(_onFocusChange);
-    _focusNode.dispose();
+    _ownedFocus.dispose();
     _ownedController?.dispose();
     super.dispose();
   }

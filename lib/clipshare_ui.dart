@@ -19,7 +19,7 @@ export 'src/widgets/checkbox.dart';
 export 'src/widgets/chip.dart';
 export 'src/widgets/chip_row.dart';
 export 'src/widgets/color_picker.dart';
-export 'src/widgets/color_wheel.dart';
+export 'src/widgets/color_picker_panel.dart';
 export 'src/widgets/confirm_dialog.dart';
 export 'src/widgets/context_menu.dart';
 export 'src/widgets/date_picker.dart';
