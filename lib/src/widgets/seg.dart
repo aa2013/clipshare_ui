@@ -14,8 +14,31 @@ class CSeg extends StatefulWidget {
     this.disabled = false,
   });
 
+  /// 字符串选项的便捷构造：每个文案包装为无样式 Text，由条目统一着色。
+  /// Convenience constructor for string options: wraps each label in an unstyled Text so items apply the shared color.
+  factory CSeg.fromStrings({
+    Key? key,
+    required int selectedIndex,
+    required List<String> options,
+    required ValueChanged<int> onChanged,
+    bool tabs = false,
+    bool disabled = false,
+  }) {
+    return CSeg(
+      key: key,
+      selectedIndex: selectedIndex,
+      options: options.map((label) => Text(label)).toList(),
+      onChanged: onChanged,
+      tabs: tabs,
+      disabled: disabled,
+    );
+  }
+
   final int selectedIndex;
-  final List<String> options;
+
+  /// 选项内容支持任意 Widget；字符串选项用 [CSeg.fromStrings] 构造。
+  /// Options accept arbitrary widgets; build string options with [CSeg.fromStrings].
+  final List<Widget> options;
   final ValueChanged<int> onChanged;
   final bool tabs;
   final bool disabled;
@@ -114,11 +137,11 @@ class _CSegState extends State<CSeg> {
                 if (i > 0) SizedBox(width: widget.tabs ? sp.sp1 : 2),
                 _SegItem(
                   key: _keys[i],
-                  label: widget.options[i],
                   selected: i == widget.selectedIndex,
                   tabs: widget.tabs,
                   disabled: widget.disabled,
                   onTap: () => widget.onChanged(i),
+                  child: widget.options[i],
                 ),
               ],
             ],
@@ -132,14 +155,14 @@ class _CSegState extends State<CSeg> {
 class _SegItem extends StatefulWidget {
   const _SegItem({
     super.key,
-    required this.label,
+    required this.child,
     required this.selected,
     required this.tabs,
     required this.disabled,
     required this.onTap,
   });
 
-  final String label;
+  final Widget child;
   final bool selected;
   final bool tabs;
   final bool disabled;
@@ -190,7 +213,18 @@ class _SegItemState extends State<_SegItem> {
               fontWeight: widget.selected ? FontWeight.w500 : FontWeight.w400,
               color: fgColor,
             ),
-            child: Text(widget.label),
+            child: TweenAnimationBuilder<Color?>(
+              tween: ColorTween(end: fgColor),
+              duration: motion.micro,
+              curve: motion.ease,
+              builder: (context, animatedColor, child) {
+                return IconTheme(
+                  data: IconThemeData(color: animatedColor),
+                  child: child!,
+                );
+              },
+              child: widget.child,
+            ),
           ),
         ),
       ),

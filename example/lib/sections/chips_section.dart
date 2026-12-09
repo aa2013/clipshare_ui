@@ -57,12 +57,12 @@ class _ChipsSectionState extends State<ChipsSection> {
             runSpacing: sp.sp2,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              CSeg(
+              CSeg.fromStrings(
                 selectedIndex: _seg,
                 options: const ['全部', '在线', '离线'],
                 onChanged: (i) => setState(() => _seg = i),
               ),
-              CSeg(
+              CSeg.fromStrings(
                 selectedIndex: _tab,
                 tabs: true,
                 options: const ['历史', '接收', '发送'],

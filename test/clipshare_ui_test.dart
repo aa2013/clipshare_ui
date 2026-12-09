@@ -470,7 +470,7 @@ void main() {
                   label: 'Check',
                 ),
                 CRadio<String>(value: 'r', label: 'Radio'),
-                CSeg(
+                CSeg.fromStrings(
                   selectedIndex: 0,
                   options: const ['SegA', 'SegB'],
                   onChanged: (_) {},
@@ -595,7 +595,7 @@ void main() {
                       CRadio<String>(value: 'r2', label: 'R2'),
                     ],
                   ),
-                  CSeg(
+                  CSeg.fromStrings(
                     selectedIndex: seg,
                     options: const ['One', 'Two'],
                     onChanged: (v) => setState(() => seg = v),
@@ -620,6 +620,40 @@ void main() {
       expect(switched, isTrue);
       expect(checked, ['a', 'b']);
       expect(radio, 'r2');
+      expect(seg, 1);
+    });
+
+    testWidgets('CSeg renders widget options and reports taps', (tester) async {
+      var seg = 0;
+
+      await tester.pumpWidget(
+        wrap(
+          StatefulBuilder(
+            builder: (context, setState) {
+              return CSeg(
+                selectedIndex: seg,
+                options: const [
+                  Text('One'),
+                  Row(
+                    children: [
+                      Text('Two'),
+                      SizedBox(width: 2),
+                      Icon(Icons.circle, size: 6),
+                    ],
+                  ),
+                ],
+                onChanged: (v) => setState(() => seg = v),
+              );
+            },
+          ),
+        ),
+      );
+
+      expect(find.byIcon(Icons.circle), findsOneWidget);
+
+      await tester.tap(find.text('Two'));
+      await tester.pumpAndSettle();
+
       expect(seg, 1);
     });
 

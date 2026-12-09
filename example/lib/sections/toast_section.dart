@@ -53,7 +53,7 @@ class _ToastSectionState extends State<ToastSection> {
             children: [
               const DemoCaption('落点'),
               SizedBox(width: sp.sp3),
-              CSeg(
+              CSeg.fromStrings(
                 selectedIndex: _toastPosition,
                 options: const ['底部', '顶部'],
                 onChanged: (i) => setState(() => _toastPosition = i),
