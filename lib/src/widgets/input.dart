@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/theme_context.dart';
 
@@ -17,6 +18,9 @@ class CInput extends StatefulWidget {
     this.mono = false,
     this.multiline = false,
     this.enabled = true,
+    this.autofocus = false,
+    this.keyboardType,
+    this.inputFormatters,
     this.fillColor,
     this.onTap,
     this.onChanged,
@@ -49,6 +53,19 @@ class CInput extends StatefulWidget {
   final bool mono;
   final bool multiline;
   final bool enabled;
+
+  /// 挂载后自动获取焦点；模态输入框打开即可输入。
+  /// Requests focus right after mount so modal inputs are ready for typing.
+  final bool autofocus;
+
+  /// 软键盘类型，例如端口输入使用数字键盘。
+  /// Soft keyboard type, e.g. a numeric keyboard for port fields.
+  final TextInputType? keyboardType;
+
+  /// 输入过滤规则；与 [keyboardType] 不同，它同时约束物理键盘与粘贴内容。
+  /// Input filters; unlike [keyboardType] they also constrain hardware keyboards and pastes.
+  final List<TextInputFormatter>? inputFormatters;
+
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
 
@@ -138,6 +155,9 @@ class _CInputState extends State<CInput> {
               controller: _controller,
               focusNode: _focusNode,
               enabled: widget.enabled,
+              autofocus: widget.autofocus,
+              keyboardType: widget.keyboardType,
+              inputFormatters: widget.inputFormatters,
               minLines: widget.multiline ? 3 : 1,
               maxLines: widget.multiline ? 6 : 1,
               onTap: widget.onTap,

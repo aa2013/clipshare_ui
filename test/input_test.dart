@@ -1,5 +1,6 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _wrap(Widget child) {
@@ -58,5 +59,33 @@ void main() {
     await tester.pumpWidget(_wrap(CInput(onTap: () => taps++)));
     await tester.tap(find.byType(EditableText));
     expect(taps, 1);
+  });
+
+  testWidgets('autofocus 与 keyboardType 透传给文本框', (tester) async {
+    // autofocus and keyboardType are forwarded to the text field.
+    await tester.pumpWidget(
+      _wrap(CInput(autofocus: true, keyboardType: TextInputType.number)),
+    );
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.autofocus, isTrue);
+    expect(field.keyboardType, TextInputType.number);
+  });
+
+  testWidgets('inputFormatters 过滤非数字字符', (tester) async {
+    // inputFormatters strip non-digit characters from typing and pasting.
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _wrap(
+        CInput(
+          controller: controller,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byType(EditableText), 'ab12cd');
+    expect(controller.text, '12');
   });
 }
