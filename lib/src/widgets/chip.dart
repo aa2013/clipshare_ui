@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
+import 'tooltip.dart';
 
 /// 标签 chip。
 /// Tag chip.
@@ -15,6 +16,9 @@ class CChip extends StatefulWidget {
     this.onTap,
     this.backgroundColor,
     this.selectedBackgroundColor,
+    this.onDeleted,
+    this.deleteIcon,
+    this.deleteButtonTooltipMessage,
   }) : assert(label != null || child != null);
 
   final String? label;
@@ -25,6 +29,18 @@ class CChip extends StatefulWidget {
   final VoidCallback? onTap;
   final Color? backgroundColor;
   final Color? selectedBackgroundColor;
+
+  /// 移除回调；非空时在尾部展示移除钮。
+  /// Remove callback; renders a trailing remove button when non-null.
+  final VoidCallback? onDeleted;
+
+  /// 移除钮图标，默认 close。
+  /// Remove button icon; defaults to close.
+  final Widget? deleteIcon;
+
+  /// 移除钮气泡提示文案。
+  /// Tooltip text for the remove button.
+  final String? deleteButtonTooltipMessage;
 
   @override
   State<CChip> createState() => _CChipState();
@@ -73,6 +89,15 @@ class _CChipState extends State<CChip> {
             child: widget.trailing!,
           ),
         ],
+        if (widget.onDeleted != null) ...[
+          SizedBox(width: sp.sp1),
+          _ChipDeleteButton(
+            icon: widget.deleteIcon ?? const Icon(Icons.close),
+            color: fgColor,
+            tooltip: widget.deleteButtonTooltipMessage,
+            onTap: widget.onDeleted!,
+          ),
+        ],
       ],
     );
 
@@ -100,5 +125,56 @@ class _CChipState extends State<CChip> {
             )
           : content,
     );
+  }
+}
+
+/// chip 内嵌移除钮：14px 圆形热区 + 10px 图标，悬停叠加淡墨底。
+/// Inline chip remove button: 14px circular hit area with a 10px icon and ink hover tint.
+class _ChipDeleteButton extends StatelessWidget {
+  const _ChipDeleteButton({
+    required this.icon,
+    required this.color,
+    required this.onTap,
+    this.tooltip,
+  });
+
+  final Widget icon;
+  final Color color;
+  final VoidCallback onTap;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+
+    Widget button = Semantics(
+      button: true,
+      child: SizedBox(
+        width: 14,
+        height: 14,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            splashColor: color.withValues(alpha: 0.16),
+            highlightColor: Colors.transparent,
+            hoverColor: colors.ink.withValues(alpha: 0.12),
+            mouseCursor: SystemMouseCursors.click,
+            onTap: onTap,
+            child: Center(
+              child: IconTheme(
+                data: IconThemeData(size: 10, color: color),
+                child: icon,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final message = tooltip;
+    if (message != null && message.isNotEmpty) {
+      button = CTooltip(message: message, child: button);
+    }
+    return button;
   }
 }
