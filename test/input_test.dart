@@ -109,4 +109,47 @@ void main() {
     expect(field.maxLines, 4);
     expect(find.text('invalid'), findsOneWidget);
   });
+
+  testWidgets('clearable 在有文本时显示清除按钮并回调', (tester) async {
+    // The built-in clear button appears with text, clears the controller and fires onClear.
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    var cleared = 0;
+
+    await tester.pumpWidget(
+      _wrap(
+        CInput(
+          controller: controller,
+          clearable: true,
+          clearTooltip: 'clear',
+          onClear: () => cleared++,
+        ),
+      ),
+    );
+
+    expect(find.byIcon(Icons.close), findsNothing);
+
+    await tester.enterText(find.byType(EditableText), 'abc');
+    await tester.pump();
+
+    expect(find.byIcon(Icons.close), findsOneWidget);
+    final buttonSize = tester.getSize(
+      find.ancestor(
+        of: find.byIcon(Icons.close),
+        matching: find.byType(InkWell),
+      ),
+    );
+    expect(buttonSize, const Size(24, 24));
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pump();
+
+    expect(controller.text, isEmpty);
+    expect(cleared, 1);
+    expect(find.byIcon(Icons.close), findsNothing);
+
+    controller.text = 'x';
+    await tester.pump();
+    expect(find.byIcon(Icons.close), findsOneWidget);
+  });
 }
