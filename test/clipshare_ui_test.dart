@@ -657,6 +657,61 @@ void main() {
       expect(seg, 1);
     });
 
+    testWidgets('CSeg stretch fills the row and splits segments evenly', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          SizedBox(
+            width: 300,
+            child: CSeg.fromStrings(
+              stretch: true,
+              selectedIndex: 0,
+              options: const ['One', 'Two'],
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.getSize(find.byType(CSeg)).width, 300);
+
+      final oneWidth = tester.getSize(
+        find.ancestor(of: find.text('One'), matching: find.byType(InkWell)),
+      ).width;
+      final twoWidth = tester.getSize(
+        find.ancestor(of: find.text('Two'), matching: find.byType(InkWell)),
+      ).width;
+
+      expect(oneWidth, closeTo(twoWidth, 0.1));
+      expect(oneWidth, closeTo(147, 0.1));
+    });
+
+    testWidgets('CSeg indicator matches the segment size', (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          CSeg.fromStrings(
+            selectedIndex: 0,
+            options: const ['One', 'Two'],
+            onChanged: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final thumbSize = tester.getSize(
+        find.descendant(
+          of: find.byType(CSeg),
+          matching: find.byType(IgnorePointer),
+        ),
+      );
+      final itemSize = tester.getSize(
+        find.ancestor(of: find.text('One'), matching: find.byType(InkWell)),
+      );
+
+      expect(thumbSize, itemSize);
+    });
+
     testWidgets('CSwitch reverts when a synchronous change is rejected', (
       tester,
     ) async {

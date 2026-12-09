@@ -12,6 +12,7 @@ class CSeg extends StatefulWidget {
     required this.onChanged,
     this.tabs = false,
     this.disabled = false,
+    this.stretch = false,
   });
 
   /// 字符串选项的便捷构造：每个文案包装为无样式 Text，由条目统一着色。
@@ -23,6 +24,7 @@ class CSeg extends StatefulWidget {
     required ValueChanged<int> onChanged,
     bool tabs = false,
     bool disabled = false,
+    bool stretch = false,
   }) {
     return CSeg(
       key: key,
@@ -31,6 +33,7 @@ class CSeg extends StatefulWidget {
       onChanged: onChanged,
       tabs: tabs,
       disabled: disabled,
+      stretch: stretch,
     );
   }
 
@@ -42,6 +45,10 @@ class CSeg extends StatefulWidget {
   final ValueChanged<int> onChanged;
   final bool tabs;
   final bool disabled;
+
+  /// 占满父级可用宽度并均分各分段，内容居中；父级需提供有界宽度。
+  /// Fills the available width and splits segments evenly with centered content; the parent must provide a bounded width.
+  final bool stretch;
 
   @override
   State<CSeg> createState() => _CSegState();
@@ -101,12 +108,23 @@ class _CSegState extends State<CSeg> {
     final motion = context.cMotion;
 
     final padding = widget.tabs ? EdgeInsets.zero : const EdgeInsets.all(2);
-    final thumbTop = widget.tabs ? 0.0 : 2.0;
-    final thumbBottom = widget.tabs ? 0.0 : 2.0;
     final thumbRadius = widget.tabs ? radii.borderMd : radii.borderSm;
     final thumbColor = widget.tabs ? colors.brandSoft : colors.surface;
 
+    Widget buildItem(int index) {
+      return _SegItem(
+        key: _keys[index],
+        selected: index == widget.selectedIndex,
+        tabs: widget.tabs,
+        disabled: widget.disabled,
+        stretch: widget.stretch,
+        onTap: () => widget.onChanged(index),
+        child: widget.options[index],
+      );
+    }
+
     return Container(
+      width: widget.stretch ? double.infinity : null,
       padding: padding,
       decoration: widget.tabs
           ? null
@@ -118,8 +136,8 @@ class _CSegState extends State<CSeg> {
               duration: _animateThumb ? motion.indicator : Duration.zero,
               curve: motion.ease,
               left: _thumbLeft - (widget.tabs ? 0 : 2),
-              top: thumbTop,
-              bottom: thumbBottom,
+              top: 0,
+              bottom: 0,
               width: _thumbWidth,
               child: IgnorePointer(
                 child: DecoratedBox(
@@ -131,18 +149,14 @@ class _CSegState extends State<CSeg> {
               ),
             ),
           Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: widget.stretch ? MainAxisSize.max : MainAxisSize.min,
             children: [
               for (var i = 0; i < widget.options.length; i++) ...[
                 if (i > 0) SizedBox(width: widget.tabs ? sp.sp1 : 2),
-                _SegItem(
-                  key: _keys[i],
-                  selected: i == widget.selectedIndex,
-                  tabs: widget.tabs,
-                  disabled: widget.disabled,
-                  onTap: () => widget.onChanged(i),
-                  child: widget.options[i],
-                ),
+                if (widget.stretch)
+                  Expanded(child: buildItem(i))
+                else
+                  buildItem(i),
               ],
             ],
           ),
@@ -159,6 +173,7 @@ class _SegItem extends StatefulWidget {
     required this.selected,
     required this.tabs,
     required this.disabled,
+    required this.stretch,
     required this.onTap,
   });
 
@@ -166,6 +181,7 @@ class _SegItem extends StatefulWidget {
   final bool selected;
   final bool tabs;
   final bool disabled;
+  final bool stretch;
   final VoidCallback onTap;
 
   @override
@@ -190,6 +206,28 @@ class _SegItemState extends State<_SegItem> {
         ? (_hovered ? colors.ink : colors.muted)
         : colors.ink2;
 
+    final content = AnimatedDefaultTextStyle(
+      duration: motion.micro,
+      curve: motion.ease,
+      style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+        fontSize: 13,
+        fontWeight: widget.selected ? FontWeight.w500 : FontWeight.w400,
+        color: fgColor,
+      ),
+      child: TweenAnimationBuilder<Color?>(
+        tween: ColorTween(end: fgColor),
+        duration: motion.micro,
+        curve: motion.ease,
+        builder: (context, animatedColor, child) {
+          return IconTheme(
+            data: IconThemeData(color: animatedColor),
+            child: child!,
+          );
+        },
+        child: widget.child,
+      ),
+    );
+
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -205,27 +243,13 @@ class _SegItemState extends State<_SegItem> {
         onTap: widget.disabled ? null : widget.onTap,
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: sp.sp3, vertical: sp.sp1),
-          child: AnimatedDefaultTextStyle(
-            duration: motion.micro,
-            curve: motion.ease,
-            style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-              fontSize: 13,
-              fontWeight: widget.selected ? FontWeight.w500 : FontWeight.w400,
-              color: fgColor,
-            ),
-            child: TweenAnimationBuilder<Color?>(
-              tween: ColorTween(end: fgColor),
-              duration: motion.micro,
-              curve: motion.ease,
-              builder: (context, animatedColor, child) {
-                return IconTheme(
-                  data: IconThemeData(color: animatedColor),
-                  child: child!,
-                );
-              },
-              child: widget.child,
-            ),
-          ),
+          child: widget.stretch
+              ? Align(
+                  alignment: Alignment.center,
+                  heightFactor: 1,
+                  child: content,
+                )
+              : content,
         ),
       ),
     );
