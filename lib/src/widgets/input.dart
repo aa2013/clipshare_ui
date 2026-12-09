@@ -18,6 +18,10 @@ class CInput extends StatefulWidget {
     this.mono = false,
     this.multiline = false,
     this.enabled = true,
+    this.readOnly = false,
+    this.errorText,
+    this.minLines,
+    this.maxLines,
     this.autofocus = false,
     this.keyboardType,
     this.inputFormatters,
@@ -25,7 +29,9 @@ class CInput extends StatefulWidget {
     this.onTap,
     this.onChanged,
     this.onSubmitted,
-  });
+  })  : assert(minLines == null || minLines > 0),
+        assert(maxLines == null || maxLines > 0),
+        assert(minLines == null || maxLines == null || minLines <= maxLines);
 
   final TextEditingController? controller;
 
@@ -53,6 +59,19 @@ class CInput extends StatefulWidget {
   final bool mono;
   final bool multiline;
   final bool enabled;
+
+  /// 只读：可选中复制，不接受输入。
+  /// Read-only: selectable and copyable, but not editable.
+  final bool readOnly;
+
+  /// 校验错误文案；非空时描边转危险色并在下方展示。
+  /// Validation message; when non-null the border turns danger and the message shows below.
+  final String? errorText;
+
+  /// 文本行数范围；为空时单行，[multiline] 为 true 时默认 3~6 行。
+  /// Line range; defaults to one line, or 3–6 lines when [multiline] is true.
+  final int? minLines;
+  final int? maxLines;
 
   /// 挂载后自动获取焦点；模态输入框打开即可输入。
   /// Requests focus right after mount so modal inputs are ready for typing.
@@ -130,7 +149,11 @@ class _CInputState extends State<CInput> {
         color: widget.fillColor ?? colors.surface2,
         borderRadius: radii.borderMd,
         border: Border.all(
-          color: _focused ? colors.brand : colors.brand.withValues(alpha: 0),
+          color: widget.errorText != null
+              ? colors.danger
+              : _focused
+              ? colors.brand
+              : colors.brand.withValues(alpha: 0),
           width: 1.5,
         ),
       ),
@@ -155,11 +178,12 @@ class _CInputState extends State<CInput> {
               controller: _controller,
               focusNode: _focusNode,
               enabled: widget.enabled,
+              readOnly: widget.readOnly,
               autofocus: widget.autofocus,
               keyboardType: widget.keyboardType,
               inputFormatters: widget.inputFormatters,
-              minLines: widget.multiline ? 3 : 1,
-              maxLines: widget.multiline ? 6 : 1,
+              minLines: widget.minLines ?? (widget.multiline ? 3 : 1),
+              maxLines: widget.maxLines ?? (widget.multiline ? 6 : 1),
               onTap: widget.onTap,
               onChanged: widget.onChanged,
               onSubmitted: widget.onSubmitted,
@@ -194,20 +218,43 @@ class _CInputState extends State<CInput> {
       ),
     );
 
-    if (widget.label == null) return field;
+    final Widget content;
+    if (widget.label == null) {
+      content = field;
+    } else {
+      content = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.only(left: sp.sp1, bottom: sp.sp1),
+            child: Text(
+              widget.label!,
+              style: TextStyle(fontSize: 12, color: colors.muted),
+            ),
+          ),
+          field,
+        ],
+      );
+    }
+
+    final errorText = widget.errorText;
+    if (errorText == null) {
+      return content;
+    }
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        content,
         Padding(
-          padding: EdgeInsets.only(left: sp.sp1, bottom: sp.sp1),
+          padding: EdgeInsets.only(left: sp.sp1, top: sp.sp1),
           child: Text(
-            widget.label!,
-            style: TextStyle(fontSize: 12, color: colors.muted),
+            errorText,
+            style: TextStyle(fontSize: 12, color: colors.danger),
           ),
         ),
-        field,
       ],
     );
   }

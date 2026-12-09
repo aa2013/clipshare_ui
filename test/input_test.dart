@@ -88,4 +88,25 @@ void main() {
     await tester.enterText(find.byType(EditableText), 'ab12cd');
     expect(controller.text, '12');
   });
+
+  testWidgets('readOnly、错误提示与行数范围透传', (tester) async {
+    // readOnly, error text and line range are forwarded to the text field.
+    await tester.pumpWidget(
+      _wrap(
+        CInput(
+          initialValue: 'fixed',
+          readOnly: true,
+          errorText: 'invalid',
+          minLines: 4,
+          maxLines: 4,
+        ),
+      ),
+    );
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.readOnly, isTrue);
+    expect(field.minLines, 4);
+    expect(field.maxLines, 4);
+    expect(find.text('invalid'), findsOneWidget);
+  });
 }
