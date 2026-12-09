@@ -88,4 +88,34 @@ void main() {
     );
     expect(tester.getSize(_surface).width, 480);
   });
+
+  testWidgets('标题图标按传入值渲染在标题前', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        const CDialogPanel(
+          title: '修改热键',
+          icon: Icons.keyboard_alt_outlined,
+          body: Text('组合键'),
+        ),
+      ),
+    );
+    expect(
+      find.descendant(
+        of: find.byType(CDialogPanel),
+        matching: find.byIcon(Icons.keyboard_alt_outlined),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('未传标题图标时不渲染图标', (tester) async {
+    await tester.pumpWidget(_wrap(const CDialogPanel(title: '提示')));
+    expect(
+      find.descendant(
+        of: find.byType(CDialogPanel),
+        matching: find.byType(Icon),
+      ),
+      findsNothing,
+    );
+  });
 }

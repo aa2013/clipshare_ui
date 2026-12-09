@@ -14,9 +14,14 @@ class CDialogPanel extends StatelessWidget {
   /// Default panel max width.
   static const double defaultMaxWidth = 480;
 
+  /// 标题图标尺寸，与正文标题字号保持同一视觉层级。
+  /// Title icon size, kept at the same visual level as the title text.
+  static const double _titleIconSize = 20;
+
   const CDialogPanel({
     super.key,
     this.title,
+    this.icon,
     this.message,
     this.body,
     this.actions = const [],
@@ -34,6 +39,10 @@ class CDialogPanel extends StatelessWidget {
   /// 面板标题。
   /// Panel title.
   final String? title;
+
+  /// 标题前的可选图标。
+  /// Optional icon shown before the title.
+  final IconData? icon;
 
   /// 标题下方的说明文字。
   /// Supporting message below the title.
@@ -110,13 +119,29 @@ class CDialogPanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (hasTitle)
-          Text(
-            title!,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: colors.ink,
-            ),
+          Row(
+            children: [
+              if (icon != null) ...[
+                Icon(
+                  icon,
+                  size: _titleIconSize,
+                  color: colors.brand,
+                ),
+                SizedBox(width: resolvedTitleGap),
+              ],
+              // 标题过长时在图标右侧换行，不挤压图标空间。
+              // Long titles wrap to the right of the icon instead of shrinking it.
+              Flexible(
+                child: Text(
+                  title!,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: colors.ink,
+                  ),
+                ),
+              ),
+            ],
           ),
         if (hasMessage) ...[
           if (hasTitle) SizedBox(height: resolvedTitleGap),
