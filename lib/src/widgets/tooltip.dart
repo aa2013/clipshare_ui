@@ -20,6 +20,7 @@ class CTooltip extends StatefulWidget {
     this.placement = CTooltipPlacement.below,
     this.waitDuration = const Duration(milliseconds: 120),
     this.disabled = false,
+    this.overlayResolver,
   });
 
   /// 提示文案，为空或 null 时不显示。
@@ -29,6 +30,12 @@ class CTooltip extends StatefulWidget {
   final CTooltipPlacement placement;
   final Duration waitDuration;
   final bool disabled;
+
+  /// 自定义浮层宿主解析器，供位于 Navigator Overlay 子树之外的调用方使用
+  /// （例如窗口标题栏等全局装饰层）；返回 null 时不展示提示。
+  /// Custom overlay host resolver for callers outside the Navigator Overlay subtree
+  /// (e.g. global chrome such as the window title bar). Returning null hides the tooltip.
+  final OverlayState? Function()? overlayResolver;
 
   /// 富文本面板主体，空时回退纯文本。
   /// Rich panel body; falls back to plain text when null.
@@ -71,6 +78,18 @@ class _CTooltipState extends State<CTooltip> {
       if (!mounted || _entry != null) {
         return;
       }
+      // 浮层宿主在插入前确定：自定义解析器返回 null 时直接放弃本次提示。
+      // Resolve the host before creating the entry: a null custom host skips this tooltip.
+      final resolver = widget.overlayResolver;
+      final OverlayState? overlay;
+      if (resolver != null) {
+        overlay = resolver();
+        if (overlay == null) {
+          return;
+        }
+      } else {
+        overlay = Overlay.of(context);
+      }
       // 测量键随浮层实例创建，旧浮层延迟移除期间不会与新浮层复用同一个 key。
       // The measuring key is per overlay entry, so a deferred removal cannot share it with a newer panel.
       final tipKey = GlobalKey();
@@ -78,7 +97,7 @@ class _CTooltipState extends State<CTooltip> {
         builder: (overlayContext) => _buildPanel(overlayContext, tipKey),
       );
       _entry = entry;
-      Overlay.of(context).insert(entry);
+      overlay.insert(entry);
       WidgetsBinding.instance.addPostFrameCallback((_) => _flipIfNeeded(tipKey));
     });
   }

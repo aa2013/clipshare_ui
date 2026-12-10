@@ -84,6 +84,37 @@ void main() {
     expect(find.text('tip'), findsNothing);
   });
 
+  testWidgets('浮层外调用方可用自定义宿主显示提示', (tester) async {
+    // Callers outside the Navigator overlay can resolve a custom host.
+    final navigatorKey = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigatorKey,
+        theme: CTheme.light(material: const CMaterialConfig(useBlur: false)),
+        builder: (context, child) => Column(
+          children: [
+            CTooltip(
+              message: 'tip',
+              overlayResolver: () => navigatorKey.currentState?.overlay,
+              child: const Text('target'),
+            ),
+            Expanded(child: child ?? const SizedBox.shrink()),
+          ],
+        ),
+        home: const Scaffold(body: Text('page')),
+      ),
+    );
+
+    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: Offset.zero);
+    addTearDown(gesture.removePointer);
+    await gesture.moveTo(tester.getCenter(find.text('target')));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+
+    expect(find.text('tip'), findsOneWidget);
+  });
+
   testWidgets('文案为空或 null 时不显示提示', (tester) async {
     // Null or empty message never shows a panel.
     for (final message in <String?>[null, '']) {
