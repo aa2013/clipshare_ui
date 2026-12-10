@@ -67,7 +67,7 @@ void main() {
       _wrap(CInput(autofocus: true, keyboardType: TextInputType.number)),
     );
 
-    final field = tester.widget<TextField>(find.byType(TextField));
+    final field = tester.widget<TextField>(find.byType(CTextField));
     expect(field.autofocus, isTrue);
     expect(field.keyboardType, TextInputType.number);
   });
@@ -103,7 +103,7 @@ void main() {
       ),
     );
 
-    final field = tester.widget<TextField>(find.byType(TextField));
+    final field = tester.widget<TextField>(find.byType(CTextField));
     expect(field.readOnly, isTrue);
     expect(field.minLines, 4);
     expect(field.maxLines, 4);

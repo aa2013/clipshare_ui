@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:clipshare_ui/clipshare_ui.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -904,6 +905,74 @@ void main() {
       expect(find.text('Empty'), findsOneWidget);
       expect(find.byType(CButton), findsNothing);
     });
+
+    testWidgets('CSelectableText uses the shared context menu builder', (
+      tester,
+    ) async {
+      await tester.pumpWidget(wrap(const CSelectableText('Selectable sample')));
+
+      final selectable = tester.widget<SelectableText>(
+        find.byType(CSelectableText),
+      );
+      expect(selectable.contextMenuBuilder, buildCTextContextMenu);
+      expect(find.text('Selectable sample'), findsOneWidget);
+    });
+
+    testWidgets(
+      'CSelectableText opens the glass menu on desktop right click',
+      variant: TargetPlatformVariant.only(TargetPlatform.windows),
+      (tester) async {
+        await tester.pumpWidget(
+          wrap(const CSelectableText('Selectable sample')),
+        );
+        await tester.tap(
+          find.text('Selectable sample'),
+          buttons: kSecondaryButton,
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CContextMenuPanel), findsOneWidget);
+      },
+    );
+
+    testWidgets('CTextField uses the shared context menu builder', (
+      tester,
+    ) async {
+      await tester.pumpWidget(wrap(const CTextField()));
+
+      final field = tester.widget<TextField>(find.byType(CTextField));
+      expect(field.contextMenuBuilder, buildCTextContextMenu);
+    });
+
+    testWidgets(
+      'CTextField builds editable context menu entries',
+      variant: TargetPlatformVariant.only(TargetPlatform.windows),
+      (tester) async {
+        final controller = TextEditingController(text: 'hello world');
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(wrap(CTextField(controller: controller)));
+
+        final textFinder = find.byType(EditableText);
+        final state = tester.state<EditableTextState>(textFinder);
+        controller.selection = const TextSelection(
+          baseOffset: 0,
+          extentOffset: 5,
+        );
+        await tester.pump();
+
+        buildCTextContextMenu(tester.element(textFinder), state);
+        // 直接调用构建器不会像工具栏那样触发新帧，这里手动补一帧。
+        WidgetsBinding.instance.scheduleFrame();
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CContextMenuPanel), findsOneWidget);
+        expect(find.text('Cut'), findsOneWidget);
+        expect(find.text('Copy'), findsOneWidget);
+        expect(find.text('Paste'), findsOneWidget);
+        expect(find.text('Select all'), findsOneWidget);
+      },
+    );
 
     testWidgets('CXferBar fill window tracks value', (tester) async {
       const barWidth = 400.0;

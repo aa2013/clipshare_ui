@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/theme_context.dart';
+import 'text_field.dart';
 import 'tooltip.dart';
 
 /// 无边框填充输入框。
@@ -219,7 +220,7 @@ class _CInputState extends State<CInput> {
               ),
             ),
           Expanded(
-            child: TextField(
+            child: CTextField(
               controller: _controller,
               focusNode: _focusNode,
               enabled: widget.enabled,

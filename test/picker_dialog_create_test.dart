@@ -40,12 +40,12 @@ void main() {
 
     // 输入已存在标签（含前导 #）不出现创建控件，内置创建行也不渲染。
     // No create action for an existing tag, with or without the leading #.
-    await tester.enterText(find.byType(TextField), '#工作');
+    await tester.enterText(find.byType(CTextField), '#工作');
     await tester.pump();
     expect(find.byKey(const ValueKey('custom-create')), findsNothing);
     expect(find.text('Create "工作"'), findsNothing);
 
-    await tester.enterText(find.byType(TextField), '  #新标签 ');
+    await tester.enterText(find.byType(CTextField), '  #新标签 ');
     await tester.pump();
     expect(find.byKey(const ValueKey('custom-create')), findsOneWidget);
     expect(find.text('创建 "新标签" 标签'), findsOneWidget);
@@ -77,11 +77,11 @@ void main() {
       ),
     );
 
-    await tester.enterText(find.byType(TextField), '工作');
+    await tester.enterText(find.byType(CTextField), '工作');
     await tester.pump();
     expect(find.text('Create "工作"'), findsNothing);
 
-    await tester.enterText(find.byType(TextField), '阅读');
+    await tester.enterText(find.byType(CTextField), '阅读');
     await tester.pump();
     expect(find.text('Create "阅读"'), findsOneWidget);
   });
