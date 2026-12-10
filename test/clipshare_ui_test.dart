@@ -974,6 +974,54 @@ void main() {
       },
     );
 
+    testWidgets(
+      'CTextField menu opens at the pointer on the first frame',
+      variant: TargetPlatformVariant.only(TargetPlatform.windows),
+      (tester) async {
+        final controller = TextEditingController(text: 'hello world');
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: CTheme.light(
+              material: const CMaterialConfig(useBlur: false),
+            ),
+            home: Scaffold(
+              body: Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  // 指针距底部 160px：按估算高度放不下、按实测高度放得下，
+                  // 修复前会先翻到指针上方再跳回来。
+                  padding: const EdgeInsets.only(bottom: 160),
+                  child: CTextField(controller: controller),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final field = find.byType(CTextField);
+        final pointer = tester.getCenter(field);
+        await tester.tap(
+          field,
+          buttons: kSecondaryButton,
+          kind: PointerDeviceKind.mouse,
+        );
+        // 右键在帧末才请求菜单：第一帧构建系统工具栏占位，下一帧菜单入 Overlay。
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+        final firstFrame = tester.getRect(find.byType(CContextMenuPanel));
+
+        await tester.pumpAndSettle();
+        final settled = tester.getRect(find.byType(CContextMenuPanel));
+
+        // 菜单按实测高度贴在指针下方展开；首帧即终态位置，进场动画的
+        // 位移/缩放允许少量偏差。
+        expect(settled.topLeft, pointer);
+        expect((firstFrame.top - settled.top).abs(), lessThan(12));
+        expect((firstFrame.bottom - settled.bottom).abs(), lessThan(12));
+      },
+    );
+
     testWidgets('CXferBar fill window tracks value', (tester) async {
       const barWidth = 400.0;
       Widget host(double value) =>

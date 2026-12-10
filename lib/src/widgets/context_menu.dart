@@ -93,10 +93,6 @@ class CContextMenuPanel extends StatelessWidget {
     final localPosition = hasOverlayBox
         ? overlayBox.globalToLocal(globalPosition)
         : globalPosition;
-    final viewportSize = hasOverlayBox
-        ? overlayBox.size
-        : MediaQuery.sizeOf(context);
-    final panelKey = GlobalKey();
     var closing = false;
     late OverlayEntry entry;
     void close() {
@@ -113,28 +109,7 @@ class CContextMenuPanel extends StatelessWidget {
 
     entry = OverlayEntry(
       builder: (ctx) {
-        final size = viewportSize;
         final motion = ctx.cMotion;
-        final panelBox =
-            panelKey.currentContext?.findRenderObject() as RenderBox?;
-        final panelSize = panelBox != null && panelBox.hasSize
-            ? panelBox.size
-            : const Size(CContextMenuPanel.defaultMinWidth, 240);
-        // 菜单始终以某个角对齐指针：正向放不下就反向展开，两端都放不下时
-        // 选择空间更大的一侧，仍保持角锚定。
-        // The menu always anchors a corner to the pointer: when it does not fit
-        // towards the end it expands towards the start; when neither side fits
-        // it picks the larger space and still keeps the corner anchor.
-        final left = _resolveMenuOffset(
-          pointer: localPosition.dx,
-          viewport: size.width,
-          extent: panelSize.width,
-        );
-        final top = _resolveMenuOffset(
-          pointer: localPosition.dy,
-          viewport: size.height,
-          extent: panelSize.height,
-        );
         return Stack(
           clipBehavior: Clip.none,
           children: [
@@ -150,30 +125,30 @@ class CContextMenuPanel extends StatelessWidget {
                       },
               ),
             ),
-            Positioned(
-              left: left,
-              top: top,
-              child: Material(
-                type: MaterialType.transparency,
-                child: CPopTransition(
-                  open: !closing,
-                  enter: CPopSpec(
-                    duration: motion.trans,
-                    curve: motion.ease,
-                    offset: const Offset(0, -4),
-                    scale: 0.96,
-                  ),
-                  exit: CPopSpec(
-                    duration: motion.micro,
-                    curve: motion.ease,
-                    offset: const Offset(0, -4),
-                    scale: 0.96,
-                  ),
-                  onExited: finalize,
-                  child: CContextMenuPanel(
-                    key: panelKey,
-                    entries: entries,
-                    onDismiss: close,
+            Positioned.fill(
+              child: CustomSingleChildLayout(
+                delegate: _MenuLayoutDelegate(pointer: localPosition),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: CPopTransition(
+                    open: !closing,
+                    enter: CPopSpec(
+                      duration: motion.trans,
+                      curve: motion.ease,
+                      offset: const Offset(0, -4),
+                      scale: 0.96,
+                    ),
+                    exit: CPopSpec(
+                      duration: motion.micro,
+                      curve: motion.ease,
+                      offset: const Offset(0, -4),
+                      scale: 0.96,
+                    ),
+                    onExited: finalize,
+                    child: CContextMenuPanel(
+                      entries: entries,
+                      onDismiss: close,
+                    ),
                   ),
                 ),
               ),
@@ -184,9 +159,6 @@ class CContextMenuPanel extends StatelessWidget {
     );
     _activeEntry = entry;
     overlay.insert(entry);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (entry.mounted) entry.markNeedsBuild();
-    });
   }
 
   @override
@@ -284,6 +256,48 @@ class _MenuItemTile extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// 菜单定位：在同一趟布局里用子组件的实测尺寸把某个角对齐到指针。
+/// Menu positioning: anchors a corner to the pointer using the child's measured
+/// size within the same layout pass, so the first painted frame is final.
+///
+/// 正向放不下就反向展开；两端都放不下时选择空间更大的一侧，仍保持角锚定。
+/// When the menu does not fit towards the end it expands towards the start;
+/// when neither side fits it picks the larger space and still keeps the corner
+/// anchor.
+class _MenuLayoutDelegate extends SingleChildLayoutDelegate {
+  const _MenuLayoutDelegate({required this.pointer});
+
+  final Offset pointer;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
+    // 宽度受视口约束，高度保持无界以便菜单项较多时按内容撑开。
+    // Width follows the viewport; height stays unbounded so long menus can
+    // grow with their content.
+    return BoxConstraints(maxWidth: constraints.maxWidth);
+  }
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final left = _resolveMenuOffset(
+      pointer: pointer.dx,
+      viewport: size.width,
+      extent: childSize.width,
+    );
+    final top = _resolveMenuOffset(
+      pointer: pointer.dy,
+      viewport: size.height,
+      extent: childSize.height,
+    );
+    return Offset(left, top);
+  }
+
+  @override
+  bool shouldRelayout(_MenuLayoutDelegate oldDelegate) {
+    return oldDelegate.pointer != pointer;
   }
 }
 

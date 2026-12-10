@@ -58,4 +58,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(CContextMenuPanel), findsNothing);
   });
+
+  testWidgets('首帧落位即最终位置，指针靠近底部时不跳动', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CTheme.light(material: const CMaterialConfig(useBlur: false)),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onSecondaryTapDown: (details) => CContextMenuPanel.show(
+                context,
+                globalPosition: details.globalPosition,
+                entries: const [
+                  CMenuEntry.item(label: 'Copy', icon: Icon(Icons.copy)),
+                  CMenuEntry.item(label: 'Paste', icon: Icon(Icons.content_paste)),
+                  CMenuEntry.item(label: 'Select all', icon: Icon(Icons.select_all)),
+                ],
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // 指针靠近测试窗口底部，首次布局若按估算尺寸定位会被翻到上方。
+    const pointer = Offset(60, 580);
+    await tester.tapAt(pointer, buttons: kSecondaryMouseButton);
+    await tester.pump(const Duration(milliseconds: 16));
+    final firstFrame = tester.getRect(find.byType(CContextMenuPanel));
+
+    await tester.pumpAndSettle();
+    final settled = tester.getRect(find.byType(CContextMenuPanel));
+
+    // 进场动画含 -4px 位移与 0.96 缩放，首帧与终态允许少量偏差，但不应
+    // 出现翻到另一侧那种上百像素的跳变。
+    expect((firstFrame.top - settled.top).abs(), lessThan(12));
+    expect((firstFrame.bottom - settled.bottom).abs(), lessThan(12));
+    expect(settled.bottom, closeTo(pointer.dy, 0.01));
+  });
 }
