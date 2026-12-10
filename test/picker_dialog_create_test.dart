@@ -1,5 +1,5 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 以关闭毛玻璃的主题承载选择弹窗，避免测试环境缺少模糊后端。

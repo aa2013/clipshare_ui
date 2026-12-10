@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 动画时长与曲线 token。
 /// Animation duration and curve tokens.

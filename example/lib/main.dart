@@ -1,6 +1,6 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'sections/buttons_section.dart';
 import 'sections/card_section.dart';

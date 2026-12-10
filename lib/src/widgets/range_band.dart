@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 区间淡底带的端点裁剪模式。
 /// Edge clipping mode for the range band.

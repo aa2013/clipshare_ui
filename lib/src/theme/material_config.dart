@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 材质效果开关与模糊 sigma token。
 /// Material effect toggles and blur sigma tokens.

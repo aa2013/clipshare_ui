@@ -1,6 +1,6 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:clipshare_ui/src/widgets/pop_transition.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 宿主页面，可在整页叠加双击识别器复现"双击放大"场景。
