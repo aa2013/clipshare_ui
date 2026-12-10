@@ -40,7 +40,10 @@ class DeviceSection extends StatelessWidget {
               triggerBuilder: (context, open, toggle) => InkWell(
                 borderRadius: radii.borderMd,
                 onTap: toggle,
-                child: const CDeviceTag(count: 3),
+                child: const CStatusTag(
+                  count: 3,
+                  icon: Icon(Icons.devices),
+                ),
               ),
               contentBuilder: (context, close) => Column(
                 mainAxisSize: MainAxisSize.min,
@@ -116,8 +119,14 @@ class DeviceSection extends StatelessWidget {
               ),
             ),
           ),
-          item('无设备', const CDeviceTag(count: 0)),
-          item('多位数字', const CDeviceTag(count: 12)),
+          item(
+            '无设备',
+            const CStatusTag(count: 0, icon: Icon(Icons.devices)),
+          ),
+          item(
+            '多位数字',
+            const CStatusTag(count: 12, icon: Icon(Icons.devices)),
+          ),
         ],
       ),
     );

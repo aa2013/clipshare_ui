@@ -2,13 +2,20 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 
-/// 在线设备数徽标。
-/// Online device count badge.
-class CDeviceTag extends StatelessWidget {
-  const CDeviceTag({super.key, required this.count, this.icon});
+/// 图标 + 数量的状态标签。
+/// Icon and count status tag.
+class CStatusTag extends StatelessWidget {
+  const CStatusTag({
+    super.key,
+    required this.count,
+    required this.icon,
+  });
 
+  /// 状态数量；为 0 时只显示浅色图标。
   final int count;
-  final Widget? icon;
+
+  /// 左侧状态图标。
+  final Widget icon;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +37,7 @@ class CDeviceTag extends StatelessWidget {
         children: [
           IconTheme(
             data: IconThemeData(size: 13, color: fgColor),
-            child: icon ?? const Icon(Icons.devices),
+            child: icon,
           ),
           if (hasCount) ...[
             const SizedBox(width: 3),

@@ -812,7 +812,7 @@ void main() {
       expect(switchKnobLeft(tester), isNot(initialLeft));
     });
 
-    testWidgets('CXferBar, CDeviceTag, and CDialog render', (
+    testWidgets('CXferBar, CStatusTag, and CDialog render', (
       tester,
     ) async {
       var dialogOpen = true;
@@ -826,8 +826,14 @@ void main() {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const CXferBar(value: 42, left: '12 MB', right: '2 MB/s'),
-                      const CDeviceTag(count: 3),
-                      const CDeviceTag(count: 0),
+                      const CStatusTag(
+                        count: 3,
+                        icon: Icon(Icons.devices),
+                      ),
+                      const CStatusTag(
+                        count: 0,
+                        icon: Icon(Icons.devices),
+                      ),
                     ],
                   ),
                   CDialog(
