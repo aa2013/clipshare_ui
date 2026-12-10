@@ -34,6 +34,13 @@ class CMobileBar extends StatelessWidget {
           Expanded(
             child: AnimatedSwitcher(
               duration: motion.micro,
+              layoutBuilder: (currentChild, previousChildren) => Stack(
+                alignment: Alignment.centerLeft,
+                children: [
+                  ...previousChildren,
+                  ?currentChild,
+                ],
+              ),
               transitionBuilder: (child, animation) => FadeTransition(
                 opacity: animation,
                 child: SlideTransition(
