@@ -2,21 +2,46 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/theme_context.dart';
 
-/// 移动端顶栏：标题加前后可选插槽。
-/// Mobile top bar: title with optional leading and trailing slots.
-class CMobileBar extends StatelessWidget {
-  const CMobileBar({
+/// 紧凑顶栏：返回入口、节图标、标题与尾部操作。
+///
+/// 实现 [PreferredSizeWidget]，可直接作为 `Scaffold.appBar` 使用。
+/// Compact top bar with leading slot, section icon, title and trailing actions.
+///
+/// Implements [PreferredSizeWidget] so it can be used directly as
+/// `Scaffold.appBar`.
+class CAppBar extends StatelessWidget implements PreferredSizeWidget {
+  /// 顶栏最小高度；搜索行等紧凑栏复用同一高度。
+  /// Minimum bar height, shared by other compact bars such as the search row.
+  static const double minHeight = 44;
+
+  const CAppBar({
     super.key,
     required this.title,
     this.icon,
+    this.leading,
     this.showBrandLogo = true,
     this.trailing,
+    this.primary = true,
   });
 
   final String title;
   final Widget? icon;
+
+  /// 标题前的主操作，例如返回键。
+  /// Primary action before the title, such as a back button.
+  final Widget? leading;
+
   final bool showBrandLogo;
   final Widget? trailing;
+
+  /// 是否自行处理顶部安全区，语义同 Material AppBar.primary。
+  /// 作为 `Scaffold.appBar` 使用时保持 true；已包在 SafeArea 内的壳层传 false。
+  /// Whether this bar handles the top safe area itself, mirroring AppBar.primary.
+  /// Keep true inside `Scaffold.appBar`; pass false when already wrapped in SafeArea.
+  final bool primary;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(minHeight);
 
   @override
   Widget build(BuildContext context) {
@@ -26,11 +51,15 @@ class CMobileBar extends StatelessWidget {
     final motion = context.cMotion;
     final material = context.cMaterial;
 
-    return Container(
-      constraints: const BoxConstraints(minHeight: 44),
+    Widget bar = Container(
+      constraints: const BoxConstraints(minHeight: minHeight),
       padding: EdgeInsets.symmetric(horizontal: sp.sp4, vertical: sp.sp1),
       child: Row(
         children: [
+          if (leading != null) ...[
+            leading!,
+            SizedBox(width: sp.sp2),
+          ],
           Expanded(
             child: AnimatedSwitcher(
               duration: motion.micro,
@@ -94,5 +123,14 @@ class CMobileBar extends StatelessWidget {
         ],
       ),
     );
+
+    // Scaffold 以 preferredSize 加状态栏高度作为 appBarMaxHeight 上限，
+    // 因此顶部安全区必须由栏自身消费，才能直接放进 Scaffold.appBar。
+    // Scaffold caps appBarMaxHeight at preferredSize plus the top inset,
+    // so the bar consumes that inset itself to fit Scaffold.appBar.
+    if (primary) {
+      bar = SafeArea(bottom: false, child: bar);
+    }
+    return bar;
   }
 }
