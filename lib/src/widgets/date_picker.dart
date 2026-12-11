@@ -111,6 +111,7 @@ class CDateRangePicker extends StatelessWidget {
     this.weekdayLabels = const ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
     this.cancelLabel = 'Cancel',
     this.confirmLabel = 'Confirm',
+    this.stretch = false,
   });
 
   final CDateRange value;
@@ -123,6 +124,11 @@ class CDateRangePicker extends StatelessWidget {
   final List<String> weekdayLabels;
   final String cancelLabel;
   final String confirmLabel;
+
+  /// 触发字段是否撑满可用宽度，开始日期贴左、结束日期贴右。
+  /// Whether the trigger fills the available width, with the start date on the
+  /// left and the end date on the right.
+  final bool stretch;
 
   String _format(DateTime d) {
     final m = d.month.toString().padLeft(2, '0');
@@ -145,15 +151,20 @@ class CDateRangePicker extends StatelessWidget {
       sigma: 7,
       borderRadius: radii.borderLg,
       triggerBuilder: (context, open, toggle) {
+        final axisSize = stretch ? MainAxisSize.max : MainAxisSize.min;
+        final valuesAlignment = stretch
+            ? MainAxisAlignment.spaceBetween
+            : MainAxisAlignment.start;
         return CPickerField(
           open: open,
           onTap: toggle,
           child: Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: axisSize,
             children: [
               CPickerFieldContent(
                 child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                  mainAxisSize: axisSize,
+                  mainAxisAlignment: valuesAlignment,
                   children: [
                     CPickerFieldValue(
                       label: value.start != null
