@@ -10,11 +10,16 @@ class CXferBar extends StatelessWidget {
     required this.value,
     this.left = '',
     this.right = '',
+    this.error = false,
   });
 
   final double value;
   final String left;
   final String right;
+
+  /// 失败态：填充层改用错误色。
+  /// Failure state: the fill layer switches to the danger color.
+  final bool error;
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +99,7 @@ class CXferBar extends StatelessWidget {
                         width: barWidth,
                         height: 22,
                         child: ColoredBox(
-                          color: colors.brandFill,
+                          color: error ? colors.danger : colors.brandFill,
                           child: buildLabels(colors.onBrand),
                         ),
                       ),
