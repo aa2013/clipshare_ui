@@ -11,7 +11,6 @@ export 'src/theme/theme_config.dart';
 export 'src/theme/theme_context.dart';
 
 export 'src/widgets/app_bar.dart';
-export 'src/widgets/back_top.dart';
 export 'src/widgets/bottom_nav.dart';
 export 'src/widgets/button.dart';
 export 'src/widgets/card.dart';
@@ -28,7 +27,6 @@ export 'src/widgets/dialog.dart';
 export 'src/widgets/dialog_panel.dart';
 export 'src/widgets/drawer.dart';
 export 'src/widgets/empty.dart';
-export 'src/widgets/fab.dart';
 export 'src/widgets/fold.dart';
 export 'src/widgets/glass_backdrop.dart';
 export 'src/widgets/glass_surface.dart';

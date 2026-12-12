@@ -380,7 +380,7 @@ void main() {
       }
     }
 
-    testWidgets('CButton, CIconButton, CFab, and CChip trigger callbacks', (
+    testWidgets('CButton, CIconButton, and CChip trigger callbacks', (
       tester,
     ) async {
       var taps = 0;
@@ -393,7 +393,6 @@ void main() {
                 icon: const Icon(Icons.copy),
                 onPressed: () => taps++,
               ),
-              CFab(icon: const Icon(Icons.add), onPressed: () => taps++),
               CChip(label: 'Tag', selected: true, onTap: () => taps++),
             ],
           ),
@@ -402,9 +401,8 @@ void main() {
 
       await tester.tap(find.text('Action'));
       await tester.tap(find.byIcon(Icons.copy));
-      await tester.tap(find.byIcon(Icons.add));
       await tester.tap(find.text('Tag'));
-      expect(taps, 4);
+      expect(taps, 3);
     });
 
     testWidgets('CButton keeps the theme font family', (tester) async {
