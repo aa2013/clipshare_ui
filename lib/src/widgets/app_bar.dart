@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/spacings.dart';
 import '../theme/theme_context.dart';
 
 /// 紧凑顶栏：返回入口、节图标、标题与尾部操作。
@@ -13,6 +14,10 @@ class CAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// 顶栏最小高度；搜索行等紧凑栏复用同一高度。
   /// Minimum bar height, shared by other compact bars such as the search row.
   static const double minHeight = 44;
+
+  /// 当前平台的栏高；Scaffold 与内联搜索行共享同一规格。
+  /// Platform bar height shared by Scaffold and inline search rows.
+  static double get toolbarHeight => CControlSizes.current.appBarHeight;
 
   const CAppBar({
     super.key,
@@ -41,7 +46,7 @@ class CAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool primary;
 
   @override
-  Size get preferredSize => const Size.fromHeight(minHeight);
+  Size get preferredSize => Size.fromHeight(toolbarHeight);
 
   @override
   Widget build(BuildContext context) {
@@ -51,8 +56,11 @@ class CAppBar extends StatelessWidget implements PreferredSizeWidget {
     final motion = context.cMotion;
     final material = context.cMaterial;
 
+    // 栏高与首尾按钮使用相同的平台规格，避免触控按钮被压缩。
+    // The bar and its actions share platform sizing so touch targets stay intact.
+    final controls = context.cControls;
     Widget bar = Container(
-      constraints: const BoxConstraints(minHeight: minHeight),
+      constraints: BoxConstraints(minHeight: toolbarHeight),
       padding: EdgeInsets.symmetric(horizontal: sp.sp4, vertical: sp.sp1),
       child: Row(
         children: [
@@ -86,7 +94,7 @@ class CAppBar extends StatelessWidget implements PreferredSizeWidget {
                 children: [
                   if (icon != null) ...[
                     IconTheme(
-                      data: IconThemeData(size: sp.iconMd, color: colors.brand),
+                      data: IconThemeData(size: controls.touch ? controls.iconMd : sp.iconMd, color: colors.brand),
                       child: icon!,
                     ),
                     SizedBox(width: sp.sp2),
@@ -109,7 +117,7 @@ class CAppBar extends StatelessWidget implements PreferredSizeWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: controls.appBarTitle,
                         fontWeight: FontWeight.w600,
                         color: colors.ink,
                       ),

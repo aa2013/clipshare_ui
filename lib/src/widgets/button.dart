@@ -55,12 +55,16 @@ class _CButtonState extends State<CButton> {
     final motion = context.cMotion;
     final enabled = widget.onPressed != null;
 
-    final minHeight = switch (widget.size) {
+    // 移动平台保留可触控的最小高度，字号与图标同步采用触控规格。
+    // Mobile platforms keep a touchable height with matching text and icons.
+    final controls = context.cControls;
+    final compactHeight = switch (widget.size) {
       CButtonSize.sm => 28.0,
       CButtonSize.md => 32.0,
       CButtonSize.lg => 36.0,
     };
 
+    final minHeight = controls.touch ? controls.actionMinHeight : compactHeight;
     final padding = switch (widget.size) {
       CButtonSize.sm => EdgeInsets.symmetric(horizontal: sp.sp2),
       CButtonSize.md => EdgeInsets.symmetric(
@@ -74,7 +78,9 @@ class _CButtonState extends State<CButton> {
     };
 
     final gap = widget.size == CButtonSize.sm ? sp.sp1 : sp.sp2;
-    final fontSize = widget.size == CButtonSize.sm ? 12.0 : 13.0;
+    final fontSize = controls.touch ? controls.pickerFont
+        : widget.size == .sm ? 12.0 : 13.0;
+    final iconSize = controls.touch ? sp.iconMd : sp.iconSm;
 
     final fgColor = !enabled
         ? colors.faint
@@ -111,7 +117,7 @@ class _CButtonState extends State<CButton> {
     final children = <Widget>[
       if (widget.leading != null) ...[
         IconTheme(
-          data: IconThemeData(size: sp.iconSm, color: fgColor),
+          data: IconThemeData(size: iconSize, color: fgColor),
           child: widget.leading!,
         ),
         SizedBox(width: gap),
@@ -120,7 +126,7 @@ class _CButtonState extends State<CButton> {
       if (widget.trailing != null) ...[
         SizedBox(width: gap),
         IconTheme(
-          data: IconThemeData(size: sp.iconSm, color: fgColor),
+          data: IconThemeData(size: iconSize, color: fgColor),
           child: widget.trailing!,
         ),
       ],

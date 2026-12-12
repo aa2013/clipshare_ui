@@ -64,8 +64,14 @@ class _CIconButtonState extends State<CIconButton> {
     final motion = context.cMotion;
     final enabled = widget.onPressed != null;
 
-    final boxSize = widget.size == CIconButtonSize.sm ? 28.0 : 32.0;
-    final iconSize = widget.iconSize ?? (widget.size == CIconButtonSize.sm ? sp.iconSm : sp.iconMd);
+    // 触控规格同时约束图标与 InkWell 命中区域。
+    // Touch sizing covers both the icon and the InkWell hit area.
+    final controls = context.cControls;
+    final small = widget.size == .sm;
+    final boxSize = small ? controls.iconButtonSm : controls.iconButtonMd;
+    final iconSize = widget.iconSize ?? (controls.touch
+        ? (small ? controls.iconSm : controls.iconMd)
+        : (small ? sp.iconSm : sp.iconMd));
 
     final toneColor = widget.selected
         ? colors.brandSoftInk

@@ -1,6 +1,42 @@
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// 控件尺寸：移动平台使用触控规格，桌面平台使用紧凑规格。
+/// Control sizes: touch targets on mobile platforms and compact sizes on desktop.
+class CControlSizes {
+  const CControlSizes._(this.touch);
+
+  /// 是否使用触控规格；与窗口宽度无关。
+  /// Whether touch sizing is enabled, independently of window width.
+  final bool touch;
+
+  /// 按运行平台解析控件规格，支持 Flutter 的平台测试覆盖。
+  /// Resolves control sizing from the runtime platform, including test overrides.
+  static CControlSizes get current => switch (defaultTargetPlatform) {
+    TargetPlatform.android || TargetPlatform.iOS => const CControlSizes._(true),
+    _ => const CControlSizes._(false),
+  };
+
+  double get iconButtonSm => touch ? 44 : 28;
+  double get iconButtonMd => touch ? 48 : 32;
+  double get iconSm => touch ? 22 : 16;
+  double get iconMd => touch ? 24 : 20;
+  double get appBarHeight => touch ? 52 : 44;
+  double get appBarTitle => touch ? 16 : 14;
+  double get pickerHeight => touch ? 44 : 32;
+  double get pickerFont => touch ? 14 : 13;
+  double get calendarWidth => touch ? 340 : 296;
+  double get calendarMaxHeight => touch ? 440 : 372;
+  double get calendarRow => touch ? 44 : 37;
+  double get calendarDay => touch ? 44 : 36;
+  double get calendarFont => touch ? 14 : 12;
+  double get calendarWeekdayFont => touch ? 12 : 11;
+  double get calendarHeaderFont => touch ? 15 : 13;
+  double get calendarBandHeight => touch ? 42 : 35;
+  double get actionMinHeight => touch ? 44 : 0;
+}
 
 /// 间距与图标尺寸 token。
 /// Spacing and icon size tokens.

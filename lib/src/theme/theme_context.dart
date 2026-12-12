@@ -19,6 +19,10 @@ extension CThemeContext on BuildContext {
 
   CRadii get cRadii => _theme.extension<CRadii>() ?? CRadii.standard;
 
+  /// 当前平台的交互控件尺寸。
+  /// Interactive control sizes for the current platform.
+  CControlSizes get cControls => CControlSizes.current;
+
   CSpacings get cSpacings =>
       _theme.extension<CSpacings>() ?? CSpacings.standard;
 

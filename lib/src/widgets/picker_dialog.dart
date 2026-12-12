@@ -512,7 +512,9 @@ class _CPickerFieldState extends State<CPickerField> {
       child: AnimatedContainer(
         duration: motion.micro,
         curve: motion.ease,
-        height: 32,
+        // 字段壳与内容共享平台高度，内嵌清除按钮保留完整命中区域。
+        // Shell and content share the platform height, including clear targets.
+        height: context.cControls.pickerHeight,
         decoration: BoxDecoration(
           color: (_hovered || widget.open) ? colors.surface3 : colors.panelFill,
           borderRadius: radii.borderMd,
@@ -545,7 +547,9 @@ class CPickerFieldContent extends StatelessWidget {
     final sp = context.cSpacings;
     return Flexible(
       child: Container(
-        height: 32,
+        // 字段壳与内容共享平台高度，内嵌清除按钮保留完整命中区域。
+        // Shell and content share the platform height, including clear targets.
+        height: context.cControls.pickerHeight,
         padding: EdgeInsets.symmetric(horizontal: sp.sp3),
         child: Align(
           alignment: Alignment.centerLeft,
@@ -576,7 +580,7 @@ class CPickerFieldValue extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.calendar_month, size: sp.iconSm, color: colors.muted),
+        Icon(Icons.calendar_month, size: context.cControls.touch ? sp.iconMd : sp.iconSm, color: colors.muted),
         SizedBox(width: sp.sp1),
         Flexible(
           child: Text(
@@ -584,7 +588,7 @@ class CPickerFieldValue extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: context.cControls.pickerFont,
               color: empty ? colors.faint : colors.ink,
             ),
           ),

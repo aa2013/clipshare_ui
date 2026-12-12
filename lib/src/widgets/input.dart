@@ -188,7 +188,11 @@ class _CInputState extends State<CInput> {
     final sp = context.cSpacings;
     final motion = context.cMotion;
 
+    // 单行输入保留触控高度，多行输入继续由行数决定高度。
+    // Single-line inputs keep a touch height; multiline inputs follow line count.
     final field = AnimatedContainer(
+      constraints: context.cControls.touch && !widget.multiline
+          ? BoxConstraints(minHeight: context.cControls.pickerHeight) : null,
       duration: motion.trans,
       curve: motion.ease,
       decoration: BoxDecoration(

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/spacings.dart';
 import '../theme/theme_context.dart';
 import 'center_splash.dart';
 
@@ -30,6 +31,11 @@ class _CYearGridState extends State<CYearGrid> {
   static const _rowHeight = 36.0;
   static const _rowSpacing = 4.0;
 
+  /// 年份行与日期单元共享触控高度。
+  /// Year rows share the date cell touch height.
+  double get _effectiveRowHeight => CControlSizes.current.touch
+      ? CControlSizes.current.calendarDay : _rowHeight;
+
   late final ScrollController _scrollController;
 
   @override
@@ -40,7 +46,7 @@ class _CYearGridState extends State<CYearGrid> {
       widget.maxYear - widget.minYear,
     );
     final row = index ~/ _columns;
-    final initialOffset = (row * (_rowHeight + _rowSpacing) - 64).clamp(
+    final initialOffset = (row * (_effectiveRowHeight + _rowSpacing) - 64).clamp(
       0.0,
       double.infinity,
     );
@@ -61,13 +67,16 @@ class _CYearGridState extends State<CYearGrid> {
     final count = widget.maxYear - widget.minYear + 1;
 
     return SizedBox(
-      height: 196,
+      height: context.cControls.touch ? 236 : 196,
       child: GridView.builder(
+        // 年份列表位于弹层内部，不继承页面的安全区留白。
+        // The embedded year list does not inherit page safe-area padding.
+        padding: EdgeInsets.zero,
         controller: _scrollController,
         itemCount: count,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: _columns,
-          mainAxisExtent: _rowHeight,
+          mainAxisExtent: _effectiveRowHeight,
           mainAxisSpacing: _rowSpacing,
           crossAxisSpacing: 6,
         ),
@@ -93,7 +102,7 @@ class _CYearGridState extends State<CYearGrid> {
                 child: Text(
                   '$item',
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: context.cControls.touch ? context.cControls.calendarFont : 12.5,
                     fontWeight: selected || isCurrent
                         ? FontWeight.w600
                         : FontWeight.w400,

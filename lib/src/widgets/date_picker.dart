@@ -51,11 +51,14 @@ class CDatePicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final radii = context.cRadii;
+    final controls = context.cControls;
 
     return CPopover(
-      minWidth: 272,
-      maxWidth: 296,
-      maxHeight: 372,
+      // 七列日期保留触控宽度，面板高度允许完整显示六周。
+      // Seven date columns keep touch sizing, with room for six weeks.
+      minWidth: controls.touch ? controls.calendarWidth : 272,
+      maxWidth: controls.calendarWidth,
+      maxHeight: controls.calendarMaxHeight,
       color: colors.surface.withValues(alpha: 0.52),
       sigma: 7,
       borderRadius: radii.borderLg,
@@ -142,11 +145,14 @@ class CDateRangePicker extends StatelessWidget {
     final radii = context.cRadii;
     final sp = context.cSpacings;
     final hasAny = value.start != null || value.end != null;
+    final controls = context.cControls;
 
     return CPopover(
-      minWidth: 272,
-      maxWidth: 296,
-      maxHeight: 372,
+      // 七列日期保留触控宽度，面板高度允许完整显示六周。
+      // Seven date columns keep touch sizing, with room for six weeks.
+      minWidth: controls.touch ? controls.calendarWidth : 272,
+      maxWidth: controls.calendarWidth,
+      maxHeight: controls.calendarMaxHeight,
       color: colors.surface.withValues(alpha: 0.52),
       sigma: 7,
       borderRadius: radii.borderLg,
@@ -166,11 +172,15 @@ class CDateRangePicker extends StatelessWidget {
                   mainAxisSize: axisSize,
                   mainAxisAlignment: valuesAlignment,
                   children: [
-                    CPickerFieldValue(
-                      label: value.start != null
-                          ? _format(value.start!)
-                          : startPlaceholder,
-                      empty: value.start == null,
+                    // 两端文本在清除按钮占位后按剩余宽度收缩。
+                    // Endpoint text flexes within the space left by the clear button.
+                    Flexible(
+                      child: CPickerFieldValue(
+                        label: value.start != null
+                            ? _format(value.start!)
+                            : startPlaceholder,
+                        empty: value.start == null,
+                      ),
                     ),
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: sp.sp3),
@@ -179,11 +189,13 @@ class CDateRangePicker extends StatelessWidget {
                         style: TextStyle(fontSize: 13, color: colors.muted),
                       ),
                     ),
-                    CPickerFieldValue(
-                      label: value.end != null
-                          ? _format(value.end!)
-                          : endPlaceholder,
-                      empty: value.end == null,
+                    Flexible(
+                      child: CPickerFieldValue(
+                        label: value.end != null
+                            ? _format(value.end!)
+                            : endPlaceholder,
+                        empty: value.end == null,
+                      ),
                     ),
                   ],
                 ),
@@ -284,6 +296,7 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
     final colors = context.appColors;
     final radii = context.cRadii;
     final sp = context.cSpacings;
+    final controls = context.cControls;
     final now = DateTime.now();
 
     final firstDay = DateTime(_month.year, _month.month, 1);
@@ -305,7 +318,7 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
               borderRadius: radii.borderSm,
               onTap: () => setState(() => _yearMode = !_yearMode),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                padding: EdgeInsets.symmetric(horizontal: 6, vertical: controls.touch ? sp.sp3 : sp.sp1),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -314,7 +327,7 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
                           ? '${_month.year}'
                           : '${_month.year}-${_month.month.toString().padLeft(2, '0')}',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: controls.calendarHeaderFont,
                         fontWeight: FontWeight.w600,
                         color: colors.ink,
                       ),
@@ -368,19 +381,21 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
                     }),
                   )
                 : GridView(
+                    // 嵌入式日历不消费页面安全区，避免网格出现额外上下留白。
+                    // Embedded calendars do not consume page safe-area padding.
+                    padding: EdgeInsets.zero,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 7,
-                          mainAxisExtent: 37,
-                        ),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 7,
+                      mainAxisExtent: controls.calendarRow,
+                    ),
                     children: [
                       for (final w in widget.weekdayLabels)
                         Center(
                           child: Text(
                             w,
-                            style: TextStyle(fontSize: 11, color: colors.muted),
+                            style: TextStyle(fontSize: controls.calendarWeekdayFont, color: colors.muted),
                           ),
                         ),
                       for (final day in cells)
@@ -417,13 +432,13 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
                                         color: colors.brandSoft.withValues(
                                           alpha: 0.55,
                                         ),
-                                        heightFactor: 35 / 37,
+                                        heightFactor: controls.calendarBandHeight / controls.calendarRow,
                                         edge: isStart
                                             ? CRangeBandEdge.start
                                             : isEnd
                                             ? CRangeBandEdge.end
                                             : CRangeBandEdge.none,
-                                        cutRadius: 18,
+                                        cutRadius: controls.calendarDay / 2,
                                       ),
                                     ),
                                   Center(
@@ -437,8 +452,8 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
                                       customBorder: const CircleBorder(),
                                       onTap: () => _pickDay(day),
                                       child: Container(
-                                        width: 36,
-                                        height: 36,
+                                        width: controls.calendarDay,
+                                        height: controls.calendarDay,
                                         decoration: BoxDecoration(
                                           color: isEdge
                                               ? colors.brandFill
@@ -451,7 +466,7 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
                                         child: Text(
                                           '${day.day}',
                                           style: TextStyle(
-                                            fontSize: 12,
+                                            fontSize: controls.calendarFont,
                                             fontWeight: isEdge || isToday
                                                 ? FontWeight.w600
                                                 : FontWeight.w400,
