@@ -1,5 +1,6 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -503,24 +504,48 @@ void main() {
       testWidgets('explicit picker widths still support calendar grids', (
         tester,
       ) async {
-        final pickers = <(Widget, String, double)>[
-          (CDatePicker(value: null, onChanged: (_) {}), 'Select date', 296),
-          (
-            CMonthRangePicker(value: const CMonthRange(), onChanged: (_) {}),
-            'Start month',
-            288,
-          ),
+        // 日期选择器的宽度随控件规格变化：触控规格更宽，桌面规格较窄。
+        // The date picker width follows control sizing: wider for touch,
+        // narrower for desktop.
+        const dateWidths = <(TargetPlatform, double)>[
+          (TargetPlatform.windows, 296),
+          (TargetPlatform.android, 340),
         ];
-        for (final (picker, label, width) in pickers) {
-          await tester.pumpWidget(_wrap(Center(child: picker), brightness));
-          await tester.tap(find.text(label));
-          await tester.pumpAndSettle();
-          expect(tester.getSize(panel).width, width);
-          expect(find.byType(GridView), findsWidgets);
-          expect(tester.takeException(), isNull);
-          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-          await tester.pumpAndSettle();
-          expect(panel, findsNothing);
+        for (final (platform, dateWidth) in dateWidths) {
+          debugDefaultTargetPlatformOverride = platform;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+          // 月份区间选择器的宽度不随控件规格变化。
+          // The month range picker keeps one width across control sizings.
+          final pickers = <(Widget, String, double)>[
+            (
+              CDatePicker(value: null, onChanged: (_) {}),
+              'Select date',
+              dateWidth,
+            ),
+            (
+              CMonthRangePicker(
+                value: const CMonthRange(),
+                onChanged: (_) {},
+              ),
+              'Start month',
+              288,
+            ),
+          ];
+          for (final (picker, label, width) in pickers) {
+            await tester.pumpWidget(_wrap(Center(child: picker), brightness));
+            await tester.tap(find.text(label));
+            await tester.pumpAndSettle();
+            expect(
+              tester.getSize(panel).width,
+              width,
+              reason: '${platform.name} $label',
+            );
+            expect(find.byType(GridView), findsWidgets);
+            expect(tester.takeException(), isNull);
+            await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+            await tester.pumpAndSettle();
+            expect(panel, findsNothing);
+          }
         }
       });
     });
