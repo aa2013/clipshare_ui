@@ -366,6 +366,12 @@ class _PickerRow extends StatelessWidget {
   final VoidCallback onTap;
   final bool accentLabel;
 
+  /// 单行选项行的最小高度，内容在行内垂直居中；
+  /// 内容更高时（如带次行）按内容撑开。
+  /// Minimum height of a single-line row, content centered vertically;
+  /// taller content (e.g. a sub line) sizes to fit.
+  static const double _minHeight = 40;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
@@ -382,6 +388,7 @@ class _PickerRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 2),
       child: CRowTile(
         radius: radii.borderMd,
+        minHeight: _minHeight,
         animated: true,
         hoverTint: colors.stageHover,
         selected: selected,
