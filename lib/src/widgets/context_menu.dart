@@ -42,6 +42,10 @@ class CContextMenuPanel extends StatelessWidget {
 
   static const double defaultMinWidth = 150;
 
+  /// 菜单与锚定控件之间的默认间距。
+  /// Default gap between the menu and its anchor widget.
+  static const double defaultAnchorGap = 6;
+
   static const double _adaptiveExtraWidth = 5;
 
   final List<CMenuEntry> entries;
@@ -70,13 +74,32 @@ class CContextMenuPanel extends StatelessWidget {
   /// [onSecondaryTapDown] is for the opaque barrier: when the layers below cannot
   /// receive secondary taps, the barrier closes the current menu and then calls
   /// back so the host can reopen it at the new position.
+  /// [globalPosition] 与 [anchorRect] 二选一，均为全局坐标。
+  /// [globalPosition] 把菜单的某个角对齐到指针；[anchorRect] 把菜单贴到控件
+  /// 下方并与控件右缘对齐，下方放不下时翻到控件上方，间距为 [anchorGap]。
+  ///
+  /// [globalPosition] and [anchorRect] are mutually exclusive, both in global
+  /// coordinates. [globalPosition] anchors a corner to the pointer;
+  /// [anchorRect] attaches the menu below the widget, right edges aligned,
+  /// flipping above when space below is tight, separated by [anchorGap].
+  ///
+  /// [minWidth] 为面板最小宽度；传 0 时面板按内容自适应宽度。
+  /// [minWidth] is the panel's minimum width; pass 0 to size the panel to
+  /// its content.
   static Future<void> show(
     BuildContext context, {
-    required Offset globalPosition,
+    Offset? globalPosition,
+    Rect? anchorRect,
     required List<CMenuEntry> entries,
+    double minWidth = defaultMinWidth,
+    double anchorGap = defaultAnchorGap,
     HitTestBehavior barrierHitTestBehavior = HitTestBehavior.translucent,
     void Function(TapDownDetails details)? onSecondaryTapDown,
   }) async {
+    assert(
+      (globalPosition == null) != (anchorRect == null),
+      'Provide exactly one of globalPosition and anchorRect.',
+    );
     _activeEntry?.remove();
     _activeEntry = null;
 
@@ -90,9 +113,16 @@ class CContextMenuPanel extends StatelessWidget {
     // the overlay size so the panel never leaves the hit-testable area.
     final overlayBox = overlay.context.findRenderObject() as RenderBox?;
     final hasOverlayBox = overlayBox != null && overlayBox.hasSize;
+    final overlayOrigin = hasOverlayBox
+        ? overlayBox.localToGlobal(Offset.zero)
+        : Offset.zero;
+    final position = globalPosition ?? Offset.zero;
     final localPosition = hasOverlayBox
-        ? overlayBox.globalToLocal(globalPosition)
-        : globalPosition;
+        ? position - overlayOrigin
+        : position;
+    final localAnchorRect = hasOverlayBox && anchorRect != null
+        ? anchorRect.shift(-overlayOrigin)
+        : anchorRect;
     var closing = false;
     late OverlayEntry entry;
     void close() {
@@ -126,8 +156,12 @@ class CContextMenuPanel extends StatelessWidget {
               ),
             ),
             Positioned.fill(
-              child: CustomSingleChildLayout(
-                delegate: _MenuLayoutDelegate(pointer: localPosition),
+                child: CustomSingleChildLayout(
+                  delegate: _MenuLayoutDelegate(
+                    pointer: localPosition,
+                    anchorRect: localAnchorRect,
+                    anchorGap: anchorGap,
+                  ),
                 child: Material(
                   type: MaterialType.transparency,
                   child: CPopTransition(
@@ -148,6 +182,7 @@ class CContextMenuPanel extends StatelessWidget {
                     child: CContextMenuPanel(
                       entries: entries,
                       onDismiss: close,
+                      minWidth: minWidth,
                     ),
                   ),
                 ),
@@ -183,29 +218,34 @@ class CContextMenuPanel extends StatelessWidget {
           borderRadius: radii.borderMd,
           boxShadow: shadows.pop,
           padding: const EdgeInsets.all(6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final entry in entries)
-                if (entry.isSeparator)
-                  Container(
-                    height: 1,
-                    margin: EdgeInsets.symmetric(
-                      vertical: 4,
-                      horizontal: sp.sp2,
+          // 内容超过可用高度（贴控件定位时以视口为限）后面板内滚动
+          // Content scrolls inside the panel once it exceeds the available
+          // height (capped to the viewport when anchored to a widget).
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final entry in entries)
+                  if (entry.isSeparator)
+                    Container(
+                      height: 1,
+                      margin: EdgeInsets.symmetric(
+                        vertical: 4,
+                        horizontal: sp.sp2,
+                      ),
+                      color: colors.line,
+                    )
+                  else
+                    _MenuItemTile(
+                      entry: entry,
+                      onTap: () {
+                        onDismiss();
+                        entry.onTap?.call();
+                      },
                     ),
-                    color: colors.line,
-                  )
-                else
-                  _MenuItemTile(
-                    entry: entry,
-                    onTap: () {
-                      onDismiss();
-                      entry.onTap?.call();
-                    },
-                  ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -259,29 +299,54 @@ class _MenuItemTile extends StatelessWidget {
   }
 }
 
-/// 菜单定位：在同一趟布局里用子组件的实测尺寸把某个角对齐到指针。
-/// Menu positioning: anchors a corner to the pointer using the child's measured
-/// size within the same layout pass, so the first painted frame is final.
+/// 菜单定位：在同一趟布局里用子组件的实测尺寸把面板贴到指针或锚定控件。
+/// Menu positioning: attaches the panel to the pointer or the anchor widget
+/// using the child's measured size within the same layout pass, so the first
+/// painted frame is final.
 ///
-/// 正向放不下就反向展开；两端都放不下时选择空间更大的一侧，仍保持角锚定。
-/// When the menu does not fit towards the end it expands towards the start;
-/// when neither side fits it picks the larger space and still keeps the corner
-/// anchor.
+/// 锚定到指针时把某个角对齐到指针：正向放不下就反向展开；两端都放不下时选择
+/// 空间更大的一侧，仍保持角锚定。
+/// Anchored to the pointer, a corner of the menu is aligned to it: when the menu
+/// does not fit towards the end it expands towards the start; when neither side
+/// fits it picks the larger space and still keeps the corner anchor.
 class _MenuLayoutDelegate extends SingleChildLayoutDelegate {
-  const _MenuLayoutDelegate({required this.pointer});
+  const _MenuLayoutDelegate({
+    required this.pointer,
+    this.anchorRect,
+    this.anchorGap = CContextMenuPanel.defaultAnchorGap,
+  });
 
   final Offset pointer;
+  final Rect? anchorRect;
+  final double anchorGap;
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
-    // 宽度受视口约束，高度保持无界以便菜单项较多时按内容撑开。
-    // Width follows the viewport; height stays unbounded so long menus can
-    // grow with their content.
+    // 宽度受视口约束；锚定到指针时高度保持无界，菜单项较多时按内容撑开，
+    // 贴控件定位时高度以视口为限，放不下的部分由面板内部滚动承接。
+    // Width follows the viewport. Anchored to a pointer the height stays
+    // unbounded so long menus grow with their content; anchored to a widget
+    // the height is capped to the viewport and the panel scrolls instead.
+    if (anchorRect != null) {
+      return BoxConstraints(
+        maxWidth: constraints.maxWidth,
+        maxHeight: constraints.maxHeight,
+      );
+    }
     return BoxConstraints(maxWidth: constraints.maxWidth);
   }
 
   @override
   Offset getPositionForChild(Size size, Size childSize) {
+    final anchor = anchorRect;
+    if (anchor != null) {
+      return _resolveAnchoredMenuOffset(
+        anchor: anchor,
+        viewport: size,
+        extent: childSize,
+        gap: anchorGap,
+      );
+    }
     final left = _resolveMenuOffset(
       pointer: pointer.dx,
       viewport: size.width,
@@ -297,8 +362,36 @@ class _MenuLayoutDelegate extends SingleChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_MenuLayoutDelegate oldDelegate) {
-    return oldDelegate.pointer != pointer;
+    return oldDelegate.pointer != pointer ||
+        oldDelegate.anchorRect != anchorRect ||
+        oldDelegate.anchorGap != anchorGap;
   }
+}
+
+/// 贴控件定位：优先展开在控件下方，下方放不下时翻到控件上方；两端都放不下时
+/// 选空间更大的一侧并整体收进视口。右缘与控件右缘对齐，且不越过视口左右边界。
+/// Widget-anchored positioning: prefers the space below the widget and flips
+/// above when it is too tight; when neither fits it picks the larger side and
+/// pulls the whole menu back into the viewport. The right edges align and the
+/// menu never crosses the viewport's side edges.
+Offset _resolveAnchoredMenuOffset({
+  required Rect anchor,
+  required Size viewport,
+  required Size extent,
+  required double gap,
+}) {
+  final spaceBelow = viewport.height - anchor.bottom - gap;
+  final spaceAbove = anchor.top - gap;
+  final below = spaceBelow >= extent.height || spaceBelow >= spaceAbove;
+  final preferredTop = below
+      ? anchor.bottom + gap
+      : anchor.top - gap - extent.height;
+  final maxTop = (viewport.height - extent.height).clamp(0.0, double.infinity);
+  final maxLeft = (viewport.width - extent.width).clamp(0.0, double.infinity);
+  return Offset(
+    (anchor.right - extent.width).clamp(0.0, maxLeft),
+    preferredTop.clamp(0.0, maxTop),
+  );
 }
 
 /// 单轴定位：正向放不下就反向展开；两端都放不下时选择空间更大的一侧。
