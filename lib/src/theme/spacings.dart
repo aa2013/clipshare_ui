@@ -35,6 +35,8 @@ class CControlSizes {
   double get calendarWeekdayFont => touch ? 12 : 11;
   double get calendarHeaderFont => touch ? 15 : 13;
   double get calendarBandHeight => touch ? 42 : 35;
+  double get timeRow => touch ? 44 : 32;
+  double get timePickerWidth => touch ? 280 : 220;
   double get actionMinHeight => touch ? 44 : 0;
 }
 

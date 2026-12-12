@@ -574,17 +574,22 @@ class CPickerFieldContent extends StatelessWidget {
   }
 }
 
-/// 字段值：日历图标 + 文本。
-/// A field value: calendar icon plus text.
+/// 字段值：前置图标 + 文本。
+/// A field value: leading icon plus text.
 class CPickerFieldValue extends StatelessWidget {
   const CPickerFieldValue({
     super.key,
     required this.label,
     required this.empty,
+    this.icon = Icons.calendar_month,
   });
 
   final String label;
   final bool empty;
+
+  /// 前置图标；默认日历，时间选择字段换成时钟。
+  /// Leading icon; the calendar by default, a clock for time fields.
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -593,7 +598,7 @@ class CPickerFieldValue extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.calendar_month, size: context.cControls.touch ? sp.iconMd : sp.iconSm, color: colors.muted),
+        Icon(icon, size: context.cControls.touch ? sp.iconMd : sp.iconSm, color: colors.muted),
         SizedBox(width: sp.sp1),
         Flexible(
           child: Text(

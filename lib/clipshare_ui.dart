@@ -61,6 +61,7 @@ export 'src/widgets/sync_chip.dart';
 export 'src/widgets/text_context_menu.dart';
 export 'src/widgets/text_field.dart';
 export 'src/widgets/theme_tuner.dart';
+export 'src/widgets/time_picker.dart';
 export 'src/widgets/toast_host.dart';
 export 'src/widgets/toc.dart';
 export 'src/widgets/tooltip.dart';
