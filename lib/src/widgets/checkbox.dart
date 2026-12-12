@@ -60,7 +60,16 @@ class CCheckboxGroup<T> extends StatelessWidget {
       disabled: disabled,
       onToggle: _handleToggle,
       child: direction == Axis.horizontal
-          ? Wrap(spacing: sp.sp2, runSpacing: sp.sp1, children: children)
+          ? Wrap(
+              spacing: sp.sp2,
+              runSpacing: sp.sp1,
+              // 横排时解除子项的宽度约束，选项按内容宽度依次排列。
+              // Lifts the child width bound so options flow by content width.
+              children: [
+                for (final child in children)
+                  UnconstrainedBox(constrainedAxis: Axis.vertical, child: child),
+              ],
+            )
           : Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -88,6 +97,7 @@ class CCheckbox<T> extends StatefulWidget {
     this.label,
     this.child,
     this.useGradient,
+    this.shrinkWrap = false,
   });
 
   final bool? checked;
@@ -98,6 +108,16 @@ class CCheckbox<T> extends StatefulWidget {
   final String? label;
   final Widget? child;
   final bool? useGradient;
+
+  /// 是否按内容宽度收缩。
+  /// Whether to shrink to the content width.
+  ///
+  /// 默认在父级宽度有界时铺满一行，整行都是点击与 hover 区域；
+  /// 父级宽度无界（如放在 [Row] 内）时始终按内容宽度。
+  /// By default the option fills the row when the parent bounds its width, so
+  /// the whole row is the tap and hover area; with an unbounded parent width
+  /// (for example inside a [Row]) it always sizes to its content.
+  final bool shrinkWrap;
 
   @override
   State<CCheckbox<T>> createState() => _CCheckboxState<T>();
@@ -198,6 +218,85 @@ class _CCheckboxState<T> extends State<CCheckbox<T>>
       }
     }
 
+    Widget content = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AnimatedBuilder(
+          animation: _pop,
+          builder: (context, _) {
+            final scale = _pop.isAnimating
+                ? Tween<double>(begin: 0.7, end: 1.0)
+                      .animate(
+                        CurvedAnimation(
+                          parent: _pop,
+                          curve: motion.easePop,
+                        ),
+                      )
+                      .value
+                : 1.0;
+            return Transform.scale(
+              scale: scale,
+              child: Container(
+                width: 18,
+                height: 18,
+                decoration: markDecoration,
+                child: Center(
+                  child: widget.indeterminate
+                      ? Container(
+                          width: 10,
+                          height: 2,
+                          decoration: BoxDecoration(
+                            color: markFg,
+                            borderRadius: radii.borderFull,
+                          ),
+                        )
+                      : AnimatedBuilder(
+                          animation: _controller,
+                          builder: (context, _) {
+                            return CustomPaint(
+                              size: const Size(12, 12),
+                              painter: _CheckPainter(
+                                progress: CurvedAnimation(
+                                  parent: _controller,
+                                  curve: motion.ease,
+                                ).value,
+                                color: markFg,
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ),
+            );
+          },
+        ),
+        if (labelWidget != null) ...[
+          SizedBox(width: sp.sp2),
+          // 标签限制在标记右侧的剩余宽度内，过长时换行而非横向溢出。
+          // The label stays within the width left of the mark and wraps instead
+          // of overflowing when it is too long.
+          Flexible(
+            child: DefaultTextStyle.merge(
+              style: TextStyle(fontSize: 13, color: textColor),
+              child: labelWidget,
+            ),
+          ),
+        ],
+      ],
+    );
+    if (!widget.shrinkWrap) {
+      // 铺满父级给定的有界宽度，整行都是点击与 hover 区域；
+      // 宽度无界时 Align 收缩为内容宽度，高度始终取内容高度。
+      // Fills the bounded parent width so the whole row is the tap and hover
+      // area; Align shrinks to the content width when unbounded, and the
+      // height always follows the content.
+      content = Align(
+        alignment: Alignment.centerLeft,
+        heightFactor: 1.0,
+        child: content,
+      );
+    }
+
     return Semantics(
       checked: isChecked,
       mixed: widget.indeterminate,
@@ -217,67 +316,7 @@ class _CCheckboxState<T> extends State<CCheckbox<T>>
           onTap: isDisabled ? null : handleTap,
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: sp.sp2, vertical: sp.sp1),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AnimatedBuilder(
-                  animation: _pop,
-                  builder: (context, _) {
-                    final scale = _pop.isAnimating
-                        ? Tween<double>(begin: 0.7, end: 1.0)
-                              .animate(
-                                CurvedAnimation(
-                                  parent: _pop,
-                                  curve: motion.easePop,
-                                ),
-                              )
-                              .value
-                        : 1.0;
-                    return Transform.scale(
-                      scale: scale,
-                      child: Container(
-                        width: 18,
-                        height: 18,
-                        decoration: markDecoration,
-                        child: Center(
-                          child: widget.indeterminate
-                              ? Container(
-                                  width: 10,
-                                  height: 2,
-                                  decoration: BoxDecoration(
-                                    color: markFg,
-                                    borderRadius: radii.borderFull,
-                                  ),
-                                )
-                              : AnimatedBuilder(
-                                  animation: _controller,
-                                  builder: (context, _) {
-                                    return CustomPaint(
-                                      size: const Size(12, 12),
-                                      painter: _CheckPainter(
-                                        progress: CurvedAnimation(
-                                          parent: _controller,
-                                          curve: motion.ease,
-                                        ).value,
-                                        color: markFg,
-                                      ),
-                                    );
-                                  },
-                                ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                if (labelWidget != null) ...[
-                  SizedBox(width: sp.sp2),
-                  DefaultTextStyle.merge(
-                    style: TextStyle(fontSize: 13, color: textColor),
-                    child: labelWidget,
-                  ),
-                ],
-              ],
-            ),
+            child: content,
           ),
         ),
       ),

@@ -83,7 +83,16 @@ class _CRadioGroupState<T> extends State<CRadioGroup<T>> {
       register: _register,
       unregister: _unregister,
       child: widget.direction == Axis.horizontal
-          ? Wrap(spacing: sp.sp2, runSpacing: sp.sp1, children: widget.children)
+          ? Wrap(
+              spacing: sp.sp2,
+              runSpacing: sp.sp1,
+              // 横排时解除子项的宽度约束，选项按内容宽度依次排列。
+              // Lifts the child width bound so options flow by content width.
+              children: [
+                for (final child in widget.children)
+                  UnconstrainedBox(constrainedAxis: Axis.vertical, child: child),
+              ],
+            )
           : Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -110,6 +119,7 @@ class CRadio<T> extends StatefulWidget {
     this.label,
     this.child,
     this.useGradient,
+    this.shrinkWrap = false,
   });
 
   final T value;
@@ -119,6 +129,16 @@ class CRadio<T> extends StatefulWidget {
   final String? label;
   final Widget? child;
   final bool? useGradient;
+
+  /// 是否按内容宽度收缩。
+  /// Whether to shrink to the content width.
+  ///
+  /// 默认在父级宽度有界时铺满一行，整行都是点击与 hover 区域；
+  /// 父级宽度无界（如放在 [Row] 内）时始终按内容宽度。
+  /// By default the option fills the row when the parent bounds its width, so
+  /// the whole row is the tap and hover area; with an unbounded parent width
+  /// (for example inside a [Row]) it always sizes to its content.
+  final bool shrinkWrap;
 
   @override
   State<CRadio<T>> createState() => _CRadioState<T>();
@@ -247,6 +267,56 @@ class _CRadioState<T> extends State<CRadio<T>> {
       }
     }
 
+    Widget content = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 18,
+          height: 18,
+          decoration: markDecoration,
+          child: Center(
+            child: AnimatedScale(
+              scale: checked ? 1.0 : 0.0,
+              duration: checked ? motion.microLg : motion.micro,
+              curve: checked ? motion.easePop : motion.ease,
+              child: Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (labelWidget != null) ...[
+          SizedBox(width: sp.sp2),
+          // 标签限制在标记右侧的剩余宽度内，过长时换行而非横向溢出。
+          // The label stays within the width left of the mark and wraps instead
+          // of overflowing when it is too long.
+          Flexible(
+            child: DefaultTextStyle.merge(
+              style: TextStyle(fontSize: 13, color: textColor),
+              child: labelWidget,
+            ),
+          ),
+        ],
+      ],
+    );
+    if (!widget.shrinkWrap) {
+      // 铺满父级给定的有界宽度，整行都是点击与 hover 区域；
+      // 宽度无界时 Align 收缩为内容宽度，高度始终取内容高度。
+      // Fills the bounded parent width so the whole row is the tap and hover
+      // area; Align shrinks to the content width when unbounded, and the
+      // height always follows the content.
+      content = Align(
+        alignment: Alignment.centerLeft,
+        heightFactor: 1.0,
+        child: content,
+      );
+    }
+
     return Semantics(
       inMutuallyExclusiveGroup: true,
       selected: checked,
@@ -267,38 +337,7 @@ class _CRadioState<T> extends State<CRadio<T>> {
           onTap: isDisabled ? null : handleTap,
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: sp.sp2, vertical: sp.sp1),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 18,
-                  height: 18,
-                  decoration: markDecoration,
-                  child: Center(
-                    child: AnimatedScale(
-                      scale: checked ? 1.0 : 0.0,
-                      duration: checked ? motion.microLg : motion.micro,
-                      curve: checked ? motion.easePop : motion.ease,
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: dotColor,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                if (labelWidget != null) ...[
-                  SizedBox(width: sp.sp2),
-                  DefaultTextStyle.merge(
-                    style: TextStyle(fontSize: 13, color: textColor),
-                    child: labelWidget,
-                  ),
-                ],
-              ],
-            ),
+            child: content,
           ),
         ),
       ),
