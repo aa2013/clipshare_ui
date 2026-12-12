@@ -55,13 +55,8 @@ class CSheet extends StatefulWidget {
 }
 
 class _CSheetState extends State<CSheet> {
-  /// 是否已渲染过首帧。
-  ///
-  /// 面板以打开态挂载时首帧停在收起位置，之后同样播放滑入动画。
-  /// Whether the first frame has been rendered.
-  ///
-  /// A sheet mounted already open stays hidden on its first frame, so it
-  /// still plays the slide-in animation.
+  /// 首帧保持收起，挂载后再播放打开动画。
+  /// Keeps the first frame hidden and starts opening after mounting.
   var _firstFrameShown = false;
 
   @override
@@ -92,88 +87,97 @@ class _CSheetState extends State<CSheet> {
     final motion = context.cMotion;
     final material = context.cMaterial;
     final gradientEnabled = material.resolveGradient(widget.useGradient);
-    final docked = widget.open && _firstFrameShown;
     final bodyPadding = EdgeInsets.fromLTRB(sp.sp5, sp.sp4, sp.sp5, sp.sp5);
 
-    return COverlay(
-      open: widget.open,
-      variant: COverlayVariant.sheet,
-      onClose: widget.onClose,
-      useBlur: widget.useBlur,
-      child: ClipRect(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final bottomInset = _bottomInset(context);
-            final maxH = constraints.maxHeight * widget.maxHeightRatio;
-            return Padding(
-              padding: EdgeInsets.symmetric(horizontal: sp.sp2),
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: AnimatedSlide(
-                  offset: docked ? Offset.zero : const Offset(0, 1),
-                  duration: motion.overlay,
-                  curve: motion.ease,
-                  // 滑动盒 = 面板 + 底部留白：面板停靠在留白之上，收起时位移一个
-                  // 盒高后面板顶边恰好落在宿主底边之外。
-                  // The sliding box is the panel plus the bottom inset: the
-                  // panel docks above the inset, and one full-height slide
-                  // puts its top edge right outside the host.
-                  child: Padding(
-                    padding: EdgeInsets.only(bottom: bottomInset),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxHeight: maxH,
-                        maxWidth: widget.maxWidth,
-                      ),
-                      // 底部弹层与弹窗同为渐变底，中性 hover 需用同族着色。
-                      // The sheet shares the dialog's gradient surface.
-                      child: CSurfaceScope(
-                        neutralHoverColor: colors.brandHoverBg,
-                        child: Container(
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            gradient: colors.resolveOverlayGradient(
-                              useGradient: gradientEnabled,
-                            ),
-                            borderRadius: radii.borderOverlay,
-                            boxShadow: shadows.overlay,
+    // 位移与背景共用开合进度。
+    // Translation and backdrop share the opening and closing progress.
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: widget.open && _firstFrameShown ? 1 : 0),
+      duration: motion.overlay,
+      curve: motion.ease,
+      builder: (context, progress, child) {
+        return COverlay(
+          open: widget.open,
+          progress: progress,
+          variant: COverlayVariant.sheet,
+          onClose: widget.onClose,
+          useBlur: widget.useBlur,
+          child: ClipRect(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final bottomInset = _bottomInset(context);
+                final maxH = constraints.maxHeight * widget.maxHeightRatio;
+                return Padding(
+                  padding: EdgeInsets.symmetric(horizontal: sp.sp2),
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: AnimatedSlide(
+                      offset: Offset(0, 1 - progress),
+                      duration: Duration.zero,
+                      curve: Curves.linear,
+                      // 滑动盒 = 面板 + 底部留白：面板停靠在留白之上，收起时位移一个
+                      // 盒高后面板顶边恰好落在宿主底边之外。
+                      // The sliding box is the panel plus the bottom inset: the
+                      // panel docks above the inset, and one full-height slide
+                      // puts its top edge right outside the host.
+                      child: Padding(
+                        padding: EdgeInsets.only(bottom: bottomInset),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: maxH,
+                            maxWidth: widget.maxWidth,
                           ),
-                          clipBehavior: Clip.antiAlias,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SizedBox(height: sp.sp2),
-                              Container(
-                                width: 36,
-                                height: 4,
-                                decoration: BoxDecoration(
-                                  color: colors.line2,
-                                  borderRadius: radii.borderFull,
+                          // 底部弹层与弹窗同为渐变底，中性 hover 需用同族着色。
+                          // The sheet shares the dialog's gradient surface.
+                          child: CSurfaceScope(
+                            neutralHoverColor: colors.brandHoverBg,
+                            child: Container(
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                gradient: colors.resolveOverlayGradient(
+                                  useGradient: gradientEnabled,
                                 ),
+                                borderRadius: radii.borderOverlay,
+                                boxShadow: shadows.overlay,
                               ),
-                              Flexible(
-                                child: widget.scrollable
-                                    ? SingleChildScrollView(
-                                        padding: bodyPadding,
-                                        child: widget.child,
-                                      )
-                                    : Padding(
-                                        padding: bodyPadding,
-                                        child: widget.child,
-                                      ),
+                              clipBehavior: Clip.antiAlias,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SizedBox(height: sp.sp2),
+                                  Container(
+                                    width: 36,
+                                    height: 4,
+                                    decoration: BoxDecoration(
+                                      color: colors.line2,
+                                      borderRadius: radii.borderFull,
+                                    ),
+                                  ),
+                                  Flexible(
+                                    child: widget.scrollable
+                                        ? SingleChildScrollView(
+                                            padding: bodyPadding,
+                                            child: widget.child,
+                                          )
+                                        : Padding(
+                                            padding: bodyPadding,
+                                            child: widget.child,
+                                          ),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
+                );
+              },
+            ),
+          ),
+        );
+      },
     );
   }
 }

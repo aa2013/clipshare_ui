@@ -18,6 +18,7 @@ class COverlay extends StatelessWidget {
     this.onClose,
     this.variant = COverlayVariant.dialog,
     this.useBlur,
+    this.progress,
   });
 
   final bool open;
@@ -25,6 +26,10 @@ class COverlay extends StatelessWidget {
   final VoidCallback? onClose;
   final COverlayVariant variant;
   final bool? useBlur;
+
+  /// 外部面板动画进度；为空时沿用浮层默认透明度动画。
+  /// External sheet progress; null keeps the default overlay animation.
+  final double? progress;
 
   @override
   Widget build(BuildContext context) {
@@ -38,28 +43,61 @@ class COverlay extends StatelessWidget {
         : material.scrimSigma;
     final scrimColor = colors.resolveScrim(blurEnabled);
 
+    if (progress == null) {
+      return IgnorePointer(
+        ignoring: !open,
+        child: AnimatedOpacity(
+          opacity: open ? 1.0 : 0.0,
+          duration: motion.overlay,
+          curve: motion.ease,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onClose,
+                child: blurEnabled && sigma > 0
+                    ? BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+                        child: ColoredBox(color: scrimColor),
+                      )
+                    : ColoredBox(color: scrimColor),
+              ),
+              child,
+            ],
+          ),
+        ),
+      );
+    }
+
+    final value = progress!.clamp(0.0, 1.0);
+    final frameScrim = ColoredBox(
+      color: scrimColor.withValues(alpha: scrimColor.a * value),
+    );
+    final scrim = blurEnabled && sigma > 0 && value > 0
+        ? BackdropFilter(
+            filter: ImageFilter.blur(
+              sigmaX: sigma * value,
+              sigmaY: sigma * value,
+            ),
+            child: frameScrim,
+          )
+        : frameScrim;
+
+    // 面板位移、遮罩透明度与模糊强度由同一进度绘制。
+    // Sheet translation, scrim alpha and blur strength share one progress.
     return IgnorePointer(
       ignoring: !open,
-      child: AnimatedOpacity(
-        opacity: open ? 1.0 : 0.0,
-        duration: motion.overlay,
-        curve: motion.ease,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onClose,
-              child: blurEnabled && sigma > 0
-                  ? BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-                      child: ColoredBox(color: scrimColor),
-                    )
-                  : ColoredBox(color: scrimColor),
-            ),
-            child,
-          ],
-        ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onClose,
+            child: scrim,
+          ),
+          child,
+        ],
       ),
     );
   }
