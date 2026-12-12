@@ -26,7 +26,7 @@ class CDatePicker extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.placeholder = 'Select date',
-    this.weekdayLabels = const ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+    this.weekdayLabels,
     this.cancelLabel = 'Cancel',
     this.confirmLabel = 'Confirm',
   });
@@ -35,9 +35,12 @@ class CDatePicker extends StatelessWidget {
   final ValueChanged<DateTime?> onChanged;
   final String placeholder;
 
-  /// 周一开头的星期表头。
-  /// Weekday headers in Monday-first order.
-  final List<String> weekdayLabels;
+  /// 周日开头的星期表头，缺省取 [MaterialLocalizations.narrowWeekdays]。
+  /// 从周几开始展示由 [MaterialLocalizations.firstDayOfWeekIndex] 决定。
+  /// Weekday headers starting with Sunday, defaulting to
+  /// [MaterialLocalizations.narrowWeekdays]. The displayed first day follows
+  /// [MaterialLocalizations.firstDayOfWeekIndex].
+  final List<String>? weekdayLabels;
   final String cancelLabel;
   final String confirmLabel;
 
@@ -111,7 +114,7 @@ class CDateRangePicker extends StatelessWidget {
     required this.onChanged,
     this.startPlaceholder = 'Start date',
     this.endPlaceholder = 'End date',
-    this.weekdayLabels = const ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+    this.weekdayLabels,
     this.cancelLabel = 'Cancel',
     this.confirmLabel = 'Confirm',
     this.stretch = false,
@@ -122,9 +125,12 @@ class CDateRangePicker extends StatelessWidget {
   final String startPlaceholder;
   final String endPlaceholder;
 
-  /// 周一开头的星期表头。
-  /// Weekday headers in Monday-first order.
-  final List<String> weekdayLabels;
+  /// 周日开头的星期表头，缺省取 [MaterialLocalizations.narrowWeekdays]。
+  /// 从周几开始展示由 [MaterialLocalizations.firstDayOfWeekIndex] 决定。
+  /// Weekday headers starting with Sunday, defaulting to
+  /// [MaterialLocalizations.narrowWeekdays]. The displayed first day follows
+  /// [MaterialLocalizations.firstDayOfWeekIndex].
+  final List<String>? weekdayLabels;
   final String cancelLabel;
   final String confirmLabel;
 
@@ -244,7 +250,7 @@ class _CalendarPopoverBody extends StatefulWidget {
   final DateTime? initialStart;
   final DateTime? initialEnd;
   final bool rangeMode;
-  final List<String> weekdayLabels;
+  final List<String>? weekdayLabels;
   final String cancelLabel;
   final String confirmLabel;
   final VoidCallback onCancel;
@@ -299,9 +305,20 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
     final controls = context.cControls;
     final now = DateTime.now();
 
+    // 周起始与星期表头跟随应用语言；传入的表头与 narrowWeekdays 一样周日开头。
+    // Week start and weekday headers follow the app locale. Custom headers are
+    // Sunday-first, like narrowWeekdays.
+    final localizations = MaterialLocalizations.of(context);
+    final firstDayOfWeekIndex = localizations.firstDayOfWeekIndex;
+    final weekdayLabels = widget.weekdayLabels ?? localizations.narrowWeekdays;
+    assert(
+      weekdayLabels.length == DateTime.daysPerWeek,
+      'weekdayLabels must hold 7 entries, starting with Sunday',
+    );
+
     final firstDay = DateTime(_month.year, _month.month, 1);
     final daysInMonth = DateTime(_month.year, _month.month + 1, 0).day;
-    final leadingEmpty = firstDay.weekday - 1;
+    final leadingEmpty = _leadingEmptyCount(firstDay, firstDayOfWeekIndex);
     final cells = <DateTime?>[
       for (var i = 0; i < leadingEmpty; i++) null,
       for (var d = 1; d <= daysInMonth; d++)
@@ -391,10 +408,10 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
                       mainAxisExtent: controls.calendarRow,
                     ),
                     children: [
-                      for (final w in widget.weekdayLabels)
+                      for (var i = 0; i < DateTime.daysPerWeek; i++)
                         Center(
                           child: Text(
-                            w,
+                            weekdayLabels[(firstDayOfWeekIndex + i) % DateTime.daysPerWeek],
                             style: TextStyle(fontSize: controls.calendarWeekdayFont, color: colors.muted),
                           ),
                         ),
@@ -498,4 +515,18 @@ class _CalendarPopoverBodyState extends State<_CalendarPopoverBody> {
       ],
     );
   }
+}
+
+/// 指定周起始下，当月 1 号之前需要留出的空格数。
+/// [firstDayOfWeekIndex] 与 [MaterialLocalizations.firstDayOfWeekIndex] 同义：
+/// 0 为周日。
+/// Leading blanks before day 1 of the month for the given week start.
+/// [firstDayOfWeekIndex] matches [MaterialLocalizations.firstDayOfWeekIndex]:
+/// 0 means Sunday.
+int _leadingEmptyCount(DateTime firstDay, int firstDayOfWeekIndex) {
+  // DateTime.weekday 以周一为 1，取模后转为周日为 0 的索引再求差。
+  // DateTime.weekday counts Monday as 1; modulo shifts it to a Sunday-zero
+  // index before subtracting.
+  final weekdayIndex = firstDay.weekday % DateTime.daysPerWeek;
+  return (weekdayIndex - firstDayOfWeekIndex + DateTime.daysPerWeek) % DateTime.daysPerWeek;
 }
