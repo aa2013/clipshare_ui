@@ -269,6 +269,12 @@ class _CPickerDialogState extends State<CPickerDialog> {
                     ),
                   )
                 : ListView(
+                    // 弹窗内列表不把窗口系统栏 inset 吃成列表内留白，
+                    // 显式清零内边距避免手机端搜索框下方与按钮上方多出空白。
+                    // Lists in dialogs do not absorb window insets as padding:
+                    // zero it so mobile shows no blank under the search field
+                    // or above the action row.
+                    padding: EdgeInsets.zero,
                     shrinkWrap: true,
                     children: [
                       if (widget.groups.isNotEmpty)
