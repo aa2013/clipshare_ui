@@ -22,12 +22,17 @@ class CPickerOption {
     required this.label,
     this.sub,
     this.icon,
+    this.child,
   });
 
   final String key;
   final String label;
   final String? sub;
   final Widget? icon;
+
+  /// 自定义行主体；非空时代替图标、标题与次行布局。
+  /// Custom row body; replaces the icon, label and sub line when set.
+  final Widget? child;
 }
 
 /// 分组选项段。
@@ -397,51 +402,57 @@ class _PickerRow extends StatelessWidget {
         onTap: onTap,
         padding: EdgeInsets.symmetric(
           horizontal: sp.sp2,
-          vertical: option.sub != null ? sp.sp2 : sp.sp1,
+          vertical: option.sub != null || option.child != null
+              ? sp.sp2
+              : sp.sp1,
         ),
         child: Row(
           children: [
-            if (option.icon != null) ...[
-              SizedBox(
-                width: option.sub != null ? 32 : 24,
-                height: option.sub != null ? 32 : 24,
-                child: Center(child: option.icon),
-              ),
-              SizedBox(width: sp.sp3),
-            ],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    option.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: fg,
-                    ),
-                  ),
-                  if (option.sub != null)
-                    // 次行多为长路径，超宽省略后用气泡补全内容。
-                    // The sub line is often a long path; show it fully in a tooltip when truncated.
-                    CTooltip(
-                      message: option.sub,
-                      child: Text(
-                        option.sub!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: selected ? colors.brandSoftInk : colors.muted,
-                        ),
+            if (option.child != null)
+              Expanded(child: option.child!)
+            else ...[
+              if (option.icon != null) ...[
+                SizedBox(
+                  width: option.sub != null ? 32 : 24,
+                  height: option.sub != null ? 32 : 24,
+                  child: Center(child: option.icon),
+                ),
+                SizedBox(width: sp.sp3),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      option.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: fg,
                       ),
                     ),
-                ],
+                    if (option.sub != null)
+                      // 次行多为长路径，超宽省略后用气泡补全内容。
+                      // The sub line is often a long path; show it fully in a tooltip when truncated.
+                      CTooltip(
+                        message: option.sub,
+                        child: Text(
+                          option.sub!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: selected ? colors.brandSoftInk : colors.muted,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
+            ],
             if (selected)
               Icon(Icons.check, size: sp.iconSm, color: colors.brandSoftInk),
           ],

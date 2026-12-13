@@ -141,4 +141,53 @@ void main() {
       );
     }
   });
+
+  // 自定义行主体代替默认标签与次行，且整行仍可点选。
+  // A custom body replaces the default label and sub line, and the row stays tappable.
+  testWidgets('自定义行主体代替标签与次行，仍可点选', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await tester.pumpWidget(
+      _host(
+        CPickerDialog(
+          open: true,
+          title: '选择来源',
+          options: const [
+            CPickerOption(
+              key: 'custom',
+              label: '自定义',
+              child: SizedBox(
+                height: 48,
+                child: Row(
+                  children: [
+                    Expanded(child: Text('自定义主体')),
+                    Icon(Icons.edit),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          onCommit: (_) => true,
+          onClose: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('自定义'), findsNothing);
+    final row = find.ancestor(
+      of: find.text('自定义主体'),
+      matching: find.byType(CRowTile),
+    );
+    expect(row, findsOneWidget);
+    final rowRect = tester.getRect(row);
+    expect(
+      tester.getRect(find.byIcon(Icons.edit)).right,
+      lessThanOrEqualTo(rowRect.right),
+    );
+
+    await tester.tap(find.text('自定义主体'));
+    await tester.pump();
+    expect(find.byIcon(Icons.check), findsOneWidget);
+  });
 }
