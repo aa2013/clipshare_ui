@@ -103,6 +103,10 @@ class CDialogPanel extends StatelessWidget {
     final radii = context.cRadii;
     final sp = context.cSpacings;
     final shadows = context.cShadows;
+    final material = context.cMaterial;
+    // 面板底色跟随全局渐变开关，关闭时退化为纯色。
+    // The panel fill follows the global gradient toggle and degrades to a solid color.
+    final gradientEnabled = material.resolveGradient(null);
 
     final resolvedPadding = padding ?? EdgeInsets.all(sp.sp5);
     final resolvedTitleGap = titleGap ?? sp.sp2;
@@ -221,7 +225,9 @@ class CDialogPanel extends StatelessWidget {
             neutralHoverColor: colors.brandHoverBg,
             child: CGlassSurface(
               useBlur: false,
-              gradient: colors.resolveDialogGradient(),
+              gradient: colors.resolveDialogGradient(
+                useGradient: gradientEnabled,
+              ),
               borderRadius: radii.borderOverlay,
               boxShadow: shadows.overlay,
               child: content,
