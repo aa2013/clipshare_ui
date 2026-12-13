@@ -1,4 +1,5 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -68,6 +69,48 @@ Widget _app({
 
 Offset _slideOffset(WidgetTester tester) {
   return tester.widget<AnimatedSlide>(_slide).offset;
+}
+
+/// 握把条内的一点：面板顶边向下 10，落在握把本体上。
+/// A point inside the drag band, 10 below the panel top, on the grip itself.
+Offset _gripPoint(WidgetTester tester) {
+  final rect = tester.getRect(_panel);
+  return Offset(rect.center.dx, rect.top + 10);
+}
+
+/// 可受控关闭的宿主：onClose 时真正收起，供拖拽关闭用例断言。
+/// Host that actually closes on onClose, for the drag-dismiss cases.
+class _ClosingSheetHost extends StatefulWidget {
+  const _ClosingSheetHost();
+
+  @override
+  State<_ClosingSheetHost> createState() => _ClosingSheetHostState();
+}
+
+class _ClosingSheetHostState extends State<_ClosingSheetHost> {
+  var _open = true;
+  var closeCalls = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      theme: CTheme.light(material: const CMaterialConfig(useBlur: false)),
+      home: Stack(
+        fit: StackFit.expand,
+        children: [
+          const Placeholder(),
+          CSheet(
+            open: _open,
+            onClose: () {
+              closeCalls++;
+              setState(() => _open = false);
+            },
+            child: const SizedBox(height: 200),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 void main() {
@@ -194,5 +237,177 @@ void main() {
     ).position;
     expect(position.pixels, greaterThan(0));
     expect(position.pixels, lessThanOrEqualTo(position.maxScrollExtent));
+  });
+
+  testWidgets('握住握把下拉少量：跟手降低进度，松手回弹到全开', (tester) async {
+    _useHost(tester);
+    var closeCalls = 0;
+    await tester.pumpWidget(_app(open: true, onClose: () => closeCalls++));
+    await tester.pumpAndSettle();
+
+    final gesture = await tester.startGesture(_gripPoint(tester));
+    await gesture.moveBy(const Offset(0, 60));
+    await tester.pump();
+
+    final progress = tester.widget<COverlay>(find.byType(COverlay)).progress!;
+    expect(progress, lessThan(1));
+    // 面板高 248 + 底部留白 8：下拉 60 后进度仍高于一半。
+    // Panel 248 plus inset 8: 60 pulled still leaves over half progress.
+    expect(progress, greaterThan(0.5));
+    expect(_slideOffset(tester).dy, greaterThan(0));
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(closeCalls, 0);
+    expect(_slideOffset(tester), Offset.zero);
+  });
+
+  testWidgets('下拉超过一半：松手触发 onClose 并滑出宿主', (tester) async {
+    _useHost(tester);
+    await tester.pumpWidget(const _ClosingSheetHost());
+    await tester.pumpAndSettle();
+    final host = tester.state<_ClosingSheetHostState>(
+      find.byType(_ClosingSheetHost),
+    );
+
+    final gesture = await tester.startGesture(_gripPoint(tester));
+    await gesture.moveBy(const Offset(0, 180));
+    await tester.pump();
+    expect(
+      tester.widget<COverlay>(find.byType(COverlay)).progress,
+      lessThan(0.5),
+    );
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(host.closeCalls, 1);
+    expect(_slideOffset(tester), const Offset(0, 1));
+    expect(tester.getRect(_panel).top, _hostSize.height);
+  });
+
+  testWidgets('松手速度超过阈值：短距离下拉也关闭', (tester) async {
+    _useHost(tester);
+    await tester.pumpWidget(const _ClosingSheetHost());
+    await tester.pumpAndSettle();
+    final host = tester.state<_ClosingSheetHostState>(
+      find.byType(_ClosingSheetHost),
+    );
+
+    // 位移 80 小于一半滑出距离（128），只能靠松手速度触发关闭。
+    // 80 is below half the slide extent (128), so only the release velocity
+    // can dismiss the sheet.
+    await tester.flingFrom(_gripPoint(tester), const Offset(0, 80), 1200);
+    await tester.pumpAndSettle();
+
+    expect(host.closeCalls, 1);
+    expect(tester.getRect(_panel).top, _hostSize.height);
+  });
+
+  testWidgets('下拉后回拖：进度跟随手指回升', (tester) async {
+    _useHost(tester);
+    await tester.pumpWidget(_app(open: true, onClose: () {}));
+    await tester.pumpAndSettle();
+
+    final gesture = await tester.startGesture(_gripPoint(tester));
+    await gesture.moveBy(const Offset(0, 120));
+    await tester.pump();
+    final pulled = tester.widget<COverlay>(find.byType(COverlay)).progress!;
+    expect(pulled, closeTo(1 - 120 / 256, 0.01));
+
+    await gesture.moveBy(const Offset(0, -60));
+    await tester.pump();
+    final restored = tester.widget<COverlay>(find.byType(COverlay)).progress!;
+    expect(restored, greaterThan(pulled));
+    // 净下拉 60 与一次性下拉 60 的进度一致。
+    // A 120 down plus 60 back leaves the same progress as a 60 pull.
+    expect(restored, closeTo(1 - 60 / 256, 0.01));
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(_slideOffset(tester), Offset.zero);
+  });
+
+  testWidgets('全开时向上拖动不扩增', (tester) async {
+    _useHost(tester);
+    var closeCalls = 0;
+    await tester.pumpWidget(_app(open: true, onClose: () => closeCalls++));
+    await tester.pumpAndSettle();
+
+    final gesture = await tester.startGesture(_gripPoint(tester));
+    await gesture.moveBy(const Offset(0, -80));
+    await tester.pump();
+    expect(_slideOffset(tester), Offset.zero);
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(closeCalls, 0);
+    expect(_slideOffset(tester), Offset.zero);
+  });
+
+  testWidgets('桌面鼠标拖动同样跟手并可关闭', (tester) async {
+    _useHost(tester);
+    await tester.pumpWidget(const _ClosingSheetHost());
+    await tester.pumpAndSettle();
+    final host = tester.state<_ClosingSheetHostState>(
+      find.byType(_ClosingSheetHost),
+    );
+
+    final gesture = await tester.startGesture(
+      _gripPoint(tester),
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.moveBy(const Offset(0, 180));
+    await tester.pump();
+    expect(
+      tester.widget<COverlay>(find.byType(COverlay)).progress,
+      lessThan(0.5),
+    );
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(host.closeCalls, 1);
+    expect(tester.getRect(_panel).top, _hostSize.height);
+  });
+
+  testWidgets('未传 onClose：握把不响应拖动', (tester) async {
+    _useHost(tester);
+    await tester.pumpWidget(_app(open: true));
+    await tester.pumpAndSettle();
+
+    final rect = tester.getRect(_panel);
+    final gesture = await tester.startGesture(
+      Offset(rect.center.dx, rect.top + 6),
+    );
+    await gesture.moveBy(const Offset(0, 200));
+    await tester.pump();
+    expect(_slideOffset(tester), Offset.zero);
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(_slideOffset(tester), Offset.zero);
+  });
+
+  testWidgets('拖动只在顶部握把条内生效', (tester) async {
+    _useHost(tester);
+    var closeCalls = 0;
+    await tester.pumpWidget(_app(open: true, onClose: () => closeCalls++));
+    await tester.pumpAndSettle();
+
+    final rect = tester.getRect(_panel);
+    // 握把条高 32，正文自 40 处开始拖动不改变面板进度。
+    // The band is 32 high; a drag starting at 40 leaves the progress alone.
+    final gesture = await tester.startGesture(
+      Offset(rect.center.dx, rect.top + 40),
+    );
+    await gesture.moveBy(const Offset(0, 200));
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(closeCalls, 0);
+    expect(_slideOffset(tester), Offset.zero);
   });
 }
