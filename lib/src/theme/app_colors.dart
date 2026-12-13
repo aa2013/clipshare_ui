@@ -254,6 +254,10 @@ class AppColors extends ThemeExtension<AppColors> {
 
   Color resolveCardGlassBg(bool useBlur) => useBlur ? cardGlassBg : surface;
 
+  /// 选择器弹层底色：模糊开启时保持半透明玻璃，关闭时退回实色。
+  /// Picker popover fill: translucent glass with blur on, solid once it is off.
+  Color resolvePickerBg(bool useBlur) => useBlur ? surface.withValues(alpha: 0.52) : surface;
+
   Color resolveScrim(bool useBlur) => useBlur ? scrim : scrimDegraded;
 
   Color resolvePanelBg(bool useBlur) => useBlur ? panelBg : surface2;

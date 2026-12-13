@@ -55,6 +55,7 @@ class CDatePicker extends StatelessWidget {
     final colors = context.appColors;
     final radii = context.cRadii;
     final controls = context.cControls;
+    final material = context.cMaterial;
 
     return CPopover(
       // 七列日期保留触控宽度，面板高度允许完整显示六周。
@@ -62,7 +63,7 @@ class CDatePicker extends StatelessWidget {
       minWidth: controls.touch ? controls.calendarWidth : 272,
       maxWidth: controls.calendarWidth,
       maxHeight: controls.calendarMaxHeight,
-      color: colors.surface.withValues(alpha: 0.52),
+      color: colors.resolvePickerBg(material.useBlur),
       sigma: 7,
       borderRadius: radii.borderLg,
       triggerBuilder: (context, open, toggle) {
@@ -152,6 +153,7 @@ class CDateRangePicker extends StatelessWidget {
     final sp = context.cSpacings;
     final hasAny = value.start != null || value.end != null;
     final controls = context.cControls;
+    final material = context.cMaterial;
 
     return CPopover(
       // 七列日期保留触控宽度，面板高度允许完整显示六周。
@@ -159,7 +161,7 @@ class CDateRangePicker extends StatelessWidget {
       minWidth: controls.touch ? controls.calendarWidth : 272,
       maxWidth: controls.calendarWidth,
       maxHeight: controls.calendarMaxHeight,
-      color: colors.surface.withValues(alpha: 0.52),
+      color: colors.resolvePickerBg(material.useBlur),
       sigma: 7,
       borderRadius: radii.borderLg,
       triggerBuilder: (context, open, toggle) {

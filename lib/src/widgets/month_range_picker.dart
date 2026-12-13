@@ -72,13 +72,14 @@ class CMonthRangePicker extends StatelessWidget {
     final colors = context.appColors;
     final radii = context.cRadii;
     final sp = context.cSpacings;
+    final material = context.cMaterial;
     final hasAny = value.start != null || value.end != null;
 
     return CPopover(
       minWidth: 264,
       maxWidth: 288,
       maxHeight: 340,
-      color: colors.surface.withValues(alpha: 0.52),
+      color: colors.resolvePickerBg(material.useBlur),
       sigma: 7,
       borderRadius: radii.borderLg,
       triggerBuilder: (context, open, toggle) {

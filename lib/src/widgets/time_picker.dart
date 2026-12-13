@@ -67,12 +67,13 @@ class CTimePicker extends StatelessWidget {
     final colors = context.appColors;
     final radii = context.cRadii;
     final controls = context.cControls;
+    final material = context.cMaterial;
 
     return CPopover(
       minWidth: controls.timePickerWidth,
       maxWidth: controls.timePickerWidth,
       maxHeight: _maxHeight(controls),
-      color: colors.surface.withValues(alpha: 0.52),
+      color: colors.resolvePickerBg(material.useBlur),
       sigma: 7,
       borderRadius: radii.borderLg,
       triggerBuilder: (context, open, toggle) {
