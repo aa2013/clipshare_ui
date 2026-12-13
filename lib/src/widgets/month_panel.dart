@@ -41,6 +41,8 @@ class CMonthPanel extends StatefulWidget {
     required this.onSelectMonth,
     this.start,
     this.end,
+    this.firstMonth,
+    this.lastMonth,
     this.minYear = 1970,
     this.maxYear = 2100,
     this.monthLabels = const [
@@ -64,6 +66,15 @@ class CMonthPanel extends StatefulWidget {
   final ValueChanged<CMonthValue> onSelectMonth;
   final CMonthValue? start;
   final CMonthValue? end;
+
+  /// 可选月份下界，为空时只看 [minYear]。
+  /// Optional lower bound of selectable months; [minYear] applies when null.
+  final CMonthValue? firstMonth;
+
+  /// 可选月份上界，为空时只看 [maxYear]。
+  /// Optional upper bound of selectable months; [maxYear] applies when null.
+  final CMonthValue? lastMonth;
+
   final int minYear;
   final int maxYear;
 
@@ -83,6 +94,23 @@ class _CMonthPanelState extends State<CMonthPanel> {
     final sp = context.cSpacings;
     final now = DateTime.now();
     final currentMonth = CMonthValue(now.year, now.month);
+    final minYear = widget.firstMonth?.year ?? widget.minYear;
+    final maxYear = widget.lastMonth?.year ?? widget.maxYear;
+    final year = widget.year.clamp(minYear, maxYear);
+
+    /// 月份是否落在可选区间内。
+    /// Whether the month falls inside the selectable bounds.
+    bool isEnabled(CMonthValue month) {
+      final first = widget.firstMonth;
+      final last = widget.lastMonth;
+      if (first != null && month.compareTo(first) < 0) {
+        return false;
+      }
+      if (last != null && month.compareTo(last) > 0) {
+        return false;
+      }
+      return true;
+    }
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -99,7 +127,7 @@ class _CMonthPanelState extends State<CMonthPanel> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      '${widget.year}',
+                      '$year',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -127,15 +155,15 @@ class _CMonthPanelState extends State<CMonthPanel> {
                   CIconButton(
                     size: .sm,
                     icon: const Icon(Icons.chevron_left),
-                    onPressed: widget.year > widget.minYear
-                        ? () => widget.onYearChanged(widget.year - 1)
+                    onPressed: year > minYear
+                        ? () => widget.onYearChanged(year - 1)
                         : null,
                   ),
                   CIconButton(
                     size: .sm,
                     icon: const Icon(Icons.chevron_right),
-                    onPressed: widget.year < widget.maxYear
-                        ? () => widget.onYearChanged(widget.year + 1)
+                    onPressed: year < maxYear
+                        ? () => widget.onYearChanged(year + 1)
                         : null,
                   ),
                 ],
@@ -148,9 +176,9 @@ class _CMonthPanelState extends State<CMonthPanel> {
             key: ValueKey(_yearMode ? 'years' : 'months'),
             child: _yearMode
                 ? CYearGrid(
-                    year: widget.year,
-                    minYear: widget.minYear,
-                    maxYear: widget.maxYear,
+                    year: year,
+                    minYear: minYear,
+                    maxYear: maxYear,
                     onPickYear: (picked) {
                       widget.onYearChanged(picked);
                       setState(() => _yearMode = false);
@@ -166,7 +194,8 @@ class _CMonthPanelState extends State<CMonthPanel> {
                           mainAxisExtent: 56,
                         ),
                     itemBuilder: (context, index) {
-                      final cell = CMonthValue(widget.year, index + 1);
+                      final cell = CMonthValue(year, index + 1);
+                      final enabled = isEnabled(cell);
                       final isStart = widget.start == cell;
                       final isEnd = widget.end == cell;
                       final isEdge = isStart || isEnd;
@@ -177,12 +206,43 @@ class _CMonthPanelState extends State<CMonthPanel> {
                           widget.end != null &&
                           cell.compareTo(widget.start!) > 0 &&
                           cell.compareTo(widget.end!) < 0;
-                      final isCurrent = cell == currentMonth;
+                      final isCurrent = enabled && cell == currentMonth;
                       final showBand =
+                          enabled &&
                           !isSingle &&
                           widget.start != null &&
                           widget.end != null &&
                           (isEdge || inRange);
+
+                      final cellBody = Container(
+                        width: 54,
+                        height: 54,
+                        decoration: BoxDecoration(
+                          color: isEdge
+                              ? colors.brandFill
+                              : isCurrent
+                              ? colors.brandSoft
+                              : Colors.transparent,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          widget.monthLabels[index],
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: isEdge || isCurrent
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            color: !enabled
+                                ? colors.faint
+                                : isEdge
+                                ? colors.onBrand
+                                : isCurrent
+                                ? colors.brandSoftInk
+                                : colors.ink,
+                          ),
+                        ),
+                      );
 
                       return Stack(
                         children: [
@@ -200,41 +260,19 @@ class _CMonthPanelState extends State<CMonthPanel> {
                               ),
                             ),
                           Center(
-                            child: CCenterSplash(
-                              splashColor: colors.ink.withValues(alpha: 0.12),
-                              hoverColor: isEdge
-                                  ? Colors.transparent
-                                  : colors.stateHover,
-                              customBorder: const CircleBorder(),
-                              onTap: () => widget.onSelectMonth(cell),
-                              child: Container(
-                                width: 54,
-                                height: 54,
-                                decoration: BoxDecoration(
-                                  color: isEdge
-                                      ? colors.brandFill
-                                      : isCurrent
-                                      ? colors.brandSoft
-                                      : Colors.transparent,
-                                  shape: BoxShape.circle,
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  widget.monthLabels[index],
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: isEdge || isCurrent
-                                        ? FontWeight.w600
-                                        : FontWeight.w400,
-                                    color: isEdge
-                                        ? colors.onBrand
-                                        : isCurrent
-                                        ? colors.brandSoftInk
-                                        : colors.ink,
-                                  ),
-                                ),
-                              ),
-                            ),
+                            child: enabled
+                                ? CCenterSplash(
+                                    splashColor: colors.ink.withValues(
+                                      alpha: 0.12,
+                                    ),
+                                    hoverColor: isEdge
+                                        ? Colors.transparent
+                                        : colors.stateHover,
+                                    customBorder: const CircleBorder(),
+                                    onTap: () => widget.onSelectMonth(cell),
+                                    child: cellBody,
+                                  )
+                                : cellBody,
                           ),
                         ],
                       );

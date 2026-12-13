@@ -27,6 +27,9 @@ class CMonthRangePicker extends StatelessWidget {
     this.endPlaceholder = 'End month',
     this.cancelLabel = 'Cancel',
     this.confirmLabel = 'Confirm',
+    this.firstMonth,
+    this.lastMonth,
+    this.clearable = true,
     this.monthLabels = const [
       'Jan',
       'Feb',
@@ -49,6 +52,18 @@ class CMonthRangePicker extends StatelessWidget {
   final String endPlaceholder;
   final String cancelLabel;
   final String confirmLabel;
+
+  /// 可选月份下界，为空时不限制。
+  /// Optional lower bound of selectable months.
+  final CMonthValue? firstMonth;
+
+  /// 可选月份上界，为空时不限制。
+  /// Optional upper bound of selectable months.
+  final CMonthValue? lastMonth;
+
+  /// 是否展示清空按钮；必填范围的场景可关闭。
+  /// Whether the clear button is shown; required-range scenarios can hide it.
+  final bool clearable;
 
   final List<String> monthLabels;
 
@@ -95,7 +110,7 @@ class CMonthRangePicker extends StatelessWidget {
                   ],
                 ),
               ),
-              if (hasAny)
+              if (hasAny && clearable)
                 CIconButton(
                   size: CIconButtonSize.sm,
                   icon: const Icon(Icons.close),
@@ -110,6 +125,8 @@ class CMonthRangePicker extends StatelessWidget {
         initialEnd: value.end,
         cancelLabel: cancelLabel,
         confirmLabel: confirmLabel,
+        firstMonth: firstMonth,
+        lastMonth: lastMonth,
         monthLabels: monthLabels,
         onCancel: close,
         onConfirm: (start, end) {
@@ -129,6 +146,8 @@ class _MonthRangePopoverBody extends StatefulWidget {
     required this.initialEnd,
     required this.cancelLabel,
     required this.confirmLabel,
+    required this.firstMonth,
+    required this.lastMonth,
     required this.monthLabels,
     required this.onCancel,
     required this.onConfirm,
@@ -138,6 +157,8 @@ class _MonthRangePopoverBody extends StatefulWidget {
   final CMonthValue? initialEnd;
   final String cancelLabel;
   final String confirmLabel;
+  final CMonthValue? firstMonth;
+  final CMonthValue? lastMonth;
   final List<String> monthLabels;
   final VoidCallback onCancel;
   final void Function(CMonthValue? start, CMonthValue? end) onConfirm;
@@ -154,7 +175,13 @@ class _MonthRangePopoverBodyState extends State<_MonthRangePopoverBody> {
   @override
   void initState() {
     super.initState();
-    _year = widget.initialStart?.year ?? DateTime.now().year;
+    // 初始展示年份必须落在可选区间内，否则会停在越界年份。
+    // The initially shown year must stay inside the selectable range.
+    final now = DateTime.now();
+    final initialYear = widget.initialStart?.year ?? now.year;
+    final minYear = widget.firstMonth?.year ?? initialYear;
+    final maxYear = widget.lastMonth?.year ?? initialYear;
+    _year = initialYear.clamp(minYear, maxYear);
     _start = widget.initialStart;
     _end = widget.initialEnd;
   }
@@ -183,6 +210,8 @@ class _MonthRangePopoverBodyState extends State<_MonthRangePopoverBody> {
           year: _year,
           start: _start,
           end: _end,
+          firstMonth: widget.firstMonth,
+          lastMonth: widget.lastMonth,
           monthLabels: widget.monthLabels,
           onYearChanged: (next) => setState(() => _year = next),
           onSelectMonth: _pickMonth,

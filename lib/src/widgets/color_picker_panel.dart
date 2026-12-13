@@ -47,7 +47,19 @@ const double _inputGap = 6;
 
 /// 数值输入行左侧标签宽度。
 /// Label column width in a numeric row.
-const double _inputLabelWidth = 28;
+const double _inputLabelWidth = 34;
+
+/// 透明度色带高度。
+/// Alpha bar height.
+const double _alphaBarHeight = 14;
+
+/// 透明度色带指示条宽度。
+/// Alpha bar thumb width.
+const double _alphaThumbWidth = 8;
+
+/// 透明度色带棋盘格边长。
+/// Checkerboard cell size inside the alpha bar.
+const double _alphaCheckerCell = 6;
 
 /// 拖拽命中的目标区域。
 /// Region captured by a drag gesture.
@@ -147,18 +159,21 @@ class CColorPickerGeometry {
 /// Picker panel: S/V square, vertical hue bar, and numeric inputs.
 ///
 /// 布局对齐 Web `<input type="color">`：方块是取色主力，色相条收窄到一侧；
-/// 数值区提供 HEX、RGB、HSL 三种精确输入。
+/// 数值区提供 HEX、RGB/A、HSL 三种精确输入。
 /// Layout follows the web color input: the square dominates, the hue bar is a
-/// narrow strip on the side, and HEX/RGB/HSL give exact entry.
+/// narrow strip on the side, and HEX/RGB(A)/HSL give exact entry.
 ///
-/// 只处理不透明颜色，alpha 恒为 255。
-/// Handles opaque colors only; alpha is always 255.
+/// 开启 [showAlpha] 时额外展示透明度色带，十六进制按 `#AARRGGBB` 处理；
+/// 关闭时回传颜色恒为不透明。
+/// With [showAlpha] an alpha bar is shown and hex uses `#AARRGGBB`; without it
+/// every emitted color stays opaque.
 class CColorPickerPanel extends StatefulWidget {
   const CColorPickerPanel({
     super.key,
     required this.color,
     required this.onChanged,
     this.showInputs = true,
+    this.showAlpha = false,
   });
 
   final Color color;
@@ -167,6 +182,10 @@ class CColorPickerPanel extends StatefulWidget {
   /// 是否在面板下方展示数值输入区。
   /// Whether to show the numeric input area below the picker.
   final bool showInputs;
+
+  /// 是否启用透明度编辑；关闭时回传颜色恒为不透明。
+  /// Whether alpha editing is enabled; disabled keeps every emitted color opaque.
+  final bool showAlpha;
 
   @override
   State<CColorPickerPanel> createState() => _CColorPickerPanelState();
@@ -188,13 +207,18 @@ class _CColorPickerPanelState extends State<CColorPickerPanel> {
   void initState() {
     super.initState();
     _hsv = _hsvOf(widget.color);
-    _hexCtrl = TextEditingController(text: colorToHex(_hsv.toColor()));
+    _hexCtrl = TextEditingController(text: _hexText());
     _hexFocus.addListener(_onHexFocusChanged);
   }
 
   @override
   void didUpdateWidget(covariant CColorPickerPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.showAlpha != oldWidget.showAlpha) {
+      _hsv = _hsvOf(widget.color);
+      _syncHexText();
+      return;
+    }
     if (widget.color == oldWidget.color) {
       return;
     }
@@ -212,8 +236,10 @@ class _CColorPickerPanelState extends State<CColorPickerPanel> {
 
   /// 去掉 alpha 的 HSV 值。
   /// HSV of the color with alpha dropped.
-  static HSVColor _hsvOf(Color color) =>
-      HSVColor.fromColor(color.withAlpha(255));
+  HSVColor _hsvOf(Color color) {
+    final hsv = HSVColor.fromColor(color);
+    return widget.showAlpha ? hsv : hsv.withAlpha(1);
+  }
 
   /// 采用外部颜色，同时保住当前色相：纯黑、纯白与灰阶没有色相信息，
   /// 直接采用会让色相指示点跳回 0°，与用户刚选的色相不符。
@@ -238,10 +264,24 @@ class _CColorPickerPanelState extends State<CColorPickerPanel> {
     if (_hexFocus.hasFocus) {
       return;
     }
-    final text = colorToHex(_hsv.toColor());
+    final text = _hexText();
     if (_hexCtrl.text != text) {
       _hexCtrl.text = text;
     }
+  }
+
+  /// 透明度关闭时十六进制只含 RGB，开启时含 ARGB。
+  /// Hex text carries RGB only when alpha is off, ARGB when it is on.
+  String _hexText() {
+    final color = _hsv.toColor();
+    return widget.showAlpha ? colorToArgbHex(color) : colorToHex(color);
+  }
+
+  /// 统一回传：透明度关闭时强制为不透明。
+  /// Single emit point; colors stay opaque when alpha editing is off.
+  void _emit() {
+    final color = _hsv.toColor();
+    widget.onChanged(widget.showAlpha ? color : color.withAlpha(255));
   }
 
   /// 统一出口：更新本地色相并回传，保住灰阶下的色相。
@@ -249,13 +289,13 @@ class _CColorPickerPanelState extends State<CColorPickerPanel> {
   void _commit(Color color) {
     setState(() => _adopt(color));
     _syncHexText();
-    widget.onChanged(_hsv.toColor());
+    _emit();
   }
 
   void _setHsv(HSVColor next) {
     setState(() => _hsv = next);
     _syncHexText();
-    widget.onChanged(next.toColor());
+    _emit();
   }
 
   void _applyHex(String raw) {
@@ -266,13 +306,14 @@ class _CColorPickerPanelState extends State<CColorPickerPanel> {
     _commit(parsed);
   }
 
-  /// 按通道改写 RGB，未指定的通道保持当前值。
-  /// Rewrite RGB channels; unspecified channels keep their current value.
-  void _applyRgb({int? red, int? green, int? blue}) {
+  /// 按通道改写 RGBA，未指定的通道保持当前值。
+  /// Rewrite RGBA channels; unspecified channels keep their current value.
+  void _applyRgb({int? red, int? green, int? blue, int? alpha}) {
     final argb = _hsv.toColor().toARGB32();
+    final resolvedAlpha = widget.showAlpha ? alpha ?? (argb >> 24) & 0xFF : 255;
     _commit(
       Color.fromARGB(
-        255,
+        resolvedAlpha,
         red ?? (argb >> 16) & 0xFF,
         green ?? (argb >> 8) & 0xFF,
         blue ?? argb & 0xFF,
@@ -285,7 +326,7 @@ class _CColorPickerPanelState extends State<CColorPickerPanel> {
   void _applyHsl({double? hue, double? saturation, double? lightness}) {
     final hsl = HSLColor.fromColor(_hsv.toColor());
     final next = HSLColor.fromAHSL(
-      1,
+      widget.showAlpha ? _hsv.alpha : 1,
       hue ?? _hsv.hue,
       saturation ?? hsl.saturation,
       lightness ?? hsl.lightness,
@@ -357,6 +398,17 @@ class _CColorPickerPanelState extends State<CColorPickerPanel> {
             ),
           ),
         ),
+        if (widget.showAlpha) ...[
+          SizedBox(height: sp.sp2),
+          Center(
+            child: _AlphaBar(
+              width: _geometry.size.width,
+              alpha: _hsv.alpha,
+              color: color,
+              onChanged: (value) => _setHsv(_hsv.withAlpha(value)),
+            ),
+          ),
+        ],
         if (widget.showInputs) ...[
           SizedBox(height: sp.sp3),
           Row(
@@ -364,10 +416,14 @@ class _CColorPickerPanelState extends State<CColorPickerPanel> {
               Container(
                 width: 32,
                 height: 32,
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: color,
                   borderRadius: radii.borderSm,
                   border: Border.all(color: colors.line),
+                ),
+                child: CustomPaint(
+                  painter: const _CheckerPainter(),
+                  child: ColoredBox(color: color),
                 ),
               ),
               SizedBox(width: sp.sp2),
@@ -376,7 +432,7 @@ class _CColorPickerPanelState extends State<CColorPickerPanel> {
                   controller: _hexCtrl,
                   focusNode: _hexFocus,
                   mono: true,
-                  placeholder: '#RRGGBB',
+                  placeholder: widget.showAlpha ? '#AARRGGBB' : '#RRGGBB',
                   onChanged: _applyHex,
                   onSubmitted: _applyHex,
                 ),
@@ -385,7 +441,7 @@ class _CColorPickerPanelState extends State<CColorPickerPanel> {
           ),
           SizedBox(height: sp.sp2),
           _NumberRow(
-            label: 'RGB',
+            label: widget.showAlpha ? 'RGBA' : 'RGB',
             fields: [
               _NumberField(
                 value: (argb >> 16) & 0xFF,
@@ -402,6 +458,12 @@ class _CColorPickerPanelState extends State<CColorPickerPanel> {
                 max: 255,
                 onChanged: (value) => _applyRgb(blue: value),
               ),
+              if (widget.showAlpha)
+                _NumberField(
+                  value: (argb >> 24) & 0xFF,
+                  max: 255,
+                  onChanged: (value) => _applyRgb(alpha: value),
+                ),
             ],
           ),
           SizedBox(height: _inputGap),
@@ -429,6 +491,179 @@ class _CColorPickerPanelState extends State<CColorPickerPanel> {
         ],
       ],
     );
+  }
+}
+
+/// 透明度色带：棋盘格底 + 透明到当前色的渐变 + 可拖动指示条。
+/// Alpha bar with a checkerboard base, a transparent-to-color gradient,
+/// and a draggable thumb.
+class _AlphaBar extends StatelessWidget {
+  const _AlphaBar({
+    required this.width,
+    required this.alpha,
+    required this.color,
+    required this.onChanged,
+  });
+
+  final double width;
+  final double alpha;
+  final Color color;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final radii = context.cRadii;
+
+    return SizedBox(
+      width: width,
+      height: _alphaBarHeight,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          /// 把指针位置换算为 0..1 的透明度。
+          /// Map the pointer position to a 0..1 alpha value.
+          void update(Offset local) {
+            final barWidth = constraints.maxWidth;
+            if (barWidth <= 0) {
+              return;
+            }
+            onChanged((local.dx / barWidth).clamp(0.0, 1.0));
+          }
+
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (details) => update(details.localPosition),
+            onHorizontalDragStart: (details) => update(details.localPosition),
+            onHorizontalDragUpdate: (details) =>
+                update(details.localPosition),
+            child: CustomPaint(
+              painter: _AlphaBarPainter(
+                alpha: alpha,
+                color: color,
+                radius: radii.sm,
+                borderColor: colors.line,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// 透明度色带绘制：棋盘格、渐变与指示条。
+/// Alpha bar painter: checkerboard, gradient, and thumb.
+class _AlphaBarPainter extends CustomPainter {
+  const _AlphaBarPainter({
+    required this.alpha,
+    required this.color,
+    required this.radius,
+    required this.borderColor,
+  });
+
+  final double alpha;
+  final Color color;
+  final double radius;
+  final Color borderColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+    canvas.save();
+    canvas.clipRRect(rrect);
+    _paintCheckerboard(canvas, rect, _alphaCheckerCell);
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [color.withAlpha(0), color.withAlpha(255)],
+        ).createShader(rect),
+    );
+    canvas.restore();
+    canvas.drawRRect(
+      rrect.deflate(0.5),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = borderColor,
+    );
+
+    final position = alpha.clamp(0.0, 1.0) * size.width;
+    final center = Offset(
+      position.clamp(_alphaThumbWidth / 2, size.width - _alphaThumbWidth / 2),
+      size.height / 2,
+    );
+    final thumb = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: center,
+        width: _alphaThumbWidth,
+        height: size.height + 6,
+      ),
+      const Radius.circular(_alphaThumbWidth / 2),
+    );
+    canvas.drawRRect(
+      thumb.inflate(1),
+      Paint()
+        ..color = const Color(0x33000000)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    canvas.drawRRect(thumb, Paint()..color = Colors.white);
+    canvas.drawRRect(
+      thumb.deflate(0.5),
+      Paint()
+        ..color = borderColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _AlphaBarPainter oldDelegate) {
+    return oldDelegate.alpha != alpha ||
+        oldDelegate.color != color ||
+        oldDelegate.radius != radius ||
+        oldDelegate.borderColor != borderColor;
+  }
+}
+
+/// 棋盘格底色，用于展示半透明颜色。
+/// Checkerboard base used behind translucent colors.
+class _CheckerPainter extends CustomPainter {
+  const _CheckerPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    _paintCheckerboard(canvas, Offset.zero & size, _alphaCheckerCell);
+  }
+
+  @override
+  bool shouldRepaint(covariant _CheckerPainter oldDelegate) => false;
+}
+
+/// 铺满棋盘格：先画浅色底，再按行列奇偶补深色格。
+/// Fill a checkerboard: light base first, then dark cells on odd rows/columns.
+void _paintCheckerboard(Canvas canvas, Rect rect, double cell) {
+  canvas.drawRect(rect, Paint()..color = const Color(0xFFFFFFFF));
+  final dark = Paint()..color = const Color(0xFFD9D9D9);
+  final columns = (rect.width / cell).ceil();
+  final rows = (rect.height / cell).ceil();
+  for (var row = 0; row < rows; row++) {
+    for (var column = 0; column < columns; column++) {
+      if ((row + column).isEven) {
+        continue;
+      }
+      canvas.drawRect(
+        Rect.fromLTWH(
+          rect.left + column * cell,
+          rect.top + row * cell,
+          cell,
+          cell,
+        ),
+        dark,
+      );
+    }
   }
 }
 
@@ -563,7 +798,9 @@ class _ColorPickerPainter extends CustomPainter {
     _paintSquareThumb(
       canvas,
       geometry.valuePoint(hsv.saturation, hsv.value),
-      hsv.toColor(),
+      // 指示点始终用不透明色，避免半透明时与面板背景叠色看不清。
+      // Keep the thumb opaque so a translucent color stays readable.
+      hsv.toColor().withAlpha(255),
     );
     _paintHueThumb(canvas, geometry.huePoint(hsv.hue));
   }
@@ -692,6 +929,13 @@ String colorToHex(Color color) {
   return '#${rgb.toRadixString(16).padLeft(6, '0').toUpperCase()}';
 }
 
+/// 把颜色格式化为 `#AARRGGBB`（保留 alpha）。
+/// Formats a color as `#AARRGGBB`, keeping alpha.
+String colorToArgbHex(Color color) {
+  final argb = color.toARGB32();
+  return '#${argb.toRadixString(16).padLeft(8, '0').toUpperCase()}';
+}
+
 /// 解析 `#RGB`、`#RRGGBB` 或 `#AARRGGBB` 形式的十六进制颜色。
 /// Parses hex colors in `#RGB`, `#RRGGBB`, or `#AARRGGBB` form.
 ///
@@ -723,6 +967,7 @@ Future<Color?> showCColorPickerDialog(
   BuildContext context, {
   required Color initialColor,
   String title = 'Custom color',
+  bool showAlpha = false,
 }) {
   final colors = context.appColors;
   final material = context.cMaterial;
@@ -740,6 +985,7 @@ Future<Color?> showCColorPickerDialog(
         title: title,
         cancelText: localizations.cancelButtonLabel,
         confirmText: localizations.okButtonLabel,
+        showAlpha: showAlpha,
       );
     },
     transitionBuilder: (dialogContext, animation, secondaryAnimation, child) {
@@ -767,12 +1013,14 @@ class _ColorPickerDialog extends StatefulWidget {
     required this.title,
     required this.cancelText,
     required this.confirmText,
+    required this.showAlpha,
   });
 
   final Color initialColor;
   final String title;
   final String cancelText;
   final String confirmText;
+  final bool showAlpha;
 
   @override
   State<_ColorPickerDialog> createState() => _ColorPickerDialogState();
@@ -788,6 +1036,7 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
       maxWidth: _dialogWidth,
       body: CColorPickerPanel(
         color: _draft,
+        showAlpha: widget.showAlpha,
         onChanged: (color) => setState(() => _draft = color),
       ),
       actions: [

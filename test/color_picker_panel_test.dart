@@ -48,6 +48,99 @@ void main() {
     });
   });
 
+  group('colorToArgbHex', () {
+    test('keeps alpha in #AARRGGBB', () {
+      expect(colorToArgbHex(const Color(0x801F2329)), '#801F2329');
+      expect(colorToArgbHex(const Color(0xFF000102)), '#FF000102');
+    });
+  });
+
+  testWidgets('showAlpha 开启时展示 alpha 输入并回传透明度', (tester) async {
+    Color? changed;
+    await tester.pumpWidget(
+      _host(
+        CColorPickerPanel(
+          color: const Color(0x801F2329),
+          showAlpha: true,
+          onChanged: (color) => changed = color,
+        ),
+      ),
+    );
+
+    // 初始十六进制保留 alpha。
+    // The initial hex keeps alpha.
+    expect(find.text('#801F2329'), findsOneWidget);
+    expect(_inputWithText('128'), findsOneWidget);
+
+    await tester.enterText(
+      find.descendant(
+        of: _inputWithText('128'),
+        matching: find.byType(EditableText),
+      ),
+      '255',
+    );
+    await tester.pump();
+
+    expect(changed, isNotNull);
+    expect((changed!.toARGB32() >> 24) & 0xFF, 255);
+  });
+
+  testWidgets('showAlpha 开启时拖动透明度色带可把 alpha 调到两端', (tester) async {
+    Color? changed;
+    await tester.pumpWidget(
+      _host(
+        CColorPickerPanel(
+          color: const Color(0xFF1F2329),
+          showAlpha: true,
+          onChanged: (color) => changed = color,
+        ),
+      ),
+    );
+
+    final alphaBar = find.byWidgetPredicate(
+      (widget) =>
+          widget is CustomPaint &&
+          widget.painter.runtimeType.toString() == '_AlphaBarPainter',
+    );
+    final rect = tester.getRect(alphaBar);
+    await tester.tapAt(Offset(rect.right - 1, rect.center.dy));
+    await tester.pump();
+    expect(changed, isNotNull);
+    expect((changed!.toARGB32() >> 24) & 0xFF, greaterThan(250));
+
+    await tester.tapAt(Offset(rect.left + 1, rect.center.dy));
+    await tester.pump();
+    expect((changed!.toARGB32() >> 24) & 0xFF, lessThan(5));
+  });
+
+  testWidgets('未开启 alpha 时忽略传入透明度', (tester) async {
+    Color? changed;
+    await tester.pumpWidget(
+      _host(
+        CColorPickerPanel(
+          color: const Color(0x801F2329),
+          onChanged: (color) => changed = color,
+        ),
+      ),
+    );
+
+    // 不透明模式下十六进制只显示 RGB。
+    // Opaque mode shows RGB only in the hex field.
+    expect(find.text('#1F2329'), findsOneWidget);
+
+    await tester.enterText(
+      find.descendant(
+        of: _inputWithText('#1F2329'),
+        matching: find.byType(EditableText),
+      ),
+      '#801F2329',
+    );
+    await tester.pump();
+
+    expect(changed, isNotNull);
+    expect((changed!.toARGB32() >> 24) & 0xFF, 255);
+  });
+
   group('CColorPickerGeometry', () {
     final geometry = CColorPickerGeometry.resolve();
 
@@ -113,4 +206,25 @@ void main() {
       expect(geometry.regionAt(geometry.huePoint(120)), CColorPickerRegion.hue);
     });
   });
+}
+
+/// 取色面板宿主：提供主题与居中约束。
+/// Picker host: supplies the theme and centered constraints.
+Widget _host(Widget child) {
+  return MaterialApp(
+    theme: CTheme.light(material: const CMaterialConfig(useBlur: false)),
+    home: Scaffold(
+      body: Center(
+        child: SingleChildScrollView(child: child),
+      ),
+    ),
+  );
+}
+
+/// 按 CInput 的当前文本定位输入框。
+/// Locate an input by its current controller text.
+Finder _inputWithText(String text) {
+  return find.byWidgetPredicate(
+    (widget) => widget is CInput && widget.controller?.text == text,
+  );
 }
