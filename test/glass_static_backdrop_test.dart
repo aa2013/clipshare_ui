@@ -195,4 +195,40 @@ void main() {
 
     expect(await _pixelAt(tester, boundaryKey, probe), _blue);
   });
+
+  testWidgets('主题切换后重新烘焙预模糊背景', (tester) async {
+    // The pre-blurred backdrop rebakes after a theme change.
+    Widget buildApp(bool dark) {
+      return MaterialApp(
+        theme: dark ? CTheme.dark() : CTheme.light(),
+        home: Scaffold(
+          body: CMeshBackground(
+            child: CGlassMeshBackdrop(child: const SizedBox.expand()),
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildApp(false));
+    await tester.pumpAndSettle();
+    final lightData = tester.widget<CGlassBackdropData>(
+      find.byType(CGlassBackdropData),
+    );
+    final lightBase = tester.widget<RawImage>(find.byType(RawImage)).image;
+
+    await tester.pumpWidget(buildApp(true));
+    await tester.pumpAndSettle();
+    final darkData = tester.widget<CGlassBackdropData>(
+      find.byType(CGlassBackdropData),
+    );
+    final darkBase = tester.widget<RawImage>(find.byType(RawImage)).image;
+
+    // 底色图随主题重建。
+    // The base backdrop rebakes with the theme.
+    expect(darkBase, isNot(same(lightBase)));
+    // 预模糊图必须跟随源图重建，否则玻璃卡片仍会采样旧主题的背景。
+    // The pre-blurred image must follow its source; otherwise glass cards keep
+    // sampling the previous theme's backdrop.
+    expect(darkData.image, isNot(same(lightData.image)));
+  });
 }

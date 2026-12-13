@@ -130,6 +130,10 @@ class _MeshSurfaceState extends State<_MeshSurface> {
   double? _blurredSigma;
   double? _blurredSaturation;
 
+  /// 烘焙 [_blurredImage] 时使用的源图；源图身份变化即需重新烘焙。
+  /// Source image used for [_blurredImage]; a different source requires a rebake.
+  ui.Image? _blurredSource;
+
   /// 背景图左上角对应的 render object，供玻璃卡片换算采样区域。
   /// Render object mapped to the image top-left, used for sampling.
   final GlobalKey _originKey = GlobalKey();
@@ -202,9 +206,11 @@ class _MeshSurfaceState extends State<_MeshSurface> {
     if (sigma == null || _image == null) {
       _blurredImage?.dispose();
       _blurredImage = null;
+      _blurredSource = null;
       return null;
     }
     final unchanged = _blurredImage != null &&
+        identical(_blurredSource, _image) &&
         _blurredSize == size &&
         _blurredDpr == dpr &&
         _blurredSigma == sigma &&
@@ -219,6 +225,7 @@ class _MeshSurfaceState extends State<_MeshSurface> {
       widget.blurSaturation,
       dpr,
     );
+    _blurredSource = _image;
     _blurredSize = size;
     _blurredDpr = dpr;
     _blurredSigma = sigma;
