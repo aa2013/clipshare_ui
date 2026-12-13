@@ -237,7 +237,6 @@ class _CTooltipState extends State<CTooltip> {
                   key: tipKey,
                   small: true,
                   borderRadius: radii.borderMd,
-                  color: colors.glassBg,
                   boxShadow: shadows.pop,
                   padding: EdgeInsets.symmetric(horizontal: sp.sp3, vertical: 6),
                   child:
