@@ -23,7 +23,7 @@ class _SliderSectionState extends State<SliderSection> {
       title: '滑块',
       desc:
           '单值滑动选择：起止刻度贴轨两侧，进度与圆点实时同步；'
-          '悬停圆点或拖动时，数值气泡在圆点上方淡入跟随',
+          '悬停圆点、按下或拖动时，数值气泡在圆点上方淡入跟随',
       child: DemoCols(
         children: [
           DemoCol(
@@ -66,7 +66,7 @@ class _SliderSectionState extends State<SliderSection> {
                 ),
               ),
               Text(
-                '悬停圆点或按下拖动时显示数值气泡；支持方向键步进、Home/End 跳到端点；'
+                '悬停圆点、按下或拖动时显示数值气泡；支持方向键步进、Home/End 跳到端点；'
                 '起止刻度可分别独立隐藏。',
                 style: TextStyle(fontSize: 12, color: context.appColors.muted),
               ),

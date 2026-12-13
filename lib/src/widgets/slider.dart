@@ -22,10 +22,15 @@ class CSlider extends StatefulWidget {
     this.showEndTick = true,
     this.formatValue,
     this.useGradient,
+    this.onChangeEnd,
   });
 
   final double value;
   final ValueChanged<double>? onChanged;
+
+  /// 指针交互结束且期间值有变化时回调最终值，适合在此持久化。
+  /// Called once with the final value when a pointer interaction ends and changed the value.
+  final ValueChanged<double>? onChangeEnd;
   final double min;
   final double max;
   final double step;
@@ -46,10 +51,16 @@ class _CSliderState extends State<CSlider> {
   final FocusNode _focusNode = FocusNode(debugLabel: 'CSlider');
   bool _hoveringRail = false;
   bool _hoveringThumb = false;
+  bool _pressed = false;
   bool _dragging = false;
   bool _keyboardFocused = false;
   bool _bubbleOpen = false;
   Timer? _hideTimer;
+
+  /// 本次指针交互中最后一次提交的值与是否有变化，松手时用于 onChangeEnd。
+  /// Last value committed by the current pointer interaction, reported on release.
+  double? _lastCommitted;
+  bool _changedInInteraction = false;
 
   @override
   void initState() {
@@ -73,7 +84,7 @@ class _CSliderState extends State<CSlider> {
   }
 
   void _syncBubble() {
-    if (_hoveringThumb || _dragging || _keyboardFocused) {
+    if (_hoveringThumb || _pressed || _dragging || _keyboardFocused) {
       _hideTimer?.cancel();
       _hideTimer = null;
       if (!_bubbleOpen) setState(() => _bubbleOpen = true);
@@ -138,7 +149,21 @@ class _CSliderState extends State<CSlider> {
     final pct = ((dx - _knobSize / 2) / travel).clamp(0.0, 1.0);
     final next = _quantize(widget.min + pct * _span);
     if (next != widget.value) {
+      _lastCommitted = next;
+      _changedInInteraction = true;
       widget.onChanged?.call(next);
+    }
+  }
+
+  /// 结束本次指针交互：期间有变化时把最终值交给 onChangeEnd。
+  /// Ends the pointer interaction, reporting the final value when it changed.
+  void _endInteraction() {
+    final committed = _lastCommitted;
+    final changed = _changedInInteraction;
+    _lastCommitted = null;
+    _changedInInteraction = false;
+    if (changed && committed != null) {
+      widget.onChangeEnd?.call(committed);
     }
   }
 
@@ -216,10 +241,28 @@ class _CSliderState extends State<CSlider> {
                             _commitFromDx(details.localPosition.dx, railWidth);
                           }
                         : null,
+                    onTapUp: _enabled
+                        ? (_) {
+                            setState(() => _pressed = false);
+                            _syncBubble();
+                            _endInteraction();
+                          }
+                        : null,
+                    // 指针一按下就开气泡，不等待 18dp 的横向拖动 slop。
+                    // Open the bubble on pointer-down instead of waiting for the drag slop.
+                    onHorizontalDragDown: _enabled
+                        ? (_) {
+                            _lastCommitted = null;
+                            _changedInInteraction = false;
+                            setState(() => _pressed = true);
+                            _syncBubble();
+                          }
+                        : null,
                     onHorizontalDragStart: _enabled
                         ? (details) {
                             _focusNode.requestFocus();
                             setState(() {
+                              _pressed = true;
                               _dragging = true;
                               _keyboardFocused = false;
                             });
@@ -233,14 +276,22 @@ class _CSliderState extends State<CSlider> {
                         : null,
                     onHorizontalDragEnd: _enabled
                         ? (_) {
-                            setState(() => _dragging = false);
+                            setState(() {
+                              _pressed = false;
+                              _dragging = false;
+                            });
                             _syncBubble();
+                            _endInteraction();
                           }
                         : null,
                     onHorizontalDragCancel: _enabled
                         ? () {
-                            setState(() => _dragging = false);
+                            setState(() {
+                              _pressed = false;
+                              _dragging = false;
+                            });
                             _syncBubble();
+                            _endInteraction();
                           }
                         : null,
                     child: Focus(
