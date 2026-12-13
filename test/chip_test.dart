@@ -12,6 +12,50 @@ Widget _wrap(Widget child) {
 }
 
 void main() {
+  testWidgets('custom border radius shapes the chip background', (
+    tester,
+  ) async {
+    const radius = BorderRadius.all(Radius.circular(999));
+    await tester.pumpWidget(
+      _wrap(const CChip(label: 'tag', borderRadius: radius)),
+    );
+
+    final container = tester.widget<AnimatedContainer>(
+      find.descendant(
+        of: find.byType(CChip),
+        matching: find.byType(AnimatedContainer),
+      ),
+    );
+    final decoration = container.decoration! as BoxDecoration;
+    expect(decoration.borderRadius, radius);
+  });
+
+  testWidgets('transparent background keeps the hover hue at zero alpha', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        CChip(
+          label: 'tag',
+          backgroundColor: Colors.transparent,
+          onTap: () {},
+        ),
+      ),
+    );
+
+    final container = tester.widget<AnimatedContainer>(
+      find.descendant(
+        of: find.byType(CChip),
+        matching: find.byType(AnimatedContainer),
+      ),
+    );
+    final color = (container.decoration! as BoxDecoration).color!;
+    // 静止态与悬停色同源，插值不会经过透明黑而闪出灰影。
+    // The resting fill shares the hover hue, so the transition never greys out.
+    expect(color.a, 0);
+    expect(color.withValues(alpha: 1), AppColors.light.surface3);
+  });
+
   testWidgets('tapping the remove button fires onDeleted only', (
     tester,
   ) async {

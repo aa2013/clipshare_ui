@@ -16,6 +16,8 @@ class CChip extends StatefulWidget {
     this.onTap,
     this.backgroundColor,
     this.selectedBackgroundColor,
+    this.borderRadius,
+    this.padding,
     this.onDeleted,
     this.deleteIcon,
     this.deleteButtonTooltipMessage,
@@ -29,6 +31,14 @@ class CChip extends StatefulWidget {
   final VoidCallback? onTap;
   final Color? backgroundColor;
   final Color? selectedBackgroundColor;
+
+  /// 背景与点击区域圆角；为空时使用主题默认圆角。
+  /// Background and hit-area radius; defaults to the themed radius.
+  final BorderRadius? borderRadius;
+
+  /// 内容内边距；为空时使用主题默认间距。
+  /// Content padding; defaults to the themed spacing.
+  final EdgeInsetsGeometry? padding;
 
   /// 移除回调；非空时在尾部展示移除钮。
   /// Remove callback; renders a trailing remove button when non-null.
@@ -58,11 +68,18 @@ class _CChipState extends State<CChip> {
     final interactive = widget.onTap != null;
 
     final fgColor = widget.selected ? colors.brandSoftInk : colors.ink2;
+    final hoverFill = colors.surface3;
+    final baseFill = widget.backgroundColor ?? colors.surface2;
+    // 透明底取悬停色的零透明度版本：从透明黑插值会在过渡中闪出灰影。
+    // A transparent fill mirrors the hover hue; lerping from transparent
+    // black would flash a grey shadow mid-transition.
+    final restFill = baseFill.a == 0
+        ? hoverFill.withValues(alpha: 0)
+        : baseFill;
     final bgColor = widget.selected
         ? (widget.selectedBackgroundColor ?? colors.selectionTint)
-        : (_hovered && interactive
-              ? colors.surface3
-              : (widget.backgroundColor ?? colors.surface2));
+        : (_hovered && interactive ? hoverFill : restFill);
+    final resolvedRadius = widget.borderRadius ?? radii.borderMd;
 
     final textStyle = TextStyle(
       fontSize: 13,
@@ -102,19 +119,21 @@ class _CChipState extends State<CChip> {
     );
 
     final content = Padding(
-      padding: EdgeInsets.symmetric(horizontal: sp.sp3, vertical: sp.sp1),
+      padding:
+          widget.padding ??
+          EdgeInsets.symmetric(horizontal: sp.sp3, vertical: sp.sp1),
       child: DefaultTextStyle.merge(style: textStyle, child: row),
     );
 
     return AnimatedContainer(
       duration: motion.microLg,
       curve: motion.easePop,
-      decoration: BoxDecoration(color: bgColor, borderRadius: radii.borderMd),
+      decoration: BoxDecoration(color: bgColor, borderRadius: resolvedRadius),
       child: interactive
           ? Material(
               type: MaterialType.transparency,
               child: InkWell(
-                borderRadius: radii.borderMd,
+                borderRadius: resolvedRadius,
                 splashColor: fgColor.withValues(alpha: 0.16),
                 highlightColor: Colors.transparent,
                 hoverColor: Colors.transparent,
