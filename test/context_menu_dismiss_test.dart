@@ -90,4 +90,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(CContextMenuPanel), findsNothing);
   });
+
+  testWidgets('dismissActiveIn 立即移除宿主 Overlay 中打开的菜单', (tester) async {
+    late BuildContext hostContext;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CTheme.light(material: const CMaterialConfig(useBlur: false)),
+        home: Builder(
+          builder: (context) {
+            hostContext = context;
+            return Center(
+              child: TextButton(
+                onPressed: () => CContextMenuPanel.show(
+                  context,
+                  globalPosition: const Offset(300, 300),
+                  entries: const [CMenuEntry.item(label: 'Copy')],
+                ),
+                child: const Text('open'),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    await _openMenu(tester);
+
+    CContextMenuPanel.dismissActiveIn(hostContext);
+    await tester.pump();
+
+    expect(find.byType(CContextMenuPanel), findsNothing);
+  });
 }

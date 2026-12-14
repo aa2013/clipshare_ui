@@ -56,6 +56,31 @@ class CContextMenuPanel extends StatelessWidget {
   /// Current open menu; re-right-click drops it before opening a new one.
   static OverlayEntry? _activeEntry;
 
+  /// 当前活动菜单所在的 Overlay，用于按窗口关闭菜单。
+  /// Overlay that hosts the current menu, used to dismiss per window.
+  static OverlayState? _activeOverlay;
+
+  /// 立即关闭 [context] 所属 Overlay 中打开的菜单，无退场动画。
+  ///
+  /// 供窗口隐藏等没有点击事件的场景复用；Overlay 不一致时不处理，
+  /// 避免关闭其它窗口的菜单。
+  /// Immediately dismisses the menu open in [context]'s overlay without an exit
+  /// animation. Used by non-pointer scenarios such as host window hiding; menus
+  /// in other overlays are left untouched.
+  static void dismissActiveIn(BuildContext context) {
+    final entry = _activeEntry;
+    if (entry == null) {
+      return;
+    }
+    final overlay = Overlay.maybeOf(context);
+    if (overlay == null || !identical(_activeOverlay, overlay)) {
+      return;
+    }
+    _activeEntry = null;
+    _activeOverlay = null;
+    entry.remove();
+  }
+
   /// 遮罩层的命中行为。
   /// Barrier hit test behavior.
   ///
@@ -102,8 +127,10 @@ class CContextMenuPanel extends StatelessWidget {
     );
     _activeEntry?.remove();
     _activeEntry = null;
+    _activeOverlay = null;
 
     final overlay = Overlay.of(context);
+    _activeOverlay = overlay;
     // Overlay 可能整体位于窗口标题栏之下，定位必须换算成 Overlay 局部坐标；
     // 直接套用全局坐标会让面板整体下移标题栏高度。可视区也以 Overlay 尺寸为准，
     // 避免面板越出可点击范围。
@@ -133,7 +160,10 @@ class CContextMenuPanel extends StatelessWidget {
 
     void finalize() {
       closing = false;
-      if (identical(_activeEntry, entry)) _activeEntry = null;
+      if (identical(_activeEntry, entry)) {
+        _activeEntry = null;
+        _activeOverlay = null;
+      }
       entry.remove();
     }
 
