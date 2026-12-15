@@ -1,6 +1,7 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'common.dart';
 
 class ButtonsSection extends StatelessWidget {
@@ -16,20 +17,20 @@ class ButtonsSection extends StatelessWidget {
         runSpacing: sp.sp2,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          CButton(label: '主操作', size: size, onPressed: () {}),
+          CButton(label: l10n.buttonsPrimary, size: size, onPressed: () {}),
           CButton(
-            label: '常规',
+            label: l10n.buttonsPlain,
             size: size,
             tone: CButtonTone.plain,
             onPressed: () {},
           ),
           CButton(
-            label: '删除',
+            label: l10n.buttonsDanger,
             size: size,
             tone: CButtonTone.danger,
             onPressed: () {},
           ),
-          CButton(label: '禁用', size: size, onPressed: null),
+          CButton(label: l10n.buttonsDisabled, size: size, onPressed: null),
           CButton(
             label: trailingLabel,
             size: size,
@@ -41,26 +42,24 @@ class ButtonsSection extends StatelessWidget {
     }
 
     return DemoSection(
-      title: '按钮',
-      desc:
-          '三档尺寸（L36 / M32 默认 / S28）· 语义色 tone：brand / plain / '
-          'danger · 全员文本式圆角，按下有水波纹',
+      title: l10n.buttonsTitle,
+      desc: l10n.buttonsDesc,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const DemoCaption('Large · 36'),
+          DemoCaption(l10n.buttonsCaptionLarge),
           SizedBox(height: sp.sp1),
-          row(CButtonSize.lg, Icons.add, '新建规则'),
+          row(CButtonSize.lg, Icons.add, l10n.buttonsNewRule),
           SizedBox(height: sp.sp3),
-          const DemoCaption('Medium · 32（默认）'),
+          DemoCaption(l10n.buttonsCaptionMedium),
           SizedBox(height: sp.sp1),
-          row(CButtonSize.md, Icons.sync, '重新同步'),
+          row(CButtonSize.md, Icons.sync, l10n.buttonsResync),
           SizedBox(height: sp.sp3),
-          const DemoCaption('Small · 28'),
+          DemoCaption(l10n.buttonsCaptionSmall),
           SizedBox(height: sp.sp1),
-          row(CButtonSize.sm, Icons.content_copy, '复制'),
+          row(CButtonSize.sm, Icons.content_copy, l10n.commonCopy),
           SizedBox(height: sp.sp3),
-          const DemoCaption('图标按钮 · 32 / 28'),
+          DemoCaption(l10n.buttonsCaptionIcons),
           SizedBox(height: sp.sp1),
           Wrap(
             spacing: sp.sp2,
@@ -69,24 +68,24 @@ class ButtonsSection extends StatelessWidget {
             children: [
               CIconButton(
                 icon: const Icon(Icons.more_vert),
-                tooltip: '更多',
+                tooltip: l10n.buttonsMore,
                 onPressed: () {},
               ),
               CIconButton(
                 icon: const Icon(Icons.content_copy),
-                tooltip: '复制',
+                tooltip: l10n.commonCopy,
                 onPressed: () {},
               ),
               CIconButton(
                 icon: const Icon(Icons.push_pin),
                 selected: true,
-                tooltip: '已置顶',
+                tooltip: l10n.buttonsPinned,
                 onPressed: () {},
               ),
               CIconButton(
                 size: CIconButtonSize.sm,
                 icon: const Icon(Icons.more_horiz),
-                tooltip: '更多',
+                tooltip: l10n.buttonsMore,
                 onPressed: () {},
               ),
             ],

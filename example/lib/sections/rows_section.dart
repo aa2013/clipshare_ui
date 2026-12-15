@@ -1,6 +1,7 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'common.dart';
 
 class RowsSection extends StatefulWidget {
@@ -43,8 +44,8 @@ class _RowsSectionState extends State<RowsSection> {
     );
 
     return DemoSection(
-      title: '列表行与状态',
-      desc: '行可右键（菜单见页面级）、行内复制、骨架行、色块行、品牌图标与头像、空态',
+      title: l10n.rowsTitle,
+      desc: l10n.rowsDesc,
       child: Wrap(
         spacing: sp.sp6,
         runSpacing: sp.sp4,
@@ -61,21 +62,21 @@ class _RowsSectionState extends State<RowsSection> {
                   action: CIconButton(
                     size: CIconButtonSize.sm,
                     icon: const Icon(Icons.content_copy),
-                    tooltip: '复制',
+                    tooltip: l10n.commonCopy,
                     onPressed: () =>
-                        widget.toast.show('已复制到剪贴板', type: CToastType.ok),
+                        widget.toast.show(l10n.toastCopied, type: CToastType.ok),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '会议纪要：下周三评审…',
+                        l10n.rowsMeetingTitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 13, color: colors.ink),
                       ),
                       Text(
-                        '微信 · Pixel 9 · 3 分钟前',
+                        l10n.rowsWechatMeta,
                         style: TextStyle(fontSize: 12, color: colors.muted),
                       ),
                     ],
@@ -97,7 +98,7 @@ class _RowsSectionState extends State<RowsSection> {
                         style: TextStyle(fontSize: 13, color: colors.ink),
                       ),
                       Text(
-                        'Chrome · MacBook · 12 分钟前',
+                        l10n.rowsChromeMeta,
                         style: TextStyle(fontSize: 12, color: colors.muted),
                       ),
                     ],
@@ -121,10 +122,10 @@ class _RowsSectionState extends State<RowsSection> {
             Column(
               children: [
                 for (final (index, spec) in [
-                  ('全部', colors.brandFill),
-                  ('工作', colors.info),
-                  ('链接', colors.success),
-                  ('收藏', colors.warning),
+                  (l10n.commonAll, colors.brandFill),
+                  (l10n.commonWork, colors.info),
+                  (l10n.commonLink, colors.success),
+                  (l10n.commonFavorite, colors.warning),
                 ].indexed)
                   CSwatchRow(
                     label: spec.$1,
@@ -164,7 +165,7 @@ class _RowsSectionState extends State<RowsSection> {
                     tile(Icon(Icons.code, size: 18, color: colors.ink2)),
                     tile(
                       Text(
-                        '备',
+                        l10n.rowsAvatarInitial,
                         style: TextStyle(fontSize: 13, color: colors.ink2),
                       ),
                     ),
@@ -203,7 +204,7 @@ class _RowsSectionState extends State<RowsSection> {
                       Icon(Icons.search_off, size: 48, color: colors.faint),
                       SizedBox(height: sp.sp2),
                       Text(
-                        '没有匹配的结果',
+                        l10n.rowsEmptyTitle,
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -212,7 +213,7 @@ class _RowsSectionState extends State<RowsSection> {
                       ),
                       SizedBox(height: sp.sp1),
                       Text(
-                        '试试更换关键字或清除筛选条件',
+                        l10n.rowsEmptySub,
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 13, color: colors.muted),
                       ),

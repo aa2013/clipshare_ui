@@ -1,6 +1,7 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'common.dart';
 
 class ContextMenuSection extends StatelessWidget {
@@ -15,8 +16,8 @@ class ContextMenuSection extends StatelessWidget {
     final radii = context.cRadii;
 
     return DemoSection(
-      title: '右键菜单',
-      desc: '在列表行上右键打开菜单：图标项、分隔线与危险操作；点击空白处或 Esc 关闭',
+      title: l10n.contextMenuTitle,
+      desc: l10n.contextMenuDesc,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -56,13 +57,13 @@ class ContextMenuSection extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '在此区域右键试试',
+                      l10n.contextMenuRowTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 13, color: colors.ink),
                     ),
                     Text(
-                      '菜单会出现在鼠标位置',
+                      l10n.contextMenuRowSub,
                       style: TextStyle(fontSize: 12, color: colors.muted),
                     ),
                   ],
@@ -72,7 +73,7 @@ class ContextMenuSection extends StatelessWidget {
           ),
           SizedBox(height: sp.sp3),
           Text(
-            '菜单包含图标、分隔线与危险项；点击菜单项后会以 toast 反馈操作结果。',
+            l10n.contextMenuNote,
             style: TextStyle(fontSize: 12, color: colors.muted),
           ),
         ],

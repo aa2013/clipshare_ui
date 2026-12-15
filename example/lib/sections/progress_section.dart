@@ -1,6 +1,7 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'common.dart';
 
 class ProgressSection extends StatelessWidget {
@@ -32,46 +33,44 @@ class ProgressSection extends StatelessWidget {
     );
 
     return DemoSection(
-      title: '进度状态',
-      desc:
-          '环形进度读数：运行中显示环 + 文案 + 读数，完成后换对勾 + 完成文案；'
-          '小屏顶栏的同步 pill 是它的胶囊壳，侧栏同步与文件传输共用同一内容件',
+      title: l10n.progressTitle,
+      desc: l10n.progressDesc,
       child: Wrap(
         spacing: sp.sp6,
         runSpacing: sp.sp4,
         children: [
-          group('同步 pill（小屏顶栏）', [
+          group(l10n.progressChipCaption, [
             CSyncChip(
               done: 52,
               total: 140,
               percent: 37,
               onTap: () =>
-                  toast.show('演示：小屏壳顶栏点击会打开同步进度面板', type: CToastType.ok),
+                  toast.show(l10n.progressChipDemo, type: CToastType.ok),
             ),
             CSyncChip(
               done: 140,
               total: 140,
               percent: 100,
               onTap: () =>
-                  toast.show('演示：小屏壳顶栏点击会打开同步进度面板', type: CToastType.ok),
+                  toast.show(l10n.progressChipDemo, type: CToastType.ok),
             ),
           ]),
-          group('行内状态 14px', [
+          group(l10n.progressInlineCaption, [
             CProgressStatus(
               percent: 37,
-              label: '同步中',
+              label: l10n.progressSyncing,
               value: const Text('52/140'),
             ),
-            const CProgressStatus(percent: 100, doneLabel: '同步完成'),
+            CProgressStatus(percent: 100, doneLabel: l10n.progressSyncDone),
           ]),
-          group('设备行 16px', [
-            const CProgressStatus(percent: 37, size: 16, value: Text('52/140')),
-            const CProgressStatus(percent: 100, size: 16, doneLabel: '同步完成'),
+          group(l10n.progressDeviceRowCaption, [
+            CProgressStatus(percent: 37, size: 16, value: Text('52/140')),
+            CProgressStatus(percent: 100, size: 16, doneLabel: l10n.progressSyncDone),
           ]),
-          group('文件传输读数', [
+          group(l10n.progressFileCaption, [
             CProgressStatus(
               percent: 62,
-              label: '文件传输中',
+              label: l10n.progressFileTransfer,
               value: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -81,10 +80,10 @@ class ProgressSection extends StatelessWidget {
                 ],
               ),
             ),
-            const CProgressStatus(
+            CProgressStatus(
               percent: 100,
               complete: true,
-              doneLabel: '传输完成',
+              doneLabel: l10n.progressTransferDone,
             ),
           ]),
         ],

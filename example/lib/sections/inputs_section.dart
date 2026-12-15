@@ -1,6 +1,7 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'common.dart';
 
 class InputsSection extends StatefulWidget {
@@ -72,8 +73,8 @@ class _InputsSectionState extends State<InputsSection> {
     }
 
     return DemoSection(
-      title: '输入与开关',
-      desc: '输入聚焦环 0→1.5px @250ms；开关为 M3 大圆钮，异步时圆钮内播不确定进度弧',
+      title: l10n.inputsTitle,
+      desc: l10n.inputsDesc,
       child: DemoCols(
         children: [
           DemoCol(
@@ -81,12 +82,15 @@ class _InputsSectionState extends State<InputsSection> {
             gap: sp.sp3,
             children: [
               CInput(
-                placeholder: '搜索剪贴板内容…',
+                placeholder: l10n.inputsSearchHint,
                 prefixIcon: const Icon(Icons.search),
               ),
-              CInput(label: '规则名称', initialValue: '提取链接并打标签'),
+              CInput(
+                label: l10n.inputsRuleName,
+                initialValue: l10n.inputsRuleValue,
+              ),
               switchLine(
-                '自动同步',
+                l10n.inputsAutoSync,
                 _autoSync,
                 () => setState(() => _autoSync = !_autoSync),
               ),
@@ -97,28 +101,26 @@ class _InputsSectionState extends State<InputsSection> {
             gap: sp.sp3,
             children: [
               CInput(
-                label: '识别规则（正则）',
+                label: l10n.inputsRegex,
                 initialValue: r'(https?://[^\s]+)',
                 mono: true,
               ),
               asyncSwitchLine(
-                '云端备份（5s 异步）',
+                l10n.inputsCloudBackup,
                 _cloudBackup,
                 (v) => setState(() => _cloudBackup = v),
                 const Duration(milliseconds: 5000),
                 true,
               ),
               asyncSwitchLine(
-                '实验通道（失败演示）',
+                l10n.inputsExpChannel,
                 _expChannel,
                 (v) => setState(() => _expChannel = v),
                 const Duration(milliseconds: 1200),
                 false,
               ),
               Text(
-                '圆钮可拖拽换边：拖动时轨道越过中点即预览目标色，过中点松手才取反'
-                '（等同一次点击），拖回原侧松手不提交；异步档点击先滑动落位并起进度弧，'
-                '失败才回弹原位。',
+                l10n.inputsSwitchDesc,
                 style: TextStyle(fontSize: 12, color: colors.muted),
               ),
             ],

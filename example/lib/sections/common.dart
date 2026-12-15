@@ -1,6 +1,8 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
+
 /// 演示分区卡片。
 /// Demo section card.
 class DemoSection extends StatelessWidget {
@@ -143,26 +145,26 @@ void showPageMenu(
     globalPosition: position,
     entries: [
       CMenuEntry.item(
-        label: '打开',
+        label: l10n.commonOpen,
         icon: const Icon(Icons.open_in_new),
-        onTap: () => toast.show('已打开', type: CToastType.ok),
+        onTap: () => toast.show(l10n.toastOpened, type: CToastType.ok),
       ),
       CMenuEntry.item(
-        label: '复制',
+        label: l10n.commonCopy,
         icon: const Icon(Icons.content_copy),
-        onTap: () => toast.show('已复制到剪贴板', type: CToastType.ok),
+        onTap: () => toast.show(l10n.toastCopied, type: CToastType.ok),
       ),
       CMenuEntry.item(
-        label: '置顶',
+        label: l10n.commonPin,
         icon: const Icon(Icons.push_pin),
-        onTap: () => toast.show('已置顶', type: CToastType.ok),
+        onTap: () => toast.show(l10n.toastPinned, type: CToastType.ok),
       ),
       CMenuEntry.separator(),
       CMenuEntry.item(
-        label: '删除',
+        label: l10n.commonDelete,
         icon: const Icon(Icons.delete_outline),
         danger: true,
-        onTap: () => toast.show('已删除', type: CToastType.err),
+        onTap: () => toast.show(l10n.toastDeleted, type: CToastType.err),
       ),
     ],
   );

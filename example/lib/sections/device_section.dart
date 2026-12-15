@@ -1,6 +1,7 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'common.dart';
 
 class DeviceSection extends StatelessWidget {
@@ -24,17 +25,15 @@ class DeviceSection extends StatelessWidget {
     );
 
     return DemoSection(
-      title: '设备状态与浮层',
-      desc:
-          '在线数标签（8px 圆角外框）+ 点击展开的设备清单浮层；'
-          '无设备时数字与留白一并收起',
+      title: l10n.deviceTitle,
+      desc: l10n.deviceDesc,
       child: Wrap(
         spacing: sp.sp6,
         runSpacing: sp.sp4,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           item(
-            '在线',
+            l10n.commonOnline,
             CPopover(
               minWidth: 220,
               triggerBuilder: (context, open, toggle) => InkWell(
@@ -50,7 +49,7 @@ class DeviceSection extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    '在线设备',
+                  l10n.deviceOnlineTitle,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -58,9 +57,9 @@ class DeviceSection extends StatelessWidget {
                     ),
                   ),
                   SizedBox(height: sp.sp2),
-                  for (final device in const [
-                    ('工作台主机', '中转同步', Icons.desktop_windows_outlined),
-                    ('Kite 的 MacBook', '中转同步', Icons.laptop_mac),
+                  for (final device in [
+                    (l10n.deviceWorkstation, l10n.deviceRelaySync, Icons.desktop_windows_outlined),
+                    (l10n.deviceKiteMacbook, l10n.deviceRelaySync, Icons.laptop_mac),
                     ('Pixel 9', 'WebDAV', Icons.phone_android),
                   ])
                     Padding(
@@ -107,12 +106,12 @@ class DeviceSection extends StatelessWidget {
                     ),
                   SizedBox(height: sp.sp2),
                   CButton(
-                    label: '管理设备',
+                    label: l10n.deviceManage,
                     size: CButtonSize.sm,
                     trailing: const Icon(Icons.chevron_right),
                     onPressed: () {
                       close();
-                      toast.show('已打开对应页面', type: CToastType.ok);
+                      toast.show(l10n.toastOpenedPage, type: CToastType.ok);
                     },
                   ),
                 ],
@@ -120,11 +119,11 @@ class DeviceSection extends StatelessWidget {
             ),
           ),
           item(
-            '无设备',
+            l10n.deviceNone,
             const CStatusTag(count: 0, icon: Icon(Icons.devices)),
           ),
           item(
-            '多位数字',
+            l10n.deviceMany,
             const CStatusTag(count: 12, icon: Icon(Icons.devices)),
           ),
         ],

@@ -1,6 +1,7 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'common.dart';
 
 class DateSection extends StatefulWidget {
@@ -35,10 +36,8 @@ class _DateSectionState extends State<DateSection> {
     );
 
     return DemoSection(
-      title: '日期范围',
-      desc:
-          '整条字段是一个触发区，起止值内嵌其中，共用一个单月 popover：起止在同一面板点选，跨月用翻月完成；'
-          '点选进草稿，底部「确定」才写回，「取消」/Esc/外部点击丢弃草稿',
+      title: l10n.dateTitle,
+      desc: l10n.dateDesc,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -48,18 +47,29 @@ class _DateSectionState extends State<DateSection> {
                 maxWidth: 380,
                 gap: sp.sp2,
                 children: [
-                  const DemoCaption('范围选择'),
+                  DemoCaption(l10n.dateRangeCaption),
                   CDateRangePicker(
                     value: _dateRange,
                     onChanged: (r) => setState(() => _dateRange = r),
-                    startPlaceholder: '开始日期',
-                    endPlaceholder: '结束日期',
-                    weekdayLabels: const ['日', '一', '二', '三', '四', '五', '六'],
-                    cancelLabel: '取消',
-                    confirmLabel: '确定',
+                    startPlaceholder: l10n.dateStartPlaceholder,
+                    endPlaceholder: l10n.dateEndPlaceholder,
+                    weekdayLabels: [
+                      l10n.dateWeekdaySun,
+                      l10n.dateWeekdayMon,
+                      l10n.dateWeekdayTue,
+                      l10n.dateWeekdayWed,
+                      l10n.dateWeekdayThu,
+                      l10n.dateWeekdayFri,
+                      l10n.dateWeekdaySat,
+                    ],
+                    cancelLabel: l10n.commonCancel,
+                    confirmLabel: l10n.commonConfirm,
                   ),
                   readout(
-                    '当前：${fmt(_dateRange.start)} → ${fmt(_dateRange.end)}',
+                    l10n.dateCurrentRange(
+                      fmt(_dateRange.start),
+                      fmt(_dateRange.end),
+                    ),
                   ),
                 ],
               ),
@@ -67,24 +77,31 @@ class _DateSectionState extends State<DateSection> {
                 maxWidth: 380,
                 gap: sp.sp2,
                 children: [
-                  const DemoCaption('单日期'),
+                  DemoCaption(l10n.dateSingleCaption),
                   CDatePicker(
                     value: _singleDate,
                     onChanged: (d) => setState(() => _singleDate = d),
-                    placeholder: '选择日期',
-                    weekdayLabels: const ['日', '一', '二', '三', '四', '五', '六'],
-                    cancelLabel: '取消',
-                    confirmLabel: '确定',
+                    placeholder: l10n.dateChooseDate,
+                    weekdayLabels: [
+                      l10n.dateWeekdaySun,
+                      l10n.dateWeekdayMon,
+                      l10n.dateWeekdayTue,
+                      l10n.dateWeekdayWed,
+                      l10n.dateWeekdayThu,
+                      l10n.dateWeekdayFri,
+                      l10n.dateWeekdaySat,
+                    ],
+                    cancelLabel: l10n.commonCancel,
+                    confirmLabel: l10n.commonConfirm,
                   ),
-                  readout('当前：${fmt(_singleDate)}'),
+                  readout(l10n.commonCurrent(fmt(_singleDate))),
                 ],
               ),
             ],
           ),
           SizedBox(height: sp.sp2),
           Text(
-            '今天用品牌淡底圆标记；区间内连续淡底、端点实色圆；年视图仅 1970–2100；'
-            '点选只进草稿，「确定」才应用。',
+            l10n.dateNote,
             style: TextStyle(fontSize: 12, color: colors.muted),
           ),
         ],

@@ -1,6 +1,7 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'common.dart';
 
 class MonthSection extends StatefulWidget {
@@ -22,10 +23,8 @@ class _MonthSectionState extends State<MonthSection> {
     final colors = context.appColors;
 
     return DemoSection(
-      title: '月份范围',
-      desc:
-          '整条字段是一个触发区，起止值内嵌其中，共用一个单年 popover：起止在同一面板点选，跨年用翻年完成；'
-          '点选进草稿，底部「确定」才写回，「取消」/Esc/外部点击丢弃草稿',
+      title: l10n.monthTitle,
+      desc: l10n.monthDesc,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -33,32 +32,34 @@ class _MonthSectionState extends State<MonthSection> {
             maxWidth: 380,
             gap: sp.sp2,
             children: [
-              const DemoCaption('范围选择'),
+              DemoCaption(l10n.monthRangeCaption),
               CMonthRangePicker(
                 value: _monthRange,
                 onChanged: (r) => setState(() => _monthRange = r),
-                startPlaceholder: '开始月份',
-                endPlaceholder: '结束月份',
-                cancelLabel: '取消',
-                confirmLabel: '确定',
-                monthLabels: const [
-                  '1月',
-                  '2月',
-                  '3月',
-                  '4月',
-                  '5月',
-                  '6月',
-                  '7月',
-                  '8月',
-                  '9月',
-                  '10月',
-                  '11月',
-                  '12月',
+                startPlaceholder: l10n.monthStartPlaceholder,
+                endPlaceholder: l10n.monthEndPlaceholder,
+                cancelLabel: l10n.commonCancel,
+                confirmLabel: l10n.commonConfirm,
+                monthLabels: [
+                  l10n.monthLabel1,
+                  l10n.monthLabel2,
+                  l10n.monthLabel3,
+                  l10n.monthLabel4,
+                  l10n.monthLabel5,
+                  l10n.monthLabel6,
+                  l10n.monthLabel7,
+                  l10n.monthLabel8,
+                  l10n.monthLabel9,
+                  l10n.monthLabel10,
+                  l10n.monthLabel11,
+                  l10n.monthLabel12,
                 ],
               ),
               Text(
-                '当前：${_monthRange.start?.format() ?? '—'} → '
-                '${_monthRange.end?.format() ?? '—'}',
+                l10n.monthCurrentRange(
+                  _monthRange.start?.format() ?? '—',
+                  _monthRange.end?.format() ?? '—',
+                ),
                 style: TextStyle(
                   fontSize: 12,
                   color: colors.muted,
@@ -69,8 +70,7 @@ class _MonthSectionState extends State<MonthSection> {
           ),
           SizedBox(height: sp.sp2),
           Text(
-            '当前月用品牌淡底圆标记；区间内连续淡底、端点实色圆；年视图仅 1970–2100；'
-            '点选只进草稿，「确定」才应用。',
+            l10n.monthNote,
             style: TextStyle(fontSize: 12, color: colors.muted),
           ),
         ],

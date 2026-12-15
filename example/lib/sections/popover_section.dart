@@ -1,6 +1,7 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'common.dart';
 
 class PopoverSection extends StatefulWidget {
@@ -67,22 +68,20 @@ class _PopoverSectionState extends State<PopoverSection> {
     );
 
     return DemoSection(
-      title: '浮层 Popover',
-      desc:
-          '轻量浮层：点击触发器展开毛玻璃面板，支持起点 / 终点对齐与空间不足自动翻转；'
-          '外部点击、Esc 或滚动时关闭',
+      title: l10n.popoverTitle,
+      desc: l10n.popoverDesc,
       child: Wrap(
         spacing: sp.sp8,
         runSpacing: sp.sp4,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           demo(
-            '起点对齐',
+            l10n.popoverStartAlign,
             CPopover(
               triggerBuilder: (context, open, toggle) => CIconButton(
                 size: CIconButtonSize.sm,
                 icon: const Icon(Icons.more_horiz),
-                tooltip: '更多',
+                tooltip: l10n.buttonsMore,
                 onPressed: toggle,
               ),
               contentBuilder: (context, close) => Column(
@@ -91,26 +90,26 @@ class _PopoverSectionState extends State<PopoverSection> {
                 children: [
                   menuRow(
                     icon: Icons.open_in_new,
-                    label: '打开',
+                    label: l10n.commonOpen,
                     onTap: () {
                       close();
-                      widget.toast.show('已打开', type: CToastType.ok);
+                      widget.toast.show(l10n.toastOpened, type: CToastType.ok);
                     },
                   ),
                   menuRow(
                     icon: Icons.content_copy,
-                    label: '复制',
+                    label: l10n.commonCopy,
                     onTap: () {
                       close();
-                      widget.toast.show('已复制到剪贴板', type: CToastType.ok);
+                      widget.toast.show(l10n.toastCopied, type: CToastType.ok);
                     },
                   ),
                   menuRow(
                     icon: Icons.push_pin,
-                    label: '置顶',
+                    label: l10n.commonPin,
                     onTap: () {
                       close();
-                      widget.toast.show('已置顶', type: CToastType.ok);
+                      widget.toast.show(l10n.toastPinned, type: CToastType.ok);
                     },
                   ),
                   Container(
@@ -123,11 +122,11 @@ class _PopoverSectionState extends State<PopoverSection> {
                   ),
                   menuRow(
                     icon: Icons.delete_outline,
-                    label: '删除',
+                    label: l10n.commonDelete,
                     danger: true,
                     onTap: () {
                       close();
-                      widget.toast.show('已删除', type: CToastType.err);
+                      widget.toast.show(l10n.toastDeleted, type: CToastType.err);
                     },
                   ),
                 ],
@@ -135,15 +134,15 @@ class _PopoverSectionState extends State<PopoverSection> {
             ),
           ),
           demo(
-            '终点对齐',
+            l10n.popoverEndAlign,
             CPopover(
               alignEnd: true,
               triggerBuilder: (context, open, toggle) {
                 final kindLabel = switch (_kind) {
-                  'all' => '全部',
-                  'text' => '文本',
-                  'image' => '图片',
-                  _ => '文件',
+                  'all' => l10n.commonAll,
+                  'text' => l10n.commonText,
+                  'image' => l10n.commonImage,
+                  _ => l10n.commonFile,
                 };
                 return CChip(
                   leading: const Icon(Icons.filter_alt, size: 16),
@@ -155,11 +154,11 @@ class _PopoverSectionState extends State<PopoverSection> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final option in const [
-                    ('all', '全部', Icons.sort),
-                    ('text', '文本', Icons.text_snippet),
-                    ('image', '图片', Icons.image_outlined),
-                    ('file', '文件', Icons.folder_outlined),
+                  for (final option in [
+                    ('all', l10n.commonAll, Icons.sort),
+                    ('text', l10n.commonText, Icons.text_snippet),
+                    ('image', l10n.commonImage, Icons.image_outlined),
+                    ('file', l10n.commonFile, Icons.folder_outlined),
                   ])
                     _selectableMenuRow(
                       icon: option.$3,
@@ -169,7 +168,7 @@ class _PopoverSectionState extends State<PopoverSection> {
                         setState(() => _kind = option.$1);
                         close();
                         widget.toast.show(
-                          '当前类别：${option.$2}',
+                          l10n.commonCurrentCategory(option.$2),
                           type: CToastType.ok,
                         );
                       },

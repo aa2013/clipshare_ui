@@ -1,6 +1,7 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'common.dart';
 
 class SelectSection extends StatefulWidget {
@@ -22,13 +23,11 @@ class _SelectSectionState extends State<SelectSection> {
     final sp = context.cSpacings;
 
     void announce(String label) =>
-        widget.toast.show('当前选择：$label', type: CToastType.ok);
+        widget.toast.show(l10n.commonCurrentSelection(label), type: CToastType.ok);
 
     return DemoSection(
-      title: '下拉选择',
-      desc:
-          '单选下拉：轻量文本式触发器 + 毛玻璃面板，250ms 淡入并按窗口边缘翻转避让；'
-          '支持键盘、禁用项与空态，大屏小屏同一形态',
+      title: l10n.selectTitle,
+      desc: l10n.selectDesc,
       child: DemoCols(
         children: [
           DemoCol(
@@ -36,64 +35,64 @@ class _SelectSectionState extends State<SelectSection> {
             gap: sp.sp3,
             children: [
               DemoField(
-                '下拉选择',
+                l10n.selectCategoryLabel,
                 CSelect<String>(
                   value: _category,
-                  placeholder: '选择类别',
-                  options: const [
+                  placeholder: l10n.selectChooseCategory,
+                  options: [
                     CSelectOption(
                       value: 'all',
-                      label: '全部内容',
+                      label: l10n.selectAllContent,
                       icon: Icon(Icons.sort),
                     ),
                     CSelectOption(
                       value: 'text',
-                      label: '文本',
+                      label: l10n.commonText,
                       icon: Icon(Icons.text_snippet),
                     ),
                     CSelectOption(
                       value: 'image',
-                      label: '图片',
+                      label: l10n.commonImage,
                       icon: Icon(Icons.image_outlined),
                     ),
                     CSelectOption(
                       value: 'file',
-                      label: '文件',
+                      label: l10n.commonFile,
                       icon: Icon(Icons.folder_outlined),
                     ),
                     CSelectOption(
                       value: 'sms',
-                      label: '短信',
+                      label: l10n.commonSms,
                       icon: Icon(Icons.sms_outlined),
                     ),
                   ],
                   onChanged: (v) {
                     setState(() => _category = v);
                     final label = switch (v) {
-                      'all' => '全部内容',
-                      'text' => '文本',
-                      'image' => '图片',
-                      'file' => '文件',
-                      _ => '短信',
+                      'all' => l10n.selectAllContent,
+                      'text' => l10n.commonText,
+                      'image' => l10n.commonImage,
+                      'file' => l10n.commonFile,
+                      _ => l10n.commonSms,
                     };
                     announce(label);
                   },
                 ),
               ),
               DemoField(
-                '来源设备（禁用）',
+                l10n.selectSourceDeviceDisabled,
                 CSelect<String>(
                   value: null,
-                  placeholder: '全部设备',
+                  placeholder: l10n.selectAllDevices,
                   disabled: true,
-                  options: const [
+                  options: [
                     CSelectOption(value: 'd1', label: 'Pixel 9'),
-                    CSelectOption(value: 'd2', label: 'Kite 的 MacBook'),
-                    CSelectOption(value: 'd3', label: '工作台主机'),
+                    CSelectOption(value: 'd2', label: l10n.deviceKiteMacbook),
+                    CSelectOption(value: 'd3', label: l10n.deviceWorkstation),
                     CSelectOption(value: 'd4', label: 'iPad Air'),
                     CSelectOption(
                       value: 'd5',
-                      label: '旧平板（已解绑）',
+                      label: l10n.deviceOldPadUnpaired,
                       disabled: true,
                     ),
                   ],
@@ -101,27 +100,27 @@ class _SelectSectionState extends State<SelectSection> {
                 ),
               ),
               DemoField(
-                '没有可选项',
+                l10n.selectNoOptions,
                 CSelect<String>(
                   value: null,
-                  placeholder: '选择类别',
-                  emptyText: '没有可选项',
-                  options: const [],
+                  placeholder: l10n.selectChooseCategory,
+                  emptyText: l10n.selectNoOptions,
+                  options: [],
                   onChanged: (_) {},
                 ),
               ),
               DemoField(
-                '长列表',
+                l10n.selectLongList,
                 CSelect<String>(
                   value: _longSelect,
-                  placeholder: '选择类别',
+                  placeholder: l10n.selectChooseCategory,
                   options: [
                     for (var i = 0; i < 24; i++)
-                      CSelectOption(value: 'l$i', label: '选项 ${two(i + 1)}'),
+                      CSelectOption(value: 'l$i', label: l10n.selectOption(two(i + 1))),
                   ],
                   onChanged: (v) {
                     setState(() => _longSelect = v);
-                    announce('选项 ${two(int.parse(v.substring(1)))}');
+                    announce(l10n.selectOption(two(int.parse(v.substring(1)))));
                   },
                 ),
               ),
@@ -132,59 +131,58 @@ class _SelectSectionState extends State<SelectSection> {
             gap: sp.sp3,
             children: [
               DemoField(
-                '选择设备',
+                l10n.selectChooseDevice,
                 CSelect<String>(
                   value: 'd1',
-                  placeholder: '全部设备',
-                  options: const [
+                  placeholder: l10n.selectAllDevices,
+                  options: [
                     CSelectOption(value: 'd1', label: 'Pixel 9'),
-                    CSelectOption(value: 'd2', label: 'Kite 的 MacBook'),
-                    CSelectOption(value: 'd3', label: '工作台主机'),
+                    CSelectOption(value: 'd2', label: l10n.deviceKiteMacbook),
+                    CSelectOption(value: 'd3', label: l10n.deviceWorkstation),
                     CSelectOption(value: 'd4', label: 'iPad Air'),
                     CSelectOption(
                       value: 'd5',
-                      label: '旧平板（已解绑）',
+                      label: l10n.deviceOldPadUnpaired,
                       disabled: true,
                     ),
                   ],
                   onChanged: (v) {
                     final label = switch (v) {
                       'd1' => 'Pixel 9',
-                      'd2' => 'Kite 的 MacBook',
-                      'd3' => '工作台主机',
+                      'd2' => l10n.deviceKiteMacbook,
+                      'd3' => l10n.deviceWorkstation,
                       'd4' => 'iPad Air',
-                      _ => '旧平板（已解绑）',
+                      _ => l10n.deviceOldPadUnpaired,
                     };
                     announce(label);
                   },
                 ),
               ),
               DemoField(
-                '同步状态',
+                l10n.selectSyncStatus,
                 CSelect<String>(
                   value: _status,
-                  placeholder: '选择类别',
-                  options: const [
-                    CSelectOption(value: 'all', label: '全部状态'),
-                    CSelectOption(value: 'synced', label: '已同步'),
-                    CSelectOption(value: 'pending', label: '未同步'),
-                    CSelectOption(value: 'failed', label: '失败'),
+                  placeholder: l10n.selectChooseCategory,
+                  options: [
+                    CSelectOption(value: 'all', label: l10n.selectAllStatus),
+                    CSelectOption(value: 'synced', label: l10n.selectSynced),
+                    CSelectOption(value: 'pending', label: l10n.selectPending),
+                    CSelectOption(value: 'failed', label: l10n.selectFailed),
                   ],
                   onChanged: (v) {
                     setState(() => _status = v);
                     final label = switch (v) {
-                      'all' => '全部状态',
-                      'synced' => '已同步',
-                      'pending' => '未同步',
-                      _ => '失败',
+                      'all' => l10n.selectAllStatus,
+                      'synced' => l10n.selectSynced,
+                      'pending' => l10n.selectPending,
+                      _ => l10n.selectFailed,
                     };
                     announce(label);
                   },
                 ),
               ),
               Text(
-                '面板打开时按方向键移动高亮，回车提交、Esc 收起；页面滚动或点击空白处'
-                '自动关闭，选项过多时面板内部滚动。',
+                l10n.selectNote,
                 style: TextStyle(fontSize: 12, color: context.appColors.muted),
               ),
             ],

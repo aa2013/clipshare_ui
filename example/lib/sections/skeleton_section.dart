@@ -1,6 +1,7 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'common.dart';
 
 class SkeletonSection extends StatelessWidget {
@@ -39,14 +40,14 @@ class SkeletonSection extends StatelessWidget {
     );
 
     return DemoSection(
-      title: '骨架屏',
-      desc: '加载占位块：宽高、圆角、圆形由 props 控制；任意轮廓可用 class / style 覆盖',
+      title: l10n.skeletonTitle,
+      desc: l10n.skeletonDesc,
       child: Wrap(
         spacing: sp.sp6,
         runSpacing: sp.sp4,
         children: [
           demo(
-            '基础形状',
+            l10n.skeletonBasic,
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -62,25 +63,25 @@ class SkeletonSection extends StatelessWidget {
                   child: const CSkeleton(height: 12),
                 ),
                 SizedBox(height: sp.sp3),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                Wrap(
+                  spacing: sp.sp5,
+                  runSpacing: sp.sp2,
+                  crossAxisAlignment: WrapCrossAlignment.end,
                   children: [
                     shape(
-                      '圆形',
+                      l10n.skeletonShapeCircle,
                       const CSkeleton(width: 40, height: 40, circle: true),
                     ),
-                    SizedBox(width: sp.sp5),
                     shape(
-                      '圆角方块',
+                      l10n.skeletonShapeRounded,
                       const CSkeleton(
                         width: 40,
                         height: 40,
                         borderRadius: BorderRadius.all(Radius.circular(10)),
                       ),
                     ),
-                    SizedBox(width: sp.sp5),
                     shape(
-                      '胶囊',
+                      l10n.skeletonShapeCapsule,
                       const CSkeleton(
                         width: 72,
                         height: 24,
@@ -93,7 +94,7 @@ class SkeletonSection extends StatelessWidget {
             ),
           ),
           demo(
-            '自定义轮廓',
+            l10n.skeletonCustomOutline,
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -134,14 +135,14 @@ class SkeletonSection extends StatelessWidget {
                 ),
                 SizedBox(height: sp.sp2),
                 Text(
-                  '宽高、非对称圆角与 clip-path 全部由 class 定义，扫光自动跟随轮廓裁切',
+                  l10n.skeletonNote,
                   style: TextStyle(fontSize: 12, color: colors.muted),
                 ),
               ],
             ),
           ),
           demo(
-            '组合骨架',
+            l10n.skeletonCombo,
             wide: true,
             Row(
               children: [

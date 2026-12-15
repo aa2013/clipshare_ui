@@ -2,6 +2,7 @@ import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/l10n.dart';
 import 'sections/buttons_section.dart';
 import 'sections/card_section.dart';
 import 'sections/chips_section.dart';
@@ -42,9 +43,11 @@ class _ClipShareUiExampleAppState extends State<ClipShareUiExampleApp> {
   bool _glass = true;
   bool _gradient = true;
   final CThemeConfig _config = CThemeConfig.standard;
+  Locale _locale = const Locale('zh');
 
   @override
   Widget build(BuildContext context) {
+    l10n = lookupAppLocalizations(_locale);
     final config = _config.copyWith(
       material: _config.material.copyWith(
         useBlur: _glass,
@@ -54,11 +57,19 @@ class _ClipShareUiExampleAppState extends State<ClipShareUiExampleApp> {
     return MaterialApp(
       title: 'ClipShare UI Example',
       debugShowCheckedModeBanner: false,
+      locale: _locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       themeMode: _themeMode,
       theme: CTheme.fromConfig(brightness: Brightness.light, config: config),
       darkTheme: CTheme.fromConfig(brightness: Brightness.dark, config: config),
       home: _ComponentsPage(
         themeMode: _themeMode,
+        onToggleLanguage: () {
+          setState(() {
+            _locale = Locale(_locale.languageCode == 'zh' ? 'en' : 'zh');
+          });
+        },
         onToggleTheme: () {
           setState(() {
             _themeMode = _themeMode == ThemeMode.light
@@ -80,12 +91,14 @@ class _ClipShareUiExampleAppState extends State<ClipShareUiExampleApp> {
 class _ComponentsPage extends StatefulWidget {
   const _ComponentsPage({
     required this.themeMode,
+    required this.onToggleLanguage,
     required this.onToggleTheme,
     required this.onToggleGlass,
     required this.onToggleGradient,
   });
 
   final ThemeMode themeMode;
+  final VoidCallback onToggleLanguage;
   final VoidCallback onToggleTheme;
   final VoidCallback onToggleGlass;
   final VoidCallback onToggleGradient;
@@ -152,7 +165,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                               TextSpan(
                                 children: [
                                   TextSpan(
-                                    text: '组件库',
+                                    text: l10n.libraryTitle,
                                     style: TextStyle(color: colors.ink),
                                   ),
                                 ],
@@ -164,8 +177,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                             ),
                             SizedBox(height: sp.sp2),
                             Text(
-                              '全部组件均为真实交互（水波纹 / 滑动指示器 / 300ms 浮层 / '
-                              '异步进度为实装行为，非截图）。',
+                              l10n.libraryDesc,
                               style: TextStyle(
                                 fontSize: 13,
                                 color: colors.muted,
@@ -174,25 +186,25 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                             SizedBox(height: sp.sp6),
                             CardSection(toast: _toastBottom),
                             _gap(),
-                            const ButtonsSection(),
+                            ButtonsSection(),
                             _gap(),
-                            const ChipsSection(),
+                            ChipsSection(),
                             _gap(),
-                            const InputsSection(),
+                            InputsSection(),
                             _gap(),
-                            const ChoiceSection(),
+                            ChoiceSection(),
                             _gap(),
-                            const SliderSection(),
+                            SliderSection(),
                             _gap(),
                             SelectSection(toast: _toastBottom),
                             _gap(),
-                            const DateSection(),
+                            DateSection(),
                             _gap(),
-                            const MonthSection(),
+                            MonthSection(),
                             _gap(),
                             PopoverSection(toast: _toastBottom),
                             _gap(),
-                            const ColorPickerSection(),
+                            ColorPickerSection(),
                             _gap(),
                             ToastSection(bottom: _toastBottom, top: _toastTop),
                             _gap(),
@@ -202,19 +214,19 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                             _gap(),
                             FoldSection(toast: _toastBottom),
                             _gap(),
-                            const SidebarSection(),
+                            SidebarSection(),
                             _gap(),
-                            const MobileNavSection(),
+                            MobileNavSection(),
                             _gap(),
                             ProgressSection(toast: _toastBottom),
                             _gap(),
-                            const TooltipSection(),
+                            TooltipSection(),
                             _gap(),
                             DeviceSection(toast: _toastBottom),
                             _gap(),
-                            const XferSection(),
+                            XferSection(),
                             _gap(),
-                            const SkeletonSection(),
+                            SkeletonSection(),
                             _gap(),
                             RowsSection(toast: _toastBottom),
                           ],
@@ -230,6 +242,7 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                   child: _ExampleHeader(
                     float: _headerFloat,
                     themeMode: widget.themeMode,
+                    onToggleLanguage: widget.onToggleLanguage,
                     onToggleTheme: widget.onToggleTheme,
                     onToggleGlass: widget.onToggleGlass,
                     onToggleGradient: widget.onToggleGradient,
@@ -257,6 +270,7 @@ class _ExampleHeader extends StatelessWidget {
   const _ExampleHeader({
     required this.float,
     required this.themeMode,
+    required this.onToggleLanguage,
     required this.onToggleTheme,
     required this.onToggleGlass,
     required this.onToggleGradient,
@@ -264,6 +278,7 @@ class _ExampleHeader extends StatelessWidget {
 
   final ValueListenable<double> float;
   final ThemeMode themeMode;
+  final VoidCallback onToggleLanguage;
   final VoidCallback onToggleTheme;
   final VoidCallback onToggleGlass;
   final VoidCallback onToggleGradient;
@@ -330,7 +345,7 @@ class _ExampleHeader extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '组件库',
+                        l10n.libraryTitle,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
@@ -344,7 +359,7 @@ class _ExampleHeader extends StatelessWidget {
                     size: CButtonSize.md,
                     tone: CButtonTone.plain,
                     leading: const Icon(Icons.gradient),
-                    label: '渐变',
+                    label: l10n.toggleGradient,
                     onPressed: onToggleGradient,
                   ),
                   SizedBox(width: sp.sp2),
@@ -356,7 +371,7 @@ class _ExampleHeader extends StatelessWidget {
                           ? Icons.visibility
                           : Icons.visibility_off,
                     ),
-                    label: '毛玻璃',
+                    label: l10n.toggleGlass,
                     onPressed: onToggleGlass,
                   ),
                   SizedBox(width: sp.sp2),
@@ -368,8 +383,18 @@ class _ExampleHeader extends StatelessWidget {
                           ? Icons.light_mode_outlined
                           : Icons.dark_mode_outlined,
                     ),
-                    label: themeMode == ThemeMode.dark ? '亮色' : '暗色',
+                    label: themeMode == ThemeMode.dark
+                        ? l10n.toggleLight
+                        : l10n.toggleDark,
                     onPressed: onToggleTheme,
+                  ),
+                  SizedBox(width: sp.sp2),
+                  CButton(
+                    size: CButtonSize.md,
+                    tone: CButtonTone.plain,
+                    leading: const Icon(Icons.translate),
+                    label: l10n.languageSwitch,
+                    onPressed: onToggleLanguage,
                   ),
                 ],
               ),

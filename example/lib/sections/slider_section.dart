@@ -1,6 +1,7 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'common.dart';
 
 class SliderSection extends StatefulWidget {
@@ -20,10 +21,8 @@ class _SliderSectionState extends State<SliderSection> {
     final sp = context.cSpacings;
 
     return DemoSection(
-      title: '滑块',
-      desc:
-          '单值滑动选择：起止刻度贴轨两侧，进度与圆点实时同步；'
-          '悬停圆点、按下或拖动时，数值气泡在圆点上方淡入跟随',
+      title: l10n.sliderTitle,
+      desc: l10n.sliderDesc,
       child: DemoCols(
         children: [
           DemoCol(
@@ -31,7 +30,7 @@ class _SliderSectionState extends State<SliderSection> {
             gap: sp.sp3,
             children: [
               DemoField(
-                '音量',
+                l10n.sliderVolume,
                 CSlider(
                   value: _volume,
                   min: 0,
@@ -40,7 +39,7 @@ class _SliderSectionState extends State<SliderSection> {
                 ),
               ),
               DemoField(
-                '温度',
+                l10n.sliderTemp,
                 CSlider(
                   value: _temp,
                   min: -10,
@@ -55,9 +54,9 @@ class _SliderSectionState extends State<SliderSection> {
             maxWidth: 300,
             gap: sp.sp3,
             children: [
-              DemoField('禁用', const CSlider(value: 64, disabled: true)),
+              DemoField(l10n.sliderDisabled, const CSlider(value: 64, disabled: true)),
               DemoField(
-                '无刻度',
+                l10n.sliderNoTicks,
                 CSlider(
                   value: _bare,
                   showStartTick: false,
@@ -66,8 +65,7 @@ class _SliderSectionState extends State<SliderSection> {
                 ),
               ),
               Text(
-                '悬停圆点、按下或拖动时显示数值气泡；支持方向键步进、Home/End 跳到端点；'
-                '起止刻度可分别独立隐藏。',
+                l10n.sliderNote,
                 style: TextStyle(fontSize: 12, color: context.appColors.muted),
               ),
             ],

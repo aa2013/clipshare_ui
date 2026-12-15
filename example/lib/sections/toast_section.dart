@@ -1,6 +1,7 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'common.dart';
 
 class ToastSection extends StatefulWidget {
@@ -30,32 +31,31 @@ class _ToastSectionState extends State<ToastSection> {
     void fireUndo() {
       final host = _toastPosition == 1 ? widget.top : widget.bottom;
       host.show(
-        '已删除 3 条记录',
+        l10n.toastDeletedRows,
         type: CToastType.warn,
         duration: const Duration(seconds: 15),
         key: 'toast-undo-demo',
-        actions: [CToastAction(label: '撤销',icon: Icon(Icons.add), onTap: (ctx) => ctx.dismiss())],
+        actions: [CToastAction(label: l10n.toastUndo,icon: Icon(Icons.add), onTap: (ctx) => ctx.dismiss())],
       );
     }
 
     return DemoSection(
-      title: 'Toast',
-      desc:
-          '浮于内容之上的毛玻璃胶囊，2.6s 自动消失；成功 / 失败 / 警告 / 信息'
-          '四种语义同构，落点由宿主 position 决定（底部默认 / 顶部）。'
-          '带动作的交互 toast：头部倒计时环（环内秒数，悬停暂停），'
-          '尾部挂撤销类动作，倒计时归零前点击即生效',
+      title: l10n.toastTitle,
+      desc: l10n.toastDesc,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const DemoCaption('落点'),
+              DemoCaption(l10n.toastPositionCaption),
               SizedBox(width: sp.sp3),
               CSeg.fromStrings(
                 selectedIndex: _toastPosition,
-                options: const ['底部', '顶部'],
+                options: [
+                  l10n.toastBottom,
+                  l10n.toastTop,
+                ],
                 onChanged: (i) => setState(() => _toastPosition = i),
               ),
             ],
@@ -66,27 +66,27 @@ class _ToastSectionState extends State<ToastSection> {
             runSpacing: sp.sp2,
             children: [
               CButton(
-                label: '成功',
+                label: l10n.toastSuccess,
                 tone: CButtonTone.plain,
-                onPressed: () => fire(CToastType.ok, '已同步到 3 台设备'),
+                onPressed: () => fire(CToastType.ok, l10n.toastSynced),
               ),
               CButton(
-                label: '失败',
+                label: l10n.toastFailure,
                 tone: CButtonTone.plain,
-                onPressed: () => fire(CToastType.err, '同步失败，请检查网络'),
+                onPressed: () => fire(CToastType.err, l10n.toastSyncFail),
               ),
               CButton(
-                label: '警告',
+                label: l10n.toastWarn,
                 tone: CButtonTone.plain,
-                onPressed: () => fire(CToastType.warn, '存储空间仅剩 8%'),
+                onPressed: () => fire(CToastType.warn, l10n.toastStorageLow),
               ),
               CButton(
-                label: '信息',
+                label: l10n.toastInfo,
                 tone: CButtonTone.plain,
-                onPressed: () => fire(CToastType.info, '已复制到剪贴板'),
+                onPressed: () => fire(CToastType.info, l10n.toastCopied),
               ),
               CButton(
-                label: '撤销条',
+                label: l10n.toastUndoBar,
                 tone: CButtonTone.plain,
                 onPressed: fireUndo,
               ),

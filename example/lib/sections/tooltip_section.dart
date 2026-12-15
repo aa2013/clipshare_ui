@@ -1,6 +1,7 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'common.dart';
 
 class TooltipSection extends StatelessWidget {
@@ -19,10 +20,8 @@ class TooltipSection extends StatelessWidget {
     );
 
     return DemoSection(
-      title: '文字提示',
-      desc:
-          'hover / 聚焦显示，内容只读（pointer-events: none）；'
-          '支持上下左右四个方向，空间不足自动翻转，背景为毛玻璃',
+      title: l10n.tooltipTitle,
+      desc: l10n.tooltipDesc,
       child: Column(
         children: [
           Padding(
@@ -32,16 +31,16 @@ class TooltipSection extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    cell('上方提示', CTooltipPlacement.above),
-                    cell('右侧提示', CTooltipPlacement.right),
+                    cell(l10n.tooltipAbove, CTooltipPlacement.above),
+                    cell(l10n.tooltipRight, CTooltipPlacement.right),
                   ],
                 ),
                 SizedBox(height: sp.sp8),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    cell('下方提示', CTooltipPlacement.below),
-                    cell('左侧提示', CTooltipPlacement.left),
+                    cell(l10n.tooltipBelow, CTooltipPlacement.below),
+                    cell(l10n.tooltipLeft, CTooltipPlacement.left),
                   ],
                 ),
               ],
@@ -67,7 +66,7 @@ class TooltipSection extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '毛玻璃提示',
+                          l10n.tooltipGlass,
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -75,7 +74,7 @@ class TooltipSection extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          '支持插槽自定义内容，但不接收交互',
+                          l10n.tooltipSlotDesc,
                           style: TextStyle(
                             fontSize: 12,
                             color: context.appColors.ink2,
@@ -85,9 +84,9 @@ class TooltipSection extends StatelessWidget {
                     ),
                   ],
                 ),
-                message: '毛玻璃提示',
+                message: l10n.tooltipGlass,
                 child: CButton(
-                  label: '富内容',
+                  label: l10n.tooltipRich,
                   tone: CButtonTone.plain,
                   onPressed: () {},
                 ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'common.dart';
 
 class XferSection extends StatefulWidget {
@@ -56,11 +57,27 @@ class _XferSectionState extends State<XferSection> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+                    Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(name, style: TextStyle(fontSize: 13, color: colors.ink)),
-              Text(from, style: TextStyle(fontSize: 13, color: colors.muted)),
+              Expanded(
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: colors.ink),
+                ),
+              ),
+              SizedBox(width: sp.sp2),
+              Expanded(
+                child: Text(
+                  from,
+                  textAlign: TextAlign.end,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: colors.muted),
+                ),
+              ),
             ],
           ),
           SizedBox(height: sp.sp1),
@@ -70,27 +87,27 @@ class _XferSectionState extends State<XferSection> {
     }
 
     return DemoSection(
-      title: '传输进度',
-      desc: '双层进度条自动演示：品牌色填充层以 clip-path 反色文本，两层文本位置一致',
+      title: l10n.xferTitle,
+      desc: l10n.xferDesc,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             bar(
-              name: '季度汇报.pptx',
-              from: '来自 Kite 的 MacBook',
+              name: l10n.xferFileA,
+              from: l10n.xferFromKite,
               value: _xferA,
               left: '18.4 MB',
-              right: '剩余 9s',
+              right: l10n.xferRemainSeconds('9'),
             ),
             SizedBox(height: sp.sp3),
             bar(
-              name: '素材包-图标.zip',
-              from: '来自 工作台主机',
+              name: l10n.xferFileB,
+              from: l10n.xferFromWorkstation,
               value: _xferB,
               left: '64.1 MB',
-              right: '剩余 48s',
+              right: l10n.xferRemainSeconds('48'),
             ),
           ],
         ),

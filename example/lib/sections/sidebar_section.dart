@@ -1,6 +1,7 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'common.dart';
 
 class SidebarSection extends StatelessWidget {
@@ -10,10 +11,8 @@ class SidebarSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final sp = context.cSpacings;
     return DemoSection(
-      title: '侧栏',
-      desc:
-          '可折叠侧栏壳：只负责 240 ↔ 64 的宽度过渡与状态下发，'
-          '每个条目用 collapsed / expanded 两套插槽自定义 UI；折叠态 hover 在右侧浮出毛玻璃标签',
+      title: l10n.sidebarTitle,
+      desc: l10n.sidebarDesc,
       child: Wrap(
         spacing: sp.sp8,
         runSpacing: sp.sp4,
@@ -149,7 +148,7 @@ class _SidebarDemoState extends State<_SidebarDemo> {
             CIconButton(
               size: CIconButtonSize.sm,
               icon: const Icon(Icons.chevron_left),
-              tooltip: '折叠侧栏',
+              tooltip: l10n.sidebarColapseTooltip,
               onPressed: () => setState(() => _collapsed = true),
             ),
           ],
@@ -160,7 +159,11 @@ class _SidebarDemoState extends State<_SidebarDemo> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        DemoCaption(_collapsed ? '折叠态' : '展开态'),
+        DemoCaption(
+          _collapsed
+              ? l10n.sidebarColapsedCaption
+              : l10n.sidebarExpandedCaption,
+        ),
         SizedBox(height: sp.sp2),
         SizedBox(
           height: 340,
@@ -174,23 +177,23 @@ class _SidebarDemoState extends State<_SidebarDemo> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _collapsed
-                    ? railButton(Icons.history, 'history', '历史')
-                    : navButton(Icons.history, '历史', 'history'),
+                    ? railButton(Icons.history, 'history', l10n.commonHistory)
+                    : navButton(Icons.history, l10n.commonHistory, 'history'),
                 const SizedBox(height: 2),
                 _collapsed
-                    ? railButton(Icons.devices, 'devices', '设备')
-                    : navButton(Icons.devices, '设备', 'devices'),
+                    ? railButton(Icons.devices, 'devices', l10n.commonDevices)
+                    : navButton(Icons.devices, l10n.commonDevices, 'devices'),
                 const SizedBox(height: 2),
                 _collapsed
-                    ? railButton(Icons.rule, 'rules', '规则')
-                    : navButton(Icons.rule, '规则', 'rules'),
+                    ? railButton(Icons.rule, 'rules', l10n.commonRules)
+                    : navButton(Icons.rule, l10n.commonRules, 'rules'),
               ],
             ),
             footer: Padding(
               padding: EdgeInsets.only(bottom: sp.sp2),
               child: _collapsed
-                  ? railButton(Icons.settings, 'settings', '设置')
-                  : navButton(Icons.settings, '设置', 'settings'),
+                  ? railButton(Icons.settings, 'settings', l10n.commonSettings)
+                  : navButton(Icons.settings, l10n.commonSettings, 'settings'),
             ),
           ),
         ),

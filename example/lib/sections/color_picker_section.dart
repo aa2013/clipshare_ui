@@ -1,6 +1,7 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'common.dart';
 
 class ColorPickerSection extends StatefulWidget {
@@ -22,26 +23,26 @@ class _ColorPickerSectionState extends State<ColorPickerSection> {
 
     Widget pickRow({bool alignEnd = false}) {
       final toneLabel = switch (_colorTone) {
-        'info' => '蓝色',
-        'success' => '绿色',
-        'warning' => '黄色',
-        'danger' => '红色',
-        _ => '品牌色',
+        'info' => l10n.colorBlue,
+        'success' => l10n.colorGreen,
+        'warning' => l10n.colorYellow,
+        'danger' => l10n.colorRed,
+        _ => l10n.colorBrand,
       };
-      final current = _customColor != null ? '自定义' : toneLabel;
+      final current = _customColor != null ? l10n.colorCustom : toneLabel;
 
       final picker = CColorPicker(
         value: _colorTone,
         customColor: _customColor,
-        customLabel: '自定义',
+        customLabel: l10n.colorCustom,
         customFallback: colors.brandFill,
         alignEnd: alignEnd,
         options: [
-          CColorOption(value: 'info', color: colors.info, label: '蓝色'),
-          CColorOption(value: 'success', color: colors.success, label: '绿色'),
-          CColorOption(value: 'warning', color: colors.warning, label: '黄色'),
-          CColorOption(value: 'danger', color: colors.danger, label: '红色'),
-          CColorOption(value: 'brand', color: colors.brandFill, label: '品牌色'),
+          CColorOption(value: 'info', color: colors.info, label: l10n.colorBlue),
+          CColorOption(value: 'success', color: colors.success, label: l10n.colorGreen),
+          CColorOption(value: 'warning', color: colors.warning, label: l10n.colorYellow),
+          CColorOption(value: 'danger', color: colors.danger, label: l10n.colorRed),
+          CColorOption(value: 'brand', color: colors.brandFill, label: l10n.colorBrand),
         ],
         onChanged: (v) => setState(() {
           _colorTone = v;
@@ -62,7 +63,7 @@ class _ColorPickerSectionState extends State<ColorPickerSection> {
                 children: [
                   Expanded(
                     child: Text(
-                      '工作',
+                      l10n.colorWork,
                       textAlign: TextAlign.right,
                       style: TextStyle(fontSize: 13, color: colors.ink),
                     ),
@@ -75,10 +76,10 @@ class _ColorPickerSectionState extends State<ColorPickerSection> {
                 children: [
                   picker,
                   SizedBox(width: sp.sp2),
-                  Text('工作', style: TextStyle(fontSize: 13, color: colors.ink)),
+                  Text(l10n.colorWork, style: TextStyle(fontSize: 13, color: colors.ink)),
                   const Spacer(),
                   Text(
-                    '当前：$current',
+                    l10n.commonCurrent(current),
                     style: TextStyle(fontSize: 12, color: colors.muted),
                   ),
                 ],
@@ -87,11 +88,8 @@ class _ColorPickerSectionState extends State<ColorPickerSection> {
     }
 
     return DemoSection(
-      title: '色块选择',
-      desc:
-          '色块触发，点开为预置色 + 自定义入口；自定义展开为补充色板，'
-          '末尾的取色键打开取色面板（饱和度/明度方块 + 竖向色相条 + HEX/RGB/HSL），'
-          '选色即时回传，点击外部、Esc 或滚动收起',
+      title: l10n.colorTitle,
+      desc: l10n.colorDesc,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -103,7 +101,7 @@ class _ColorPickerSectionState extends State<ColorPickerSection> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const DemoCaption('行内触发'),
+                  DemoCaption(l10n.colorInlineCaption),
                   SizedBox(height: sp.sp2),
                   SizedBox(width: 300, child: pickRow()),
                 ],
@@ -111,7 +109,7 @@ class _ColorPickerSectionState extends State<ColorPickerSection> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const DemoCaption('贴右边界'),
+                  DemoCaption(l10n.colorEdgeCaption),
                   SizedBox(height: sp.sp2),
                   pickRow(alignEnd: true),
                 ],
@@ -120,9 +118,7 @@ class _ColorPickerSectionState extends State<ColorPickerSection> {
           ),
           SizedBox(height: sp.sp3),
           Text(
-            '两个触发器共享同一选中值：任一处改色另一处立即同步；'
-            '自定义色非空时优先于预置色，取色键不受补充色板限制，'
-            '可输入 #RRGGBB 精确取色。',
+            l10n.colorNote,
             style: TextStyle(fontSize: 12, color: colors.muted),
           ),
         ],

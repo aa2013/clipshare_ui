@@ -1,6 +1,7 @@
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'common.dart';
 
 class FoldSection extends StatefulWidget {
@@ -32,10 +33,8 @@ class _FoldSectionState extends State<FoldSection> {
     );
 
     return DemoSection(
-      title: '折叠面板',
-      desc:
-          '标题行整行可点，尾部可放附加动作；内容区用 grid 0fr ↔ 1fr 过渡高度，'
-          '箭头 90° 旋转表示展开态，水波纹与全站一致',
+      title: l10n.foldTitle,
+      desc: l10n.foldDesc,
       child: Wrap(
         spacing: sp.sp6,
         runSpacing: sp.sp4,
@@ -46,35 +45,35 @@ class _FoldSectionState extends State<FoldSection> {
               CFold(
                 open: _quickOpen,
                 onChanged: (v) => setState(() => _quickOpen = v),
-                title: '快捷栏',
+                title: l10n.foldQuickBar,
                 icon: const Icon(Icons.bolt),
                 action: CIconButton(
                   size: CIconButtonSize.sm,
                   icon: const Icon(Icons.tune),
-                  tooltip: '管理快捷栏',
+                  tooltip: l10n.foldManageQuickBar,
                   onPressed: () =>
-                      widget.toast.show('管理快捷栏', type: CToastType.ok),
+                      widget.toast.show(l10n.foldManageQuickBar, type: CToastType.ok),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.only(top: 2, bottom: 4),
                   child: Column(
                     children: [
                       CSwatchRow(
-                        label: '全部',
+                        label: l10n.commonAll,
                         color: colors.brandFill,
                         ripple: true,
                         onTap: () {},
                       ),
                       const SizedBox(height: 2),
                       CSwatchRow(
-                        label: '工作',
+                        label: l10n.commonWork,
                         color: colors.info,
                         ripple: true,
                         onTap: () {},
                       ),
                       const SizedBox(height: 2),
                       CSwatchRow(
-                        label: '链接',
+                        label: l10n.commonLink,
                         color: colors.success,
                         ripple: true,
                         onTap: () {},
@@ -91,14 +90,14 @@ class _FoldSectionState extends State<FoldSection> {
               CFold(
                 open: _filterOpen,
                 onChanged: (v) => setState(() => _filterOpen = v),
-                title: '筛选条件',
+                title: l10n.foldFilters,
                 icon: const Icon(Icons.filter_alt),
                 child: Column(
                   children: [
-                    for (final pair in const [
-                      ('时间范围', '近 7 天'),
-                      ('来源设备', '3 台在线'),
-                      ('标签', '工作 · 链接'),
+                    for (final pair in [
+                      (l10n.foldTimeRange, l10n.foldLast7Days),
+                      (l10n.foldSourceDevice, l10n.foldOnline3),
+                      (l10n.foldTags, l10n.foldWorkLink),
                     ])
                       Container(
                         height: 32,
