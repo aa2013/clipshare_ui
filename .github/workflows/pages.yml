@@ -1,0 +1,63 @@
+# 构建 example 的 Flutter Web 演示站并发布到 GitHub Pages
+name: Deploy example to GitHub Pages
+
+on:
+  # 支持 push 触发与手动触发
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'example/lib/**'
+      - 'example/pubspec.yaml'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同一时间只允许一个 Pages 部署，取消排队中的旧部署
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # 页面部署在仓库子路径下，必须告知 Flutter 实际的 base href
+      - name: Read base href
+        id: base
+        run: echo "href=/${GITHUB_REPOSITORY#*/}/" >> "$GITHUB_OUTPUT"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # 与库要求保持一致（pubspec environment flutter >=3.50.3）
+          flutter-version: 3.50.3
+          cache: true
+
+      - name: Build example web
+        working-directory: example
+        run: flutter build web --release --base-href "${{ steps.base.outputs.href }}"
+
+      # GitHub Pages 要求产物根目录有 404.html；未提供则用 index.html 兜底
+      - name: Add 404 fallback
+        run: cp example/build/web/index.html example/build/web/404.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: example/build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
