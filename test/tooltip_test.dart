@@ -14,6 +14,18 @@ Widget _wrap(Widget child) {
   );
 }
 
+/// 悬停到唯一提示目标并推进到浮层可见。
+/// Hover the only tooltip target and advance until the panel is visible.
+Future<void> _openTips(WidgetTester tester) async {
+  final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await gesture.addPointer(location: Offset.zero);
+  addTearDown(gesture.removePointer);
+  await tester.pump();
+  await gesture.moveTo(tester.getCenter(find.byType(CTooltip)));
+  await tester.pump(const Duration(milliseconds: 200));
+  await tester.pump();
+}
+
 void main() {
   testWidgets('悬停显示提示，移出后隐藏', (tester) async {
     // Hover shows the panel, leaving hides it.
@@ -137,5 +149,117 @@ void main() {
       expect(find.byType(CGlassSurface), findsNothing);
       await gesture.removePointer();
     }
+  });
+
+  testWidgets('靠左边缘时水平贴边且不溢出', (tester) async {
+    // Pins the panel to the left edge inset when anchored at the left edge.
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CTheme.light(material: const CMaterialConfig(useBlur: false)),
+        home: const Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: Padding(
+              padding: EdgeInsets.only(left: 16),
+              child: CTooltip(
+                message: 'tip',
+                child: SizedBox(width: 8, height: 8),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await _openTips(tester);
+    final rect = tester.getRect(find.byType(CGlassSurface));
+    expect(rect.left, closeTo(8.0, 0.01));
+    expect(rect.right, lessThanOrEqualTo(800.0 - 8.0 + 0.01));
+  });
+
+  testWidgets('靠右边缘时水平贴边且不溢出', (tester) async {
+    // Pins the panel to the right edge inset when anchored at the right edge.
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CTheme.light(material: const CMaterialConfig(useBlur: false)),
+        home: const Scaffold(
+          body: Align(
+            alignment: Alignment.topRight,
+            child: Padding(
+              padding: EdgeInsets.only(right: 16),
+              child: CTooltip(
+                message: 'tip',
+                child: SizedBox(width: 8, height: 8),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await _openTips(tester);
+    final rect = tester.getRect(find.byType(CGlassSurface));
+    expect(rect.left, greaterThanOrEqualTo(8.0));
+    expect(rect.right, closeTo(800.0 - 8.0, 0.01));
+  });
+
+  testWidgets('文案超出可用宽度时换行并贴边', (tester) async {
+    // Wraps the message when it exceeds the available viewport width.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 640);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CTheme.light(material: const CMaterialConfig(useBlur: false)),
+        home: const Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: Padding(
+              padding: EdgeInsets.only(left: 16),
+              child: CTooltip(
+                message:
+                    'this is a very long tooltip message that cannot fit on one line in a narrow viewport',
+                child: SizedBox(width: 8, height: 8),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await _openTips(tester);
+    final rect = tester.getRect(find.byType(CGlassSurface));
+    expect(rect.left, greaterThanOrEqualTo(8.0));
+    expect(rect.right, lessThanOrEqualTo(360.0 - 8.0 + 0.01));
+    expect(rect.height, greaterThan(30.0));
+  });
+
+  testWidgets('左右放置靠底边时垂直贴边', (tester) async {
+    // Clamps the cross axis when side placements sit near the bottom edge.
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CTheme.light(material: const CMaterialConfig(useBlur: false)),
+        home: const Scaffold(
+          body: Align(
+            alignment: Alignment.bottomRight,
+            child: Padding(
+              padding: EdgeInsets.only(right: 16, bottom: 4),
+              child: CTooltip(
+                message: 'tip',
+                placement: CTooltipPlacement.left,
+                child: SizedBox(width: 8, height: 8),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await _openTips(tester);
+    final rect = tester.getRect(find.byType(CGlassSurface));
+    expect(rect.top, greaterThanOrEqualTo(8.0));
+    expect(rect.bottom, lessThanOrEqualTo(600.0 - 8.0 + 0.01));
   });
 }

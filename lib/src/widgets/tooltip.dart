@@ -54,6 +54,10 @@ class _CTooltipState extends State<CTooltip> {
   Timer? _timer;
   late CTooltipPlacement _placement;
 
+  /// 浮层位置相对默认居中锚点的视口内修正量。
+  /// Viewport correction applied to the default centered anchor.
+  var _edgeShift = Offset.zero;
+
   /// 首次布局完成并确定最终方位前保持透明，避免默认方位先闪一帧。
   /// Stay transparent until the first layout resolves the final placement, avoiding a one-frame flash.
   var _ready = false;
@@ -73,6 +77,7 @@ class _CTooltipState extends State<CTooltip> {
       return;
     }
     _placement = widget.placement;
+    _edgeShift = Offset.zero;
     _ready = false;
     _timer = Timer(widget.waitDuration, () {
       if (!mounted || _entry != null) {
@@ -140,7 +145,7 @@ class _CTooltipState extends State<CTooltip> {
       return;
     }
     final origin = box.localToGlobal(Offset.zero);
-    final screen = MediaQuery.sizeOf(context);
+    final screen = MediaQuery.sizeOf(tipKey.currentContext ?? context);
     final room = (
       above: origin.dy,
       below: screen.height - origin.dy - box.size.height,
@@ -171,15 +176,52 @@ class _CTooltipState extends State<CTooltip> {
             ? CTooltipPlacement.left
             : _placement,
     };
+    // 先按最终方位求默认居中位置，再把两轴贴边夹进屏幕。
+    // Resolve the default centered anchor for the final placement, then clamp both axes into the screen.
+    final centerX = origin.dx + box.size.width / 2;
+    final centerY = origin.dy + box.size.height / 2;
+    final desired = switch (flipped) {
+      CTooltipPlacement.above => Offset(
+        centerX - tip.size.width / 2,
+        origin.dy - _gap - tip.size.height,
+      ),
+      CTooltipPlacement.below => Offset(
+        centerX - tip.size.width / 2,
+        origin.dy + box.size.height + _gap,
+      ),
+      CTooltipPlacement.left => Offset(
+        origin.dx - _gap - tip.size.width,
+        centerY - tip.size.height / 2,
+      ),
+      CTooltipPlacement.right => Offset(
+        origin.dx + box.size.width + _gap,
+        centerY - tip.size.height / 2,
+      ),
+    };
+    final edgeShift = Offset(
+      _clampAxis(desired.dx, tip.size.width, screen.width) - desired.dx,
+      _clampAxis(desired.dy, tip.size.height, screen.height) - desired.dy,
+    );
     final reveal = !_ready;
-    if (flipped == _placement && !reveal) {
+    if (flipped == _placement && edgeShift == _edgeShift && !reveal) {
       return;
     }
     setState(() {
       _placement = flipped;
+      _edgeShift = edgeShift;
       _ready = true;
     });
     _entry?.markNeedsBuild();
+  }
+
+  /// 将单轴坐标夹进屏幕边距内，面板超出屏幕时贴起始边。
+  /// Clamp one axis into the screen edge margin; pin to the leading edge when the panel exceeds the screen.
+  static double _clampAxis(double desired, double extent, double viewport) {
+    final max = viewport - extent - _edge;
+    if (max <= _edge) {
+      return _edge;
+    }
+    return desired.clamp(_edge, max).toDouble();
   }
 
   Widget _buildPanel(BuildContext overlayContext, GlobalKey tipKey) {
@@ -187,6 +229,10 @@ class _CTooltipState extends State<CTooltip> {
     final radii = overlayContext.cRadii;
     final shadows = overlayContext.cShadows;
     final sp = overlayContext.cSpacings;
+    final viewportWidth = MediaQuery.sizeOf(overlayContext).width;
+    final maxPanelWidth = (viewportWidth - _edge * 2)
+        .clamp(0.0, double.infinity)
+        .toDouble();
 
     final (target, follower, offset) = switch (_placement) {
       CTooltipPlacement.above => (
@@ -229,26 +275,29 @@ class _CTooltipState extends State<CTooltip> {
               link: _link,
               targetAnchor: target,
               followerAnchor: follower,
-              offset: offset,
+              offset: offset + _edgeShift,
               showWhenUnlinked: false,
               child: Material(
                 type: MaterialType.transparency,
-                child: CGlassSurface(
-                  key: tipKey,
-                  small: true,
-                  borderRadius: radii.borderMd,
-                  boxShadow: shadows.pop,
-                  padding: EdgeInsets.symmetric(horizontal: sp.sp3, vertical: 6),
-                  child:
-                      widget.rich ??
-                      Text(
-                        widget.message ?? '',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: colors.ink,
-                          height: 1.35,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: maxPanelWidth),
+                  child: CGlassSurface(
+                    key: tipKey,
+                    small: true,
+                    borderRadius: radii.borderMd,
+                    boxShadow: shadows.pop,
+                    padding: EdgeInsets.symmetric(horizontal: sp.sp3, vertical: 6),
+                    child:
+                        widget.rich ??
+                        Text(
+                          widget.message ?? '',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colors.ink,
+                            height: 1.35,
+                          ),
                         ),
-                      ),
+                  ),
                 ),
               ),
             ),
