@@ -29,9 +29,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get toggleDark => '暗色';
 
   @override
-  String get languageSwitch => 'English';
-
-  @override
   String get commonOpen => '打开';
 
   @override

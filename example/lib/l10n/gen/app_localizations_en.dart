@@ -29,9 +29,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toggleDark => 'Dark';
 
   @override
-  String get languageSwitch => '中文';
-
-  @override
   String get commonOpen => 'Open';
 
   @override

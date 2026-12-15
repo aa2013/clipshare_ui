@@ -131,12 +131,6 @@ abstract class AppLocalizations {
   /// **'Dark'**
   String get toggleDark;
 
-  /// No description provided for @languageSwitch.
-  ///
-  /// In en, this message translates to:
-  /// **'中文'**
-  String get languageSwitch;
-
   /// No description provided for @commonOpen.
   ///
   /// In en, this message translates to:

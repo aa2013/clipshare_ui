@@ -65,10 +65,9 @@ class _ClipShareUiExampleAppState extends State<ClipShareUiExampleApp> {
       darkTheme: CTheme.fromConfig(brightness: Brightness.dark, config: config),
       home: _ComponentsPage(
         themeMode: _themeMode,
-        onToggleLanguage: () {
-          setState(() {
-            _locale = Locale(_locale.languageCode == 'zh' ? 'en' : 'zh');
-          });
+        locale: _locale,
+        onLanguageChanged: (locale) {
+          setState(() => _locale = locale);
         },
         onToggleTheme: () {
           setState(() {
@@ -91,14 +90,16 @@ class _ClipShareUiExampleAppState extends State<ClipShareUiExampleApp> {
 class _ComponentsPage extends StatefulWidget {
   const _ComponentsPage({
     required this.themeMode,
-    required this.onToggleLanguage,
+    required this.locale,
+    required this.onLanguageChanged,
     required this.onToggleTheme,
     required this.onToggleGlass,
     required this.onToggleGradient,
   });
 
   final ThemeMode themeMode;
-  final VoidCallback onToggleLanguage;
+  final Locale locale;
+  final ValueChanged<Locale> onLanguageChanged;
   final VoidCallback onToggleTheme;
   final VoidCallback onToggleGlass;
   final VoidCallback onToggleGradient;
@@ -242,7 +243,8 @@ class _ComponentsPageState extends State<_ComponentsPage> {
                   child: _ExampleHeader(
                     float: _headerFloat,
                     themeMode: widget.themeMode,
-                    onToggleLanguage: widget.onToggleLanguage,
+                    locale: widget.locale,
+                    onLanguageChanged: widget.onLanguageChanged,
                     onToggleTheme: widget.onToggleTheme,
                     onToggleGlass: widget.onToggleGlass,
                     onToggleGradient: widget.onToggleGradient,
@@ -270,7 +272,8 @@ class _ExampleHeader extends StatelessWidget {
   const _ExampleHeader({
     required this.float,
     required this.themeMode,
-    required this.onToggleLanguage,
+    required this.locale,
+    required this.onLanguageChanged,
     required this.onToggleTheme,
     required this.onToggleGlass,
     required this.onToggleGradient,
@@ -278,7 +281,8 @@ class _ExampleHeader extends StatelessWidget {
 
   final ValueListenable<double> float;
   final ThemeMode themeMode;
-  final VoidCallback onToggleLanguage;
+  final Locale locale;
+  final ValueChanged<Locale> onLanguageChanged;
   final VoidCallback onToggleTheme;
   final VoidCallback onToggleGlass;
   final VoidCallback onToggleGradient;
@@ -389,12 +393,15 @@ class _ExampleHeader extends StatelessWidget {
                     onPressed: onToggleTheme,
                   ),
                   SizedBox(width: sp.sp2),
-                  CButton(
-                    size: CButtonSize.md,
-                    tone: CButtonTone.plain,
-                    leading: const Icon(Icons.translate),
-                    label: l10n.languageSwitch,
-                    onPressed: onToggleLanguage,
+                  CSelect<String>(
+                    value: locale.languageCode,
+                    options: const [
+                      CSelectOption(value: 'zh', label: '中文'),
+                      CSelectOption(value: 'en', label: 'English'),
+                    ],
+                    onChanged: (code) {
+                      onLanguageChanged(Locale(code));
+                    },
                   ),
                 ],
               ),
