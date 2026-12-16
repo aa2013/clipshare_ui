@@ -7,6 +7,8 @@
 
 ClipShare UI is the pure Flutter design system and business-agnostic component package used by ClipShare. Design tokens live in `ThemeExtension`s; the package ships light/dark theme presets, unified material-effect toggles with runtime tuning, and a component set aligned with the `clipshare-design` prototype.
 
+[Preview Pages](https://aa2013.github.io/clipshare_ui/)
+
 ## Features
 
 - **Token layer**: `AppColors`, `CRadii`, `CSpacings`, `CControlSizes`, `CShadows`, `CMotion`, `CMaterialConfig`, and `CTextTheme` are registered through `ThemeExtension`s with light/dark switching and interpolation.

@@ -7,6 +7,8 @@
 
 ClipShare UI 是 ClipShare 使用的纯 Flutter 设计系统与无业务组件库。它以 `ThemeExtension` 承载设计 token，提供亮暗主题预设、统一的材质效果开关与运行时调色，并实现了一套与 `clipshare-design` 原型对齐的组件。
 
+[Preview Pages](https://aa2013.github.io/clipshare_ui/)
+
 ## 特性
 
 - **主题 token 层**：`AppColors`、`CRadii`、`CSpacings`、`CControlSizes`、`CShadows`、`CMotion`、`CMaterialConfig`、`CTextTheme` 均经由 `ThemeExtension` 注册，支持亮暗切换与插值。
