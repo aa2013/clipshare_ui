@@ -19,8 +19,10 @@ class CControlSizes {
     _ => const CControlSizes._(false),
   };
 
+  double get iconButtonXs => touch ? 32 : 24;
   double get iconButtonSm => touch ? 44 : 28;
   double get iconButtonMd => touch ? 48 : 32;
+  double get iconXs => touch ? 16 : 14;
   double get iconSm => touch ? 22 : 16;
   double get iconMd => touch ? 24 : 20;
   double get appBarHeight => touch ? 52 : 44;

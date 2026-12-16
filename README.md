@@ -312,7 +312,7 @@ CThemeTuner(
 | 组件 | 说明 | 关键参数 |
 | --- | --- | --- |
 | `CButton` | 文本式按钮，带波纹 | `label` / `child`、`leading`、`trailing`、`onPressed`（null 为禁用）、`size`（`CButtonSize.sm/md/lg`）、`tone`（`CButtonTone.brand/plain/danger`）、`hoverColor`、`block` |
-| `CIconButton` | 纯图标按钮 | `icon`、`onPressed`、`selected`、`size`（`CIconButtonSize.sm/md`）、`tone`、`tooltip`、`iconSize`、`color`、`hoverColor`、`mouseCursor` |
+| `CIconButton` | 纯图标按钮 | `icon`、`onPressed`、`selected`、`size`（`CIconButtonSize.xs/sm/md`）、`tone`、`tooltip`、`iconSize`、`color`、`hoverColor`、`mouseCursor` |
 | `CChip` | 可选/可删标签 chip | `label` / `child`、`leading`、`trailing`、`selected`、`onTap`、`backgroundColor`、`selectedBackgroundColor`、`borderRadius`、`padding`、`onDeleted`、`deleteIcon`、`deleteButtonTooltipMessage` |
 | `CChipRow` / `CChipRowItem` | 横向滚动单选 chip 行 | `items`、`selectedKey`、`onChanged`、`padding`、`chipPadding`、`chipBackgroundColor`、`chipBorderRadius`、`fadeExtent` |
 | `CSeg` | 带滑动指示块的分段控件/页签栏；`CSeg.fromStrings` 构造字符串项 | `selectedIndex`、`options`（任意 Widget）、`onChanged`、`tabs`、`disabled`、`stretch` |

@@ -312,7 +312,7 @@ CThemeTuner(
 | Component | Description | Key parameters |
 | --- | --- | --- |
 | `CButton` | Text-style button with ripple | `label` / `child`, `leading`, `trailing`, `onPressed` (null disables), `size` (`CButtonSize.sm/md/lg`), `tone` (`CButtonTone.brand/plain/danger`), `hoverColor`, `block` |
-| `CIconButton` | Icon-only button | `icon`, `onPressed`, `selected`, `size` (`CIconButtonSize.sm/md`), `tone`, `tooltip`, `iconSize`, `color`, `hoverColor`, `mouseCursor` |
+| `CIconButton` | Icon-only button | `icon`, `onPressed`, `selected`, `size` (`CIconButtonSize.xs/sm/md`), `tone`, `tooltip`, `iconSize`, `color`, `hoverColor`, `mouseCursor` |
 | `CChip` | Selectable/deletable tag chip | `label` / `child`, `leading`, `trailing`, `selected`, `onTap`, `backgroundColor`, `selectedBackgroundColor`, `borderRadius`, `padding`, `onDeleted`, `deleteIcon`, `deleteButtonTooltipMessage` |
 | `CChipRow` / `CChipRowItem` | Horizontally scrolling single-select chip row | `items`, `selectedKey`, `onChanged`, `padding`, `chipPadding`, `chipBackgroundColor`, `chipBorderRadius`, `fadeExtent` |
 | `CSeg` | Segmented control/tab bar with sliding indicator; `CSeg.fromStrings` builds string options | `selectedIndex`, `options` (any widget), `onChanged`, `tabs`, `disabled`, `stretch` |

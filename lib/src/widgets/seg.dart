@@ -129,38 +129,43 @@ class _CSegState extends State<CSeg> {
       decoration: widget.tabs
           ? null
           : BoxDecoration(color: colors.surface2, borderRadius: radii.borderMd),
-      child: Stack(
-        children: [
-          if (_hasLayout)
-            AnimatedPositioned(
-              duration: _animateThumb ? motion.indicator : Duration.zero,
-              curve: motion.ease,
-              left: _thumbLeft - (widget.tabs ? 0 : 2),
-              top: 0,
-              bottom: 0,
-              width: _thumbWidth,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: thumbColor,
-                    borderRadius: thumbRadius,
+      // 选项内容高度可能不同（如内嵌图标按钮）：统一拉伸到最高项，指示块才与条目重合。
+      // Option contents may differ in height (e.g. embedded icon buttons): stretch all items to the tallest one so the indicator matches its segment.
+      child: IntrinsicHeight(
+        child: Stack(
+          children: [
+            if (_hasLayout)
+              AnimatedPositioned(
+                duration: _animateThumb ? motion.indicator : Duration.zero,
+                curve: motion.ease,
+                left: _thumbLeft - (widget.tabs ? 0 : 2),
+                top: 0,
+                bottom: 0,
+                width: _thumbWidth,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: thumbColor,
+                      borderRadius: thumbRadius,
+                    ),
                   ),
                 ),
               ),
-            ),
-          Row(
-            mainAxisSize: widget.stretch ? MainAxisSize.max : MainAxisSize.min,
-            children: [
-              for (var i = 0; i < widget.options.length; i++) ...[
-                if (i > 0) SizedBox(width: widget.tabs ? sp.sp1 : 2),
-                if (widget.stretch)
-                  Expanded(child: buildItem(i))
-                else
-                  buildItem(i),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: widget.stretch ? MainAxisSize.max : MainAxisSize.min,
+              children: [
+                for (var i = 0; i < widget.options.length; i++) ...[
+                  if (i > 0) SizedBox(width: widget.tabs ? sp.sp1 : 2),
+                  if (widget.stretch)
+                    Expanded(child: buildItem(i))
+                  else
+                    buildItem(i),
+                ],
               ],
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -243,13 +248,14 @@ class _SegItemState extends State<_SegItem> {
         onTap: widget.disabled ? null : widget.onTap,
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: sp.sp3, vertical: sp.sp1),
-          child: widget.stretch
-              ? Align(
-                  alignment: Alignment.center,
-                  heightFactor: 1,
-                  child: content,
-                )
-              : content,
+          // 拉伸模式下条目高度取最高项，内容需在两轴上都收缩后居中。
+          // In stretched mode the item takes the tallest height, so the content must shrink-wrap on both axes before centering.
+          child: Align(
+            alignment: Alignment.center,
+            widthFactor: 1,
+            heightFactor: 1,
+            child: content,
+          ),
         ),
       ),
     );

@@ -88,6 +88,12 @@ class ButtonsSection extends StatelessWidget {
                 tooltip: l10n.buttonsMore,
                 onPressed: () {},
               ),
+              CIconButton(
+                size: CIconButtonSize.xs,
+                icon: const Icon(Icons.info_outline),
+                tooltip: l10n.buttonsMore,
+                onPressed: () {},
+              ),
             ],
           ),
         ],

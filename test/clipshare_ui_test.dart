@@ -711,6 +711,98 @@ void main() {
       expect(thumbSize, itemSize);
     });
 
+    testWidgets(
+      'CSeg stretches mixed-height options and keeps the indicator matched',
+      variant: TargetPlatformVariant.only(TargetPlatform.windows),
+      (tester) async {
+        await tester.pumpWidget(
+          wrap(
+            SizedBox(
+              width: 300,
+              child: CSeg(
+                stretch: true,
+                selectedIndex: 0,
+                options: [
+                  const Text('Rules'),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('Modules'),
+                      const SizedBox(width: 3),
+                      CIconButton(
+                        size: .xs,
+                        icon: const Icon(Icons.info_outline),
+                        onPressed: () {},
+                      ),
+                    ],
+                  ),
+                ],
+                onChanged: (_) {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final thumbRect = tester.getRect(
+          find.descendant(
+            of: find.byType(CSeg),
+            matching: find.byType(IgnorePointer),
+          ),
+        );
+        final rulesRect = tester.getRect(
+          find.ancestor(of: find.text('Rules'), matching: find.byType(InkWell)),
+        );
+        final modulesRect = tester.getRect(
+          find.ancestor(
+            of: find.text('Modules'),
+            matching: find.byType(InkWell),
+          ),
+        );
+
+        expect(thumbRect, rulesRect);
+        expect(rulesRect.height, modulesRect.height);
+      },
+    );
+
+    testWidgets(
+      'CIconButton xs uses compact desktop sizing',
+      variant: TargetPlatformVariant.only(TargetPlatform.windows),
+      (tester) async {
+        await tester.pumpWidget(
+          wrap(
+            CIconButton(
+              size: .xs,
+              icon: const Icon(Icons.info_outline),
+              onPressed: () {},
+            ),
+          ),
+        );
+
+        expect(tester.getSize(find.byType(CIconButton)), const Size(24, 24));
+        expect(tester.getSize(find.byIcon(Icons.info_outline)), const Size(14, 14));
+      },
+    );
+
+    testWidgets(
+      'CIconButton xs uses compact touch sizing',
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+      (tester) async {
+        await tester.pumpWidget(
+          wrap(
+            CIconButton(
+              size: .xs,
+              icon: const Icon(Icons.info_outline),
+              onPressed: () {},
+            ),
+          ),
+        );
+
+        expect(tester.getSize(find.byType(CIconButton)), const Size(32, 32));
+        expect(tester.getSize(find.byIcon(Icons.info_outline)), const Size(16, 16));
+      },
+    );
+
     testWidgets('CSwitch reverts when a synchronous change is rejected', (
       tester,
     ) async {

@@ -7,7 +7,13 @@ import 'tooltip.dart';
 
 /// 图标按钮尺寸预设。
 /// Icon button size presets.
-enum CIconButtonSize { sm, md }
+enum CIconButtonSize {
+  /// 行内密集场景（tab 内提示图标等）的紧凑盒，不保证触控最小热区。
+  /// Compact box for dense inline use (hint icons inside tabs, etc.); the touch minimum target is not guaranteed.
+  xs,
+  sm,
+  md,
+}
 
 /// 图标按钮。
 /// Icon-only button.
@@ -67,11 +73,16 @@ class _CIconButtonState extends State<CIconButton> {
     // 触控规格同时约束图标与 InkWell 命中区域。
     // Touch sizing covers both the icon and the InkWell hit area.
     final controls = context.cControls;
-    final small = widget.size == .sm;
-    final boxSize = small ? controls.iconButtonSm : controls.iconButtonMd;
-    final iconSize = widget.iconSize ?? (controls.touch
-        ? (small ? controls.iconSm : controls.iconMd)
-        : (small ? sp.iconSm : sp.iconMd));
+    final boxSize = switch (widget.size) {
+      .xs => controls.iconButtonXs,
+      .sm => controls.iconButtonSm,
+      .md => controls.iconButtonMd,
+    };
+    final iconSize = widget.iconSize ?? switch (widget.size) {
+      .xs => controls.iconXs,
+      .sm => controls.touch ? controls.iconSm : sp.iconSm,
+      .md => controls.touch ? controls.iconMd : sp.iconMd,
+    };
 
     final toneColor = widget.selected
         ? colors.brandSoftInk
