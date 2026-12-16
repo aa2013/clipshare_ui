@@ -1,3 +1,19 @@
+## 1.1.1
+
+* 新增 `CIconButtonSize.xs` 紧凑尺寸，`CControlSizes` 增加 `iconButtonXs` / `iconXs`。
+* 新增 `CTooltip` 的 `showDuration` / `exitDuration` 参数：触摸长按松手后保留显示，鼠标移出后延迟收起；长按触发仅限触摸类设备。
+* 修复 `CTooltip` 长按被取消或浮层未构建时无法收起的问题，并阻止旧浮层的测量重试。
+* 修复 `CToastHost` 重建或切换 `CToastController` 后倒计时失效的问题；`CToastController.bindTicker` 改为接收非空 ticker，并新增 `unbindTicker`。
+* 修复 `CSeg` 选项高度不一致时指示块与条目错位的问题，拉伸模式统一选项高度。
+* 修复 `CDateRangePicker` 在 `stretch` 模式下起止日期未各占一半、分隔符未居中的问题。
+---
+* Added `CIconButtonSize.xs` compact size and `CControlSizes.iconButtonXs` / `iconXs`.
+* Added `CTooltip.showDuration` and `exitDuration`: tooltips linger after touch release and delay dismissal after mouse exit; long-press triggering is limited to touch-like devices.
+* Fixed `CTooltip` not hiding when a long press is cancelled or when its overlay entry is unbuilt, and stopped stale measuring retries from an old entry.
+* Fixed toast countdown breaking after `CToastHost` remounts or swaps controllers; `CToastController.bindTicker` now takes a non-null ticker and `unbindTicker` was added.
+* Fixed `CSeg` indicator misalignment with mixed-height options; stretched mode now equalizes option heights.
+* Fixed `CDateRangePicker` stretched mode so endpoints split the width evenly and the separator is centered.
+
 ## 1.1.0
 
 * 首个正式发布版本：ClipShare 全套 UI 组件与主题系统。

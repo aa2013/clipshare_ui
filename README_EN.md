@@ -250,8 +250,8 @@ Size scale: `fs100` 12, `fs200` 13, `fs300` 14, `fs400` 16, `fs500` 20, `fs600` 
 
 | Property | Touch (Android/iOS) | Desktop |
 | --- | --- | --- |
-| `iconButtonSm` / `iconButtonMd` | 44 / 48 | 28 / 32 |
-| `iconSm` / `iconMd` | 22 / 24 | 16 / 20 |
+| `iconButtonXs` / `iconButtonSm` / `iconButtonMd` | 32 / 44 / 48 | 24 / 28 / 32 |
+| `iconXs` / `iconSm` / `iconMd` | 16 / 22 / 24 | 14 / 16 / 20 |
 | `appBarHeight` / `appBarTitle` | 52 / 16 | 44 / 14 |
 | `pickerHeight` / `pickerFont` | 44 / 14 | 32 / 13 |
 | `calendarWidth` / `calendarMaxHeight` | 340 / 440 | 296 / 372 |

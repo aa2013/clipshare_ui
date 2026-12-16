@@ -250,8 +250,8 @@ Stack(
 
 | 属性 | 触控（Android/iOS） | 桌面 |
 | --- | --- | --- |
-| `iconButtonSm` / `iconButtonMd` | 44 / 48 | 28 / 32 |
-| `iconSm` / `iconMd` | 22 / 24 | 16 / 20 |
+| `iconButtonXs` / `iconButtonSm` / `iconButtonMd` | 32 / 44 / 48 | 24 / 28 / 32 |
+| `iconXs` / `iconSm` / `iconMd` | 16 / 22 / 24 | 14 / 16 / 20 |
 | `appBarHeight` / `appBarTitle` | 52 / 16 | 44 / 14 |
 | `pickerHeight` / `pickerFont` | 44 / 14 | 32 / 13 |
 | `calendarWidth` / `calendarMaxHeight` | 340 / 440 | 296 / 372 |
