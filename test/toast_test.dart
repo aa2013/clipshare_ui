@@ -236,4 +236,47 @@ void main() {
     expect(controller.isExiting(controller.items.single.id), isFalse);
     expect(find.byType(CRingProgress), findsOneWidget);
   });
+
+  testWidgets('toast keeps counting after the host remounts with a new key', (
+    tester,
+  ) async {
+    // 旧宿主 dispose 不得解绑新宿主刚接管的 ticker。
+    // An old host's dispose must not unbind the ticker a new host already took over.
+    final controller = CToastController();
+    addTearDown(controller.dispose);
+    Widget build(String key) =>
+        _wrap(KeyedSubtree(key: ValueKey(key), child: _host(controller)));
+
+    await tester.pumpWidget(build('a'));
+    controller.show('msg', duration: const Duration(seconds: 4));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(controller.items.length, 1);
+
+    await tester.pumpWidget(build('b'));
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+
+    expect(controller.items, isEmpty);
+    expect(find.text('msg'), findsNothing);
+  });
+
+  testWidgets('toast countdown follows a swapped controller', (tester) async {
+    // ticker 回调必须转发给当前的 controller，而不是创建时绑定的旧 controller。
+    // Ticker callbacks must reach the current controller instead of the one bound at creation.
+    final first = CToastController();
+    final second = CToastController();
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+
+    await tester.pumpWidget(_wrap(_host(first)));
+    await tester.pumpWidget(_wrap(_host(second)));
+    second.show('msg', duration: const Duration(seconds: 1));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+
+    expect(second.items, isEmpty);
+    expect(find.text('msg'), findsNothing);
+  });
 }

@@ -96,6 +96,20 @@ void main() {
     expect(find.text('tip'), findsNothing);
   });
 
+  testWidgets('长按被指针取消后提示也会隐藏', (tester) async {
+    // Pointer cancellation skips onLongPressEnd, so the panel must still hide.
+    await tester.pumpWidget(_wrap(const Text('target')));
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('target')),
+    );
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 200));
+    expect(find.text('tip'), findsOneWidget);
+    await gesture.cancel();
+    await tester.pump();
+    expect(find.text('tip'), findsNothing);
+  });
+
   testWidgets('浮层外调用方可用自定义宿主显示提示', (tester) async {
     // Callers outside the Navigator overlay can resolve a custom host.
     final navigatorKey = GlobalKey<NavigatorState>();

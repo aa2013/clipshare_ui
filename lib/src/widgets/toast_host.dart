@@ -105,13 +105,22 @@ class CToastController extends ChangeNotifier {
 
   bool isExiting(String id) => _exiting.contains(id);
 
-  /// 宿主把自带的 ticker 挂上来（换控制器时传新的，卸载时传 null）。
-  /// The host mounts its ticker here; null unbinds on dispose.
-  void bindTicker(Ticker? ticker) {
+  /// 宿主把自带的 ticker 挂上来；新宿主接管时停掉旧宿主的 ticker。
+  /// The host mounts its ticker here; a new host takes over and stops the previous one.
+  void bindTicker(Ticker ticker) {
     if (identical(_ticker, ticker)) return;
     _ticker?.stop();
     _ticker = ticker;
-    if (ticker != null && _countdowns.isNotEmpty) _startTicker();
+    if (_countdowns.isNotEmpty) _startTicker();
+  }
+
+  /// 宿主卸载时只解绑自己绑定的 ticker，避免误清已被新宿主接管的 ticker。
+  /// Unbinds only the ticker this host bound, never a newer host's ticker.
+  void unbindTicker(Ticker ticker) {
+    if (!identical(_ticker, ticker)) return;
+    _ticker?.stop();
+    _ticker = null;
+    _lastElapsed = Duration.zero;
   }
 
   void show(
@@ -256,7 +265,13 @@ class _CToastHostState extends State<CToastHost>
     with SingleTickerProviderStateMixin {
   // 宿主自持 vsync：随 TickerMode 静音，页面不可见时倒计时不再占帧。
   // Host-owned vsync honours TickerMode, so hidden pages stop burning frames.
-  late final Ticker _ticker = createTicker(widget.controller._onTick);
+  late final Ticker _ticker = createTicker(_handleTick);
+
+  /// 把帧回调转发给当前 controller，控制器切换后 ticker 仍驱动新控制器。
+  /// Forwards ticks to the current controller so a swapped controller still counts down.
+  void _handleTick(Duration elapsed) {
+    widget.controller._onTick(elapsed);
+  }
 
   @override
   void initState() {
@@ -268,14 +283,14 @@ class _CToastHostState extends State<CToastHost>
   void didUpdateWidget(covariant CToastHost oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
-      oldWidget.controller.bindTicker(null);
+      oldWidget.controller.unbindTicker(_ticker);
       widget.controller.bindTicker(_ticker);
     }
   }
 
   @override
   void dispose() {
-    widget.controller.bindTicker(null);
+    widget.controller.unbindTicker(_ticker);
     _ticker.dispose();
     super.dispose();
   }

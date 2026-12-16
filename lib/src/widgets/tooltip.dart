@@ -73,7 +73,7 @@ class _CTooltipState extends State<CTooltip> {
     // Keep a single overlay per instance: hover and long-press can both fire and reuse _tipKey.
     _timer?.cancel();
     _timer = null;
-    if (_entry != null) {
+    if (_open) {
       return;
     }
     _placement = widget.placement;
@@ -103,7 +103,7 @@ class _CTooltipState extends State<CTooltip> {
       );
       _entry = entry;
       overlay.insert(entry);
-      WidgetsBinding.instance.addPostFrameCallback((_) => _flipIfNeeded(tipKey));
+      WidgetsBinding.instance.addPostFrameCallback((_) => _flipIfNeeded(tipKey, entry));
     });
   }
 
@@ -128,20 +128,24 @@ class _CTooltipState extends State<CTooltip> {
         return;
       }
       _entry = null;
-      if (entry.mounted) {
-        entry.remove();
-      }
+      // 只要 entry 仍在 Overlay 列表里就必须移除；mounted 只是当前有没有被构建，
+      // 插入后首帧前或临时卸载时移除也要真正从列表摘掉，否则会残留无法再移除的僵尸浮层。
+      // Remove whenever the entry is still listed; mounted only means it is currently built.
+      // Skipping removal before the first build or while unbuilt leaks a permanent zombie entry.
+      entry.remove();
     });
   }
 
-  void _flipIfNeeded(GlobalKey tipKey) {
-    if (!mounted || !_open) return;
+  void _flipIfNeeded(GlobalKey tipKey, OverlayEntry entry) {
+    // 旧浮层的延迟测量回调不能在新浮层出现后继续重试，否则会每帧自旋。
+    // A stale measuring callback must stop once the entry is replaced, or it spins every frame.
+    if (!mounted || !identical(_entry, entry)) return;
     final box = context.findRenderObject() as RenderBox?;
     final tip = tipKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || tip == null || !tip.hasSize) {
       // 布局尚未完成时重试，期间保持透明。
       // Retry while layout is incomplete; keep the panel transparent meanwhile.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _flipIfNeeded(tipKey));
+      WidgetsBinding.instance.addPostFrameCallback((_) => _flipIfNeeded(tipKey, entry));
       return;
     }
     final origin = box.localToGlobal(Offset.zero);
@@ -211,7 +215,7 @@ class _CTooltipState extends State<CTooltip> {
       _edgeShift = edgeShift;
       _ready = true;
     });
-    _entry?.markNeedsBuild();
+    entry.markNeedsBuild();
   }
 
   /// 将单轴坐标夹进屏幕边距内，面板超出屏幕时贴起始边。
@@ -317,6 +321,9 @@ class _CTooltipState extends State<CTooltip> {
         // Long press trigger for touch platforms without hover.
         onLongPressStart: (_) => _show(),
         onLongPressEnd: (_) => _hide(),
+        // 长按被系统手势、掌拒或窗口失焦取消时不会回调 onLongPressEnd，需单独收起提示。
+        // Pointer cancellation skips onLongPressEnd, so hide the tooltip on cancel explicitly.
+        onLongPressCancel: _hide,
         child: CompositedTransformTarget(link: _link, child: widget.child),
       ),
     );

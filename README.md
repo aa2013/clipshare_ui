@@ -373,7 +373,7 @@ CThemeTuner(
 | `CSelectionMenu` / `CSelectionAction` | 包裹可选文本，选区松手后在其上方浮出毛玻璃操作菜单；空白点击/Esc/选区消失关闭 | `actions`（`label`、`onPressed`、`icon`、`danger`、`selectAll`）、`child` |
 | `CPickerDialog` / `CPickerOption` / `CPickerGroup` | 可搜索单选/多选选择弹窗；支持扁平选项与分组折叠、可创建新项、确认异步失败保持打开 | `open`、`title`、`options` / `groups`、`selected`、`multiple`、`searchable`、`creatable`、`onCommit`（`FutureOr<bool>` = 成功） 、`onClose` 及多组文案参数 |
 | `CPickerFooter` / `CPickerField` / `CPickerFieldContent` / `CPickerFieldValue` | 选择器的碎件：底部取消/确认行、整体触发壳（底色/波纹/深一档 hover）、字段内容与带图标/空态的值 | 按下方示例组合 |
-| `CToastHost` / `CToastController` | 毛玻璃通知堆叠宿主与控制器；默认 2.6s 自动消失（`duration: Duration.zero` 常驻）；同 `key` 新条顶替旧条不叠条；带动作时头部倒计时环、悬停暂停，动作最多 2 个 | 宿主：`controller`、`alignment`、`padding`；控制器：`show(message, type, duration, key, actions)`、`dismiss(id)`、`setPaused(id, paused)`、`finalizeDismiss(id)`、`bindTicker(ticker)` |
+| `CToastHost` / `CToastController` | 毛玻璃通知堆叠宿主与控制器；默认 2.6s 自动消失（`duration: Duration.zero` 常驻）；同 `key` 新条顶替旧条不叠条；带动作时头部倒计时环、悬停暂停，动作最多 2 个 | 宿主：`controller`、`alignment`、`padding`；控制器：`show(message, type, duration, key, actions)`、`dismiss(id)`、`setPaused(id, paused)`、`finalizeDismiss(id)`、`bindTicker(ticker)`、`unbindTicker(ticker)` |
 
 `CToastController` 支持的语义类型：`CToastType.info` / `ok` / `warn` / `err`。队列中的通知项由 `CToastItem` 描述（`id`、`message`、`type`、`key`、`actions`、`remain`、`seconds`）；尾部动作通过 `CToastAction(label, icon, onTap: (ctx) => ctx.dismiss())` 声明，`ctx` 为 `CToastActionContext`，其 `dismiss()` 用于关闭当前通知。
 
