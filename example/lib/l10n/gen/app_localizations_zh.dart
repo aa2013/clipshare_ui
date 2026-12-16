@@ -804,7 +804,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tooltipDesc =>
-      'hover / 聚焦显示，内容只读（pointer-events: none）；支持上下左右四个方向，空间不足自动翻转，背景为毛玻璃';
+      'hover / 触摸长按显示，内容只读（pointer-events: none）；松手与移出后延迟收起；支持上下左右四个方向，空间不足自动翻转，背景为毛玻璃';
 
   @override
   String get tooltipAbove => '上方提示';

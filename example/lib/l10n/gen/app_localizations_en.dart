@@ -817,7 +817,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tooltipDesc =>
-      'Shows on hover / focus; content is read-only (pointer-events: none); supports above, below, left and right with auto-flip, on a glass backdrop';
+      'Shows on hover / touch long press; content is read-only (pointer-events: none); lingers briefly after release or exit; supports above, below, left and right with auto-flip, on a glass backdrop';
 
   @override
   String get tooltipAbove => 'Tooltip Above';

@@ -27,8 +27,8 @@ Future<void> _openTips(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('悬停显示提示，移出后隐藏', (tester) async {
-    // Hover shows the panel, leaving hides it.
+  testWidgets('悬停显示提示，移出后延迟隐藏', (tester) async {
+    // Hover shows the panel; leaving lingers for the exit duration before hiding.
     await tester.pumpWidget(_wrap(const Text('target')));
 
     final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -51,6 +51,13 @@ void main() {
     );
 
     await gesture.moveTo(const Offset(600, 600));
+    await tester.pump();
+    expect(find.text('tip'), findsOneWidget);
+    // 默认保留 100ms 后再收起。
+    // Lingers for the default 100ms exit duration before hiding.
+    await tester.pump(const Duration(milliseconds: 99));
+    expect(find.text('tip'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1));
     await tester.pump();
     expect(find.text('tip'), findsNothing);
   });
@@ -82,8 +89,8 @@ void main() {
     );
   });
 
-  testWidgets('长按显示提示，抬起后隐藏', (tester) async {
-    // Long press shows the panel, releasing hides it.
+  testWidgets('长按显示提示，松手后保留 showDuration 再隐藏', (tester) async {
+    // Long press shows the panel; releasing lingers for showDuration before hiding.
     await tester.pumpWidget(_wrap(const Text('target')));
 
     final gesture = await tester.startGesture(
@@ -92,6 +99,100 @@ void main() {
     await tester.pump(kLongPressTimeout + const Duration(milliseconds: 200));
     expect(find.text('tip'), findsOneWidget);
     await gesture.up();
+    await tester.pump();
+    expect(find.text('tip'), findsOneWidget);
+    // 松手后默认保留 1500ms 再收起。
+    // Keeps the panel visible for the default 1500ms after release.
+    await tester.pump(const Duration(milliseconds: 1499));
+    expect(find.text('tip'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump();
+    expect(find.text('tip'), findsNothing);
+  });
+
+  testWidgets('长按松手后的保留期内按下任意位置立即隐藏', (tester) async {
+    // Tapping anywhere during the post-release linger hides the panel immediately.
+    await tester.pumpWidget(_wrap(const Text('target')));
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('target')),
+    );
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 200));
+    await gesture.up();
+    await tester.pump();
+    expect(find.text('tip'), findsOneWidget);
+
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pump();
+    expect(find.text('tip'), findsNothing);
+  });
+
+  testWidgets('鼠标长按不会重新触发提示', (tester) async {
+    // Mouse long press never triggers the tooltip; mice rely on hover only.
+    await tester.pumpWidget(_wrap(const Text('target')));
+
+    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: Offset.zero);
+    addTearDown(gesture.removePointer);
+    await tester.pump();
+    await gesture.moveTo(tester.getCenter(find.text('target')));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('tip'), findsOneWidget);
+
+    // 按下时浮层因按下即关收起；继续按住超过长按阈值也不会重新显示。
+    // Pointer down dismisses the panel; holding past the long-press threshold must not re-show it.
+    await gesture.down(tester.getCenter(find.text('target')));
+    await tester.pump();
+    expect(find.text('tip'), findsNothing);
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 200));
+    expect(find.text('tip'), findsNothing);
+
+    await gesture.up();
+    await tester.pump();
+  });
+
+  testWidgets('自定义触摸保留时长与鼠标移出延迟', (tester) async {
+    // Custom showDuration and exitDuration control touch release and mouse exit linger.
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CTheme.light(material: const CMaterialConfig(useBlur: false)),
+        home: const Scaffold(
+          body: Center(
+            child: CTooltip(
+              message: 'tip',
+              showDuration: Duration(milliseconds: 400),
+              exitDuration: Duration(milliseconds: 250),
+              child: Text('target'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await tester.pump();
+    await mouse.moveTo(tester.getCenter(find.text('target')));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('tip'), findsOneWidget);
+
+    await mouse.moveTo(const Offset(600, 600));
+    await tester.pump(const Duration(milliseconds: 249));
+    expect(find.text('tip'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump();
+    expect(find.text('tip'), findsNothing);
+
+    final touch = await tester.startGesture(
+      tester.getCenter(find.text('target')),
+    );
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 200));
+    expect(find.text('tip'), findsOneWidget);
+    await touch.up();
+    await tester.pump(const Duration(milliseconds: 399));
+    expect(find.text('tip'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1));
     await tester.pump();
     expect(find.text('tip'), findsNothing);
   });

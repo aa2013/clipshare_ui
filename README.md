@@ -368,7 +368,7 @@ CThemeTuner(
 | `CDrawerPanel` | 抽屉面板本身（不透明渐变底 + 标题/正文/底栏），不含遮罩与进出场 | `title`、`child`、`footer`、`onClose`、`closeTooltip` |
 | `CSheet` | 移动端底部面板，顶部握把可拖动关闭；传 `onClose` 才启用手势，松手进度 < 0.5 或向下速度 > 700 px/s 回调 `onClose`，否则回弹 | `open`、`child`、`onClose`、`maxHeightRatio`（0.76）、`maxWidth`、`scrollable`、`useBlur`、`useGradient` |
 | `CPopover` / `CPopoverTrigger` | 锚定触发件的毛玻璃弹层；下方空间不足时翻上，外部点击/滚动/Esc 关闭；`hover` 模式移出延时收起 | `triggerBuilder`、`contentBuilder`、`gap`、`minWidth`、`maxWidth`、`maxHeight`、`alignEnd`、`trigger`、`padding`、`color`、`sigma`、`borderRadius` |
-| `CTooltip` / `CTooltipPlacement` | 轻量毛玻璃气泡提示；hover/聚焦显示，四方位自动翻转；`overlayResolver` 供不在 `Navigator` `Overlay` 子树内的调用方（如窗口标题栏）指定浮层宿主 | `message` / `rich`、`child`、`placement`、`waitDuration`、`disabled`、`overlayResolver` |
+| `CTooltip` / `CTooltipPlacement` | 轻量毛玻璃气泡提示；hover/聚焦显示，四方位自动翻转；`overlayResolver` 供不在 `Navigator` `Overlay` 子树内的调用方（如窗口标题栏）指定浮层宿主 | `message` / `rich`、`child`、`placement`、`waitDuration`、`showDuration`（1500ms）、`exitDuration`（100ms）、`disabled`、`overlayResolver` |
 | `CContextMenuPanel` / `CMenuEntry` | 毛玻璃上下文菜单；静态 `show(context, ...)` 定位并挂载，`dismissActiveIn(context)` 用于窗口隐藏等场景立即关闭；支持指针角锚定与控件贴靠两种定位 | `entries`、`onDismiss`、`minWidth`（150）、`globalPosition` / `anchorRect`、`anchorGap`、`barrierHitTestBehavior`、`onSecondaryTapDown`；条目：`CMenuEntry.item(label, icon, danger, onTap)` / `CMenuEntry.separator()` |
 | `CSelectionMenu` / `CSelectionAction` | 包裹可选文本，选区松手后在其上方浮出毛玻璃操作菜单；空白点击/Esc/选区消失关闭 | `actions`（`label`、`onPressed`、`icon`、`danger`、`selectAll`）、`child` |
 | `CPickerDialog` / `CPickerOption` / `CPickerGroup` | 可搜索单选/多选选择弹窗；支持扁平选项与分组折叠、可创建新项、确认异步失败保持打开 | `open`、`title`、`options` / `groups`、`selected`、`multiple`、`searchable`、`creatable`、`onCommit`（`FutureOr<bool>` = 成功） 、`onClose` 及多组文案参数 |

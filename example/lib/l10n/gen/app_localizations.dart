@@ -1616,7 +1616,7 @@ abstract class AppLocalizations {
   /// No description provided for @tooltipDesc.
   ///
   /// In en, this message translates to:
-  /// **'Shows on hover / focus; content is read-only (pointer-events: none); supports above, below, left and right with auto-flip, on a glass backdrop'**
+  /// **'Shows on hover / touch long press; content is read-only (pointer-events: none); lingers briefly after release or exit; supports above, below, left and right with auto-flip, on a glass backdrop'**
   String get tooltipDesc;
 
   /// No description provided for @tooltipAbove.

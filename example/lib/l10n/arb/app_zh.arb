@@ -301,7 +301,7 @@
   "toastDeletedRows": "已删除 3 条记录",
   "toastUndo": "撤销",
   "tooltipTitle": "文字提示",
-  "tooltipDesc": "hover / 聚焦显示，内容只读（pointer-events: none）；支持上下左右四个方向，空间不足自动翻转，背景为毛玻璃",
+  "tooltipDesc": "hover / 触摸长按显示，内容只读（pointer-events: none）；松手与移出后延迟收起；支持上下左右四个方向，空间不足自动翻转，背景为毛玻璃",
   "tooltipAbove": "上方提示",
   "tooltipRight": "右侧提示",
   "tooltipBelow": "下方提示",

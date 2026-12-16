@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/theme_context.dart';
@@ -8,6 +9,24 @@ import 'glass_surface.dart';
 /// 气泡提示方位。
 /// Tooltip placement side.
 enum CTooltipPlacement { above, below, left, right }
+
+/// 触摸抬起后提示的默认保留时长，与 Material `Tooltip.showDuration` 默认值一致。
+/// Default linger time after a touch release, matching Material `Tooltip.showDuration`.
+const _defaultShowDuration = Duration(milliseconds: 1500);
+
+/// 鼠标移出后提示的默认保留时长，与 Material `Tooltip.exitDuration` 默认值一致。
+/// Default linger time after the mouse exits, matching Material `Tooltip.exitDuration`.
+const _defaultExitDuration = Duration(milliseconds: 100);
+
+/// 可触发长按提示的指针设备；鼠标由 hover 触发，不参与长按。
+/// Pointer devices that can trigger the long-press tooltip; mice trigger via hover instead.
+const _longPressDevices = <PointerDeviceKind>{
+  PointerDeviceKind.touch,
+  PointerDeviceKind.stylus,
+  PointerDeviceKind.invertedStylus,
+  PointerDeviceKind.trackpad,
+  PointerDeviceKind.unknown,
+};
 
 /// 轻量毛玻璃气泡提示。
 /// Lightweight glass tooltip.
@@ -19,6 +38,8 @@ class CTooltip extends StatefulWidget {
     this.rich,
     this.placement = CTooltipPlacement.below,
     this.waitDuration = const Duration(milliseconds: 120),
+    this.showDuration = _defaultShowDuration,
+    this.exitDuration = _defaultExitDuration,
     this.disabled = false,
     this.overlayResolver,
   });
@@ -28,7 +49,19 @@ class CTooltip extends StatefulWidget {
   final String? message;
   final Widget child;
   final CTooltipPlacement placement;
+
+  /// 显示前等待时长，悬停与长按共用。
+  /// Delay before showing, shared by hover and long press.
   final Duration waitDuration;
+
+  /// 触摸长按松手后提示继续显示的时长。
+  /// How long the tooltip stays visible after a touch long press is released.
+  final Duration showDuration;
+
+  /// 鼠标移出后提示继续显示的时长。
+  /// How long the tooltip stays visible after the mouse exits.
+  final Duration exitDuration;
+
   final bool disabled;
 
   /// 自定义浮层宿主解析器，供位于 Navigator Overlay 子树之外的调用方使用
@@ -51,7 +84,15 @@ class _CTooltipState extends State<CTooltip> {
 
   final LayerLink _link = LayerLink();
   OverlayEntry? _entry;
-  Timer? _timer;
+
+  /// 显示前等待定时器，悬停与长按共用。
+  /// Wait-before-show timer shared by hover and long press.
+  Timer? _showTimer;
+
+  /// 收起前延迟定时器，用于鼠标移出与触摸松手。
+  /// Delayed-dismiss timer used by mouse exit and touch release.
+  Timer? _dismissTimer;
+
   late CTooltipPlacement _placement;
 
   /// 浮层位置相对默认居中锚点的视口内修正量。
@@ -71,15 +112,19 @@ class _CTooltipState extends State<CTooltip> {
     }
     // 同一实例只保留一条浮层：hover 与长按可能先后触发，重复插入会复用 _tipKey。
     // Keep a single overlay per instance: hover and long-press can both fire and reuse _tipKey.
-    _timer?.cancel();
-    _timer = null;
+    _showTimer?.cancel();
+    _showTimer = null;
+    // 重新触发显示时取消待执行的收起，避免延迟定时器关掉刚显示的浮层。
+    // Re-triggering show cancels any pending dismiss so a delayed timer cannot close the panel.
+    _dismissTimer?.cancel();
+    _dismissTimer = null;
     if (_open) {
       return;
     }
     _placement = widget.placement;
     _edgeShift = Offset.zero;
     _ready = false;
-    _timer = Timer(widget.waitDuration, () {
+    _showTimer = Timer(widget.waitDuration, () {
       if (!mounted || _entry != null) {
         return;
       }
@@ -107,9 +152,36 @@ class _CTooltipState extends State<CTooltip> {
     });
   }
 
+  /// 立即收起提示并取消待执行的显示/收起定时器。
+  /// Hide the tooltip immediately and cancel pending show/dismiss timers.
   void _hide() {
-    _timer?.cancel();
-    _timer = null;
+    _showTimer?.cancel();
+    _showTimer = null;
+    _dismissTimer?.cancel();
+    _dismissTimer = null;
+    _removeEntry();
+  }
+
+  /// 延迟收起提示；延迟期间再次触发显示会取消待执行的收起。
+  /// Hide the tooltip after [delay]; showing again cancels the pending hide.
+  void _hideAfter(Duration delay) {
+    _showTimer?.cancel();
+    _showTimer = null;
+    _dismissTimer?.cancel();
+    _dismissTimer = null;
+    if (!_open || delay <= Duration.zero) {
+      _removeEntry();
+      return;
+    }
+    _dismissTimer = Timer(delay, () {
+      _dismissTimer = null;
+      _removeEntry();
+    });
+  }
+
+  /// 移除当前浮层；移除动作延后到事件分发结束后执行。
+  /// Remove the current overlay entry after the current dispatch ends.
+  void _removeEntry() {
     final entry = _entry;
     if (entry == null) {
       return;
@@ -315,15 +387,26 @@ class _CTooltipState extends State<CTooltip> {
   Widget build(BuildContext context) {
     return MouseRegion(
       onEnter: (_) => _show(),
-      onExit: (_) => _hide(),
-      child: GestureDetector(
-        // 触屏长按触发，补齐无 hover 平台的提示入口。
-        // Long press trigger for touch platforms without hover.
-        onLongPressStart: (_) => _show(),
-        onLongPressEnd: (_) => _hide(),
-        // 长按被系统手势、掌拒或窗口失焦取消时不会回调 onLongPressEnd，需单独收起提示。
-        // Pointer cancellation skips onLongPressEnd, so hide the tooltip on cancel explicitly.
-        onLongPressCancel: _hide,
+      // 鼠标移出后保留 exitDuration 再收起，对齐 Material 的 dismissDelay。
+      // Linger for exitDuration after the mouse exits, matching Material's dismissDelay.
+      onExit: (_) => _hideAfter(widget.exitDuration),
+      child: RawGestureDetector(
+        gestures: {
+          LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+            // 仅触摸类设备触发长按提示：鼠标由 hover 触发，不参与长按。
+            // Only touch-like devices trigger via long press; mice trigger via hover instead.
+            () => LongPressGestureRecognizer(supportedDevices: _longPressDevices),
+            (recognizer) {
+              recognizer.onLongPressStart = (_) => _show();
+              // 松手后保留 showDuration 再收起，对齐 Material 的 touchDelay。
+              // Linger for showDuration after release, matching Material's touchDelay.
+              recognizer.onLongPressEnd = (_) => _hideAfter(widget.showDuration);
+              // 长按被系统手势、掌拒或窗口失焦取消时不会回调 onLongPressEnd，需单独收起提示。
+              // Pointer cancellation skips onLongPressEnd, so hide the tooltip on cancel explicitly.
+              recognizer.onLongPressCancel = _hide;
+            },
+          ),
+        },
         child: CompositedTransformTarget(link: _link, child: widget.child),
       ),
     );
