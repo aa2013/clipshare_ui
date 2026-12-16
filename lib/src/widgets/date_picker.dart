@@ -135,9 +135,9 @@ class CDateRangePicker extends StatelessWidget {
   final String cancelLabel;
   final String confirmLabel;
 
-  /// 触发字段是否撑满可用宽度，开始日期贴左、结束日期贴右。
-  /// Whether the trigger fills the available width, with the start date on the
-  /// left and the end date on the right.
+  /// 触发字段是否撑满可用宽度：起止日期各占一半可分宽度，分隔符居中。
+  /// Whether the trigger fills the available width, with start and end each
+  /// taking half the shared space and the separator centered.
   final bool stretch;
 
   String _format(DateTime d) {
@@ -166,9 +166,16 @@ class CDateRangePicker extends StatelessWidget {
       borderRadius: radii.borderLg,
       triggerBuilder: (context, open, toggle) {
         final axisSize = stretch ? MainAxisSize.max : MainAxisSize.min;
-        final valuesAlignment = stretch
-            ? MainAxisAlignment.spaceBetween
-            : MainAxisAlignment.start;
+        // 铺满时两端各占一半宽度，分隔符落在中间；贴合内容时两端按内容宽度排布。
+        // When stretched, each endpoint takes half the width with the separator
+        // centered; otherwise endpoints keep their intrinsic width.
+        Widget wrapEndpoint(Widget child) {
+          if (stretch) {
+            return Expanded(child: child);
+          }
+          return Flexible(child: child);
+        }
+
         return CPickerField(
           open: open,
           onTap: toggle,
@@ -178,12 +185,11 @@ class CDateRangePicker extends StatelessWidget {
               CPickerFieldContent(
                 child: Row(
                   mainAxisSize: axisSize,
-                  mainAxisAlignment: valuesAlignment,
                   children: [
                     // 两端文本在清除按钮占位后按剩余宽度收缩。
                     // Endpoint text flexes within the space left by the clear button.
-                    Flexible(
-                      child: CPickerFieldValue(
+                    wrapEndpoint(
+                      CPickerFieldValue(
                         label: value.start != null
                             ? _format(value.start!)
                             : startPlaceholder,
@@ -197,8 +203,8 @@ class CDateRangePicker extends StatelessWidget {
                         style: TextStyle(fontSize: 13, color: colors.muted),
                       ),
                     ),
-                    Flexible(
-                      child: CPickerFieldValue(
+                    wrapEndpoint(
+                      CPickerFieldValue(
                         label: value.end != null
                             ? _format(value.end!)
                             : endPlaceholder,

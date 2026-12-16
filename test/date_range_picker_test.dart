@@ -103,16 +103,20 @@ void main() {
     expect(fieldWidth, lessThan(_hostWidth));
   });
 
-  testWidgets('stretch 撑满一行且起止日期分列两端', (tester) async {
+  testWidgets('stretch 撑满一行，分隔符居中且起止日期分占两侧', (tester) async {
     await tester.pumpWidget(_host(stretch: true));
 
     final field = tester.getRect(find.byType(CPickerField));
     expect(field.width, _hostWidth);
 
+    final separator = tester.getRect(find.text('–'));
+    expect(separator.center.dx, closeTo(field.center.dx, 0.01));
+
     final start = tester.getRect(find.text('开始日期'));
     final end = tester.getRect(find.text('结束日期'));
     expect(start.left, lessThan(_hostWidth * 0.2));
-    expect(end.right, greaterThan(_hostWidth * 0.8));
+    expect(end.left, greaterThan(separator.right));
+    expect(end.left, lessThan(field.center.dx + _hostWidth * 0.25));
   });
 
   // 表头顺序与 1 号所在列都以锚点月份 1 号的星期为前提。
