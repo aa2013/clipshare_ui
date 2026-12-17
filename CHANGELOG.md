@@ -1,3 +1,10 @@
+## 1.2.0
+
+* 新增 `CChipRow.wholeItemViewport`：条目溢出时将视口宽度收缩到完整 chip 边界（向下取整），被裁切部分不超过 `fadeExtent` 时保持原宽度。
+
+---
+* Added `CChipRow.wholeItemViewport`: shrinks the viewport to a whole-chip boundary when items overflow, rounding down to whole chips; clipping no wider than `fadeExtent` keeps the full width.
+
 ## 1.1.1
 
 * 新增 `CIconButtonSize.xs` 紧凑尺寸，`CControlSizes` 增加 `iconButtonXs` / `iconXs`。
