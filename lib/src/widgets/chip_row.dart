@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/theme_context.dart';
@@ -26,6 +27,7 @@ class CChipRow extends StatefulWidget {
     this.chipBackgroundColor,
     this.chipBorderRadius,
     this.fadeExtent = 0,
+    this.wholeItemViewport = false,
   });
 
   final List<CChipRowItem> items;
@@ -48,6 +50,13 @@ class CChipRow extends StatefulWidget {
   /// 两端渐隐宽度；为 0 时不启用。
   /// Edge fade extent; disabled when 0.
   final double fadeExtent;
+
+  /// 条目溢出时是否把视口宽度收缩到完整 chip 边界（向下取整）。
+  /// 被裁切部分不超过 [fadeExtent] 视为落在渐隐带内，保持原宽度。
+  /// Whether the viewport shrinks to a whole-chip boundary when items overflow,
+  /// rounding down to whole chips. Clipping no wider than [fadeExtent] lies in
+  /// the edge fade and keeps the full width.
+  final bool wholeItemViewport;
 
   @override
   State<CChipRow> createState() => _CChipRowState();
@@ -143,20 +152,25 @@ class _CChipRowState extends State<CChipRow> {
     final sp = context.cSpacings;
     final radii = context.cRadii;
     final items = widget.items;
+    final resolvedPadding =
+        widget.padding ??
+        EdgeInsets.symmetric(horizontal: sp.sp4, vertical: sp.sp1);
+    final chipKeys = [
+      for (final item in items)
+        _chipKeys.putIfAbsent(item.key, () => GlobalKey()),
+    ];
 
-    final row = SingleChildScrollView(
+    Widget row = SingleChildScrollView(
       key: _viewportKey,
       controller: _controller,
       scrollDirection: Axis.horizontal,
-      padding:
-          widget.padding ??
-          EdgeInsets.symmetric(horizontal: sp.sp4, vertical: sp.sp1),
+      padding: resolvedPadding,
       child: Row(
         children: [
           for (var i = 0; i < items.length; i++) ...[
             if (i > 0) SizedBox(width: sp.sp2),
             CChip(
-              key: _chipKeys.putIfAbsent(items[i].key, () => GlobalKey()),
+              key: chipKeys[i],
               label: items[i].label,
               selected: items[i].key == widget.selectedKey,
               padding: widget.chipPadding,
@@ -178,6 +192,17 @@ class _CChipRowState extends State<CChipRow> {
         ],
       ),
     );
+    // 整项视口按 LTR 排布计算 chip 边界，RTL 下保持原有滚动宽度。
+    // Whole-item viewport measures chip bounds in LTR layout only.
+    final direction = Directionality.maybeOf(context) ?? TextDirection.ltr;
+    if (widget.wholeItemViewport && direction == TextDirection.ltr) {
+      row = _WholeItemViewport(
+        chipKeys: chipKeys,
+        leftPadding: resolvedPadding.resolve(direction).left,
+        minClip: widget.fadeExtent,
+        child: row,
+      );
+    }
     if (widget.fadeExtent <= 0) {
       return row;
     }
@@ -199,5 +224,169 @@ class _CChipRowState extends State<CChipRow> {
       },
       child: row,
     );
+  }
+}
+
+/// 把横向滚动视口宽度收敛到完整 chip 边界。
+/// Shrinks the horizontal viewport width to a whole-chip boundary.
+class _WholeItemViewport extends SingleChildRenderObjectWidget {
+  const _WholeItemViewport({
+    required this.chipKeys,
+    required this.leftPadding,
+    required this.minClip,
+    required Widget child,
+  }) : super(child: child);
+
+  /// 按行内顺序排列的 chip key，用于读取各自宽度与行内偏移。
+  /// Chip keys in row order, used to read each chip's width and row offset.
+  final List<GlobalKey> chipKeys;
+
+  /// chip 行内容相对滚动视口左缘的偏移。
+  /// Offset of the chip row content from the viewport's left edge.
+  final double leftPadding;
+
+  /// 允许的裁切宽度：被裁部分不超过该值时保持原视口宽度。
+  /// Tolerated clip width; the full viewport width is kept below it.
+  final double minClip;
+
+  @override
+  _RenderWholeItemViewport createRenderObject(BuildContext context) {
+    return _RenderWholeItemViewport(
+      chipKeys: chipKeys,
+      leftPadding: leftPadding,
+      minClip: minClip,
+    );
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderWholeItemViewport renderObject,
+  ) {
+    renderObject
+      ..chipKeys = chipKeys
+      ..leftPadding = leftPadding
+      ..minClip = minClip;
+  }
+}
+
+/// 布局时按 chip 实际宽度向下取整视口宽度的代理盒。
+/// Proxy box that rounds the viewport width down to whole chips at layout time.
+class _RenderWholeItemViewport extends RenderProxyBox {
+  _RenderWholeItemViewport({
+    required this._chipKeys,
+    required this._leftPadding,
+    required this._minClip,
+  });
+  List<GlobalKey> _chipKeys;
+  double _leftPadding;
+  double _minClip;
+
+  set chipKeys(List<GlobalKey> value) {
+    if (_listEquals(value, _chipKeys)) {
+      return;
+    }
+    _chipKeys = value;
+    markNeedsLayout();
+  }
+
+  set leftPadding(double value) {
+    if (value == _leftPadding) {
+      return;
+    }
+    _leftPadding = value;
+    markNeedsLayout();
+  }
+
+  set minClip(double value) {
+    if (value == _minClip) {
+      return;
+    }
+    _minClip = value;
+    markNeedsLayout();
+  }
+
+  /// 逐项比较 key 列表，避免每次重建都触发重新布局。
+  /// Compares keys element-wise so rebuilds with the same items do not relayout.
+  static bool _listEquals(List<GlobalKey> a, List<GlobalKey> b) {
+    if (a.length != b.length) {
+      return false;
+    }
+    for (var i = 0; i < a.length; i++) {
+      if (!identical(a[i], b[i])) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    // 先按可用宽度布局，读出 chip 宽度与偏移后再决定是否收紧。
+    // Lay out at the available width first to read chip widths and offsets.
+    child.layout(constraints, parentUsesSize: true);
+    final target = _resolveWholeWidth();
+    if (target == null) {
+      size = constraints.constrain(child.size);
+      return;
+    }
+    child.layout(constraints.copyWith(maxWidth: target), parentUsesSize: true);
+    size = constraints.constrain(child.size);
+  }
+
+  /// 最后一个完整 chip 的右边界（含右侧内边距）；无需或无法收紧时返回 null。
+  /// Right boundary of the last whole chip (including trailing padding);
+  /// returns null when no snap is needed or possible.
+  double? _resolveWholeWidth() {
+    final available = constraints.maxWidth;
+    // 宽度不受约束时滚动视图直接随内容展开，不存在裁切。
+    // An unbounded width lets the scroll view expand to its content.
+    if (!available.isFinite) {
+      return null;
+    }
+    double? wholeRight;
+    double? clippedRight;
+    for (final key in _chipKeys) {
+      final chip = key.currentContext?.findRenderObject();
+      if (chip is! RenderBox || !chip.hasSize) {
+        return null;
+      }
+      final parentData = chip.parentData;
+      if (parentData is! FlexParentData) {
+        return null;
+      }
+      // 布局期不能跨层读子节点 size，按 chip 收到的约束重新干布局求宽度。
+      // Descendant sizes are unreadable across this layout layer; dry layout
+      // with the chip's own constraints yields the same width.
+      final width = chip.getDryLayout(chip.constraints).width;
+      final right = _leftPadding + parentData.offset.dx + width;
+      final boundary = right + _leftPadding;
+      if (boundary <= available) {
+        wholeRight = boundary;
+      } else {
+        clippedRight ??= boundary;
+      }
+    }
+    final whole = wholeRight;
+    final clipped = clippedRight;
+    // 内容放得下或首个 chip 都放不下：保持原宽度。
+    // Content fits or even the first chip does not: keep the full width.
+    if (whole == null || clipped == null) {
+      return null;
+    }
+    // 仅差几个像素（落在渐隐带内）时保持原宽度，观感无差别。
+    // A clip within the edge fade is visually negligible.
+    if (clipped - available <= _minClip) {
+      return null;
+    }
+    if (available - whole < 0.5 || whole < constraints.minWidth) {
+      return null;
+    }
+    return whole;
   }
 }
