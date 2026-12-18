@@ -369,7 +369,7 @@ CThemeTuner(
 | `CSheet` | 移动端底部面板，顶部握把可拖动关闭；传 `onClose` 才启用手势，松手进度 < 0.5 或向下速度 > 700 px/s 回调 `onClose`，否则回弹 | `open`、`child`、`onClose`、`maxHeightRatio`（0.76）、`maxWidth`、`scrollable`、`useBlur`、`useGradient` |
 | `CPopover` / `CPopoverTrigger` | 锚定触发件的毛玻璃弹层；下方空间不足时翻上，外部点击/滚动/Esc 关闭；`hover` 模式移出延时收起 | `triggerBuilder`、`contentBuilder`、`gap`、`minWidth`、`maxWidth`、`maxHeight`、`alignEnd`、`trigger`、`padding`、`color`、`sigma`、`borderRadius` |
 | `CTooltip` / `CTooltipPlacement` | 轻量毛玻璃气泡提示；hover/聚焦显示，四方位自动翻转；`overlayResolver` 供不在 `Navigator` `Overlay` 子树内的调用方（如窗口标题栏）指定浮层宿主 | `message` / `rich`、`child`、`placement`、`waitDuration`、`showDuration`（1500ms）、`exitDuration`（100ms）、`disabled`、`overlayResolver` |
-| `CContextMenuPanel` / `CMenuEntry` | 毛玻璃上下文菜单；静态 `show(context, ...)` 定位并挂载，`dismissActiveIn(context)` 用于窗口隐藏等场景立即关闭；支持指针角锚定与控件贴靠两种定位 | `entries`、`onDismiss`、`minWidth`（150）、`globalPosition` / `anchorRect`、`anchorGap`、`barrierHitTestBehavior`、`onSecondaryTapDown`；条目：`CMenuEntry.item(label, icon, danger, onTap)` / `CMenuEntry.separator()` |
+| `CContextMenuPanel` / `CMenuEntry` | 毛玻璃上下文菜单；静态 `show(context, ...)` 定位并挂载，`dismissActiveIn(context)` 用于窗口隐藏等场景立即关闭；支持指针角锚定与控件贴靠两种定位、禁用条目与悬浮/点击展开的多级子菜单 | `entries`、`onDismiss`、`minWidth`（150）、`globalPosition` / `anchorRect`、`anchorGap`、`barrierHitTestBehavior`、`onSecondaryTapDown`；条目：`CMenuEntry.item(label, icon, danger, enabled, onTap, children)` / `CMenuEntry.separator()` |
 | `CSelectionMenu` / `CSelectionAction` | 包裹可选文本，选区松手后在其上方浮出毛玻璃操作菜单；空白点击/Esc/选区消失关闭 | `actions`（`label`、`onPressed`、`icon`、`danger`、`selectAll`）、`child` |
 | `CPickerDialog` / `CPickerOption` / `CPickerGroup` | 可搜索单选/多选选择弹窗；支持扁平选项与分组折叠、可创建新项、确认异步失败保持打开 | `open`、`title`、`options` / `groups`、`selected`、`multiple`、`searchable`、`creatable`、`onCommit`（`FutureOr<bool>` = 成功） 、`onClose` 及多组文案参数 |
 | `CPickerFooter` / `CPickerField` / `CPickerFieldContent` / `CPickerFieldValue` | 选择器的碎件：底部取消/确认行、整体触发壳（底色/波纹/深一档 hover）、字段内容与带图标/空态的值 | 按下方示例组合 |
@@ -398,6 +398,7 @@ CThemeTuner(
 - **滑杆提交**：`CSlider` 的 `onChanged` 为拖动每步回调，`onChangeEnd` 在指针交互结束且值有变化时回调最终值，适合在此落库。
 - **文本菜单**：`CTextField` / `CSelectableText` 在桌面端自动把系统菜单换成 `CContextMenuPanel`；`CSelectionMenu` 自行接管包裹内容的选择交互。
 - **菜单定位**：`CContextMenuPanel.show` 把全局坐标换算为 `Overlay` 局部坐标；指针锚定时把菜单某个角对齐指针，正向放不下反向、两端都不够选空间更大侧；控件贴靠时对齐右缘、下方不够翻上方。默认 `translucent` 遮罩允许下层继续响应右键直切菜单，传 `opaque` 完全拦截。
+- **子菜单与禁用项**：`CMenuEntry.item` 传 `children` 即成为子菜单入口，带右侧箭头，桌面端悬浮展开、点击或触屏轻点展开，子菜单优先开在父面板右侧，空间不足翻到左侧并在视口内限高滚动；子菜单支持多级嵌套。`enabled: false` 的条目置灰且不响应点击/悬浮。
 - **底部面板拖拽关闭**：`CSheet` 只有传了 `onClose` 才启用握把拖拽；正文含自滚动区域（列表/编辑器）时传 `scrollable: false` 由正文自行滚动。
 - **日期本地化**：选择器本身不内置多语言文案；周表头跟 `MaterialLocalizations`，周起始日跟 `firstDayOfWeekIndex`。
 - **toast 生命周期**：同一 `CToastController` 只应由一个 `CToastHost` 挂载；宿主提供 ticker 驱动倒计时，离开 `TickerMode` 会静音。`CToastHost` 默认 `Alignment.bottomCenter`，顶部落点传 `Alignment.topCenter`。

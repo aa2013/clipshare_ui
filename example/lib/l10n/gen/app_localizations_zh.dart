@@ -41,6 +41,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commonDelete => '删除';
 
   @override
+  String get commonExport => '导出为';
+
+  @override
+  String get commonExportJson => '导出为 JSON';
+
+  @override
+  String get commonExportText => '导出为文本';
+
+  @override
+  String get commonDisabledAction => '不可用操作';
+
+  @override
   String get commonSelectAll => '全选';
 
   @override
@@ -584,7 +596,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contextMenuTitle => '右键菜单';
 
   @override
-  String get contextMenuDesc => '在列表行上右键打开菜单：图标项、分隔线与危险操作；点击空白处或 Esc 关闭';
+  String get contextMenuDesc =>
+      '在列表行上右键打开菜单：图标项、悬浮/点击展开的子菜单、禁用项、分隔线与危险操作；点击空白处或 Esc 关闭';
 
   @override
   String get contextMenuRowTitle => '在此区域右键试试';
@@ -593,7 +606,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contextMenuRowSub => '菜单会出现在鼠标位置';
 
   @override
-  String get contextMenuNote => '菜单包含图标、分隔线与危险项；点击菜单项后会以 toast 反馈操作结果。';
+  String get contextMenuNote => '悬浮或点击“导出为”可展开二级菜单；禁用项置灰且不响应操作。';
 
   @override
   String get deviceTitle => '设备状态与浮层';

@@ -41,6 +41,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonDelete => 'Delete';
 
   @override
+  String get commonExport => 'Export as';
+
+  @override
+  String get commonExportJson => 'Export as JSON';
+
+  @override
+  String get commonExportText => 'Export as Text';
+
+  @override
+  String get commonDisabledAction => 'Unavailable action';
+
+  @override
   String get commonSelectAll => 'Select All';
 
   @override
@@ -590,7 +602,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contextMenuDesc =>
-      'Right-click a list row to open the menu: icon items, separator and danger action; click blank area or press Esc to close';
+      'Right-click a list row to open the menu: icon items, submenu with hover/tap expansion, disabled item, separator and danger action; click blank area or press Esc to close';
 
   @override
   String get contextMenuRowTitle => 'Right-click in this area';
@@ -600,7 +612,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contextMenuNote =>
-      'The menu includes icons, a separator and a danger item; picking an item reports via toast.';
+      'Hover or tap the Export as item to expand its submenu; disabled entries are dimmed and ignore input.';
 
   @override
   String get deviceTitle => 'Device Status and Popover';

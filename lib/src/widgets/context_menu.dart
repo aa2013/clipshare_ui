@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 
+import '../theme/text_theme.dart';
 import '../theme/theme_context.dart';
 import 'glass_surface.dart';
 import 'pop_transition.dart';
@@ -13,7 +16,9 @@ class CMenuEntry {
     required this.label,
     this.icon,
     this.danger = false,
+    this.enabled = true,
     this.onTap,
+    this.children,
   }) : isSeparator = false;
 
   const CMenuEntry.separator()
@@ -21,13 +26,27 @@ class CMenuEntry {
       label = '',
       icon = null,
       danger = false,
-      onTap = null;
+      enabled = true,
+      onTap = null,
+      children = null;
 
   final bool isSeparator;
   final String label;
   final Widget? icon;
   final bool danger;
+
+  /// 是否可交互；为 false 时置灰且不响应点击与悬浮。
+  /// Whether interactive; false renders dimmed and ignores tap and hover.
+  final bool enabled;
   final VoidCallback? onTap;
+
+  /// 子菜单条目；非空时该项渲染为子菜单入口，悬浮或点击后展开。
+  /// Submenu entries; non-empty renders a submenu trigger opened on hover or tap.
+  final List<CMenuEntry>? children;
+
+  /// 是否包含子菜单。
+  /// Whether this entry opens a submenu.
+  bool get hasSubmenu => children?.isNotEmpty ?? false;
 }
 
 /// 毛玻璃上下文菜单面板。
@@ -38,6 +57,20 @@ class CContextMenuPanel extends StatelessWidget {
     required this.entries,
     required this.onDismiss,
     this.minWidth = defaultMinWidth,
+  }) : onEntryHover = null,
+       onEntryTap = null,
+       onHoverChanged = null,
+       entryKeyBuilder = null;
+
+  const CContextMenuPanel._interactive({
+    super.key,
+    required this.entries,
+    required this.onDismiss,
+    this.minWidth = defaultMinWidth,
+    required this.onEntryHover,
+    required this.onEntryTap,
+    required this.onHoverChanged,
+    required this.entryKeyBuilder,
   });
 
   static const double defaultMinWidth = 150;
@@ -47,10 +80,30 @@ class CContextMenuPanel extends StatelessWidget {
   static const double defaultAnchorGap = 6;
 
   static const double _adaptiveExtraWidth = 5;
+  static const double _panelPadding = 6;
 
   final List<CMenuEntry> entries;
   final VoidCallback onDismiss;
   final double minWidth;
+
+  /// 条目悬浮回调；供菜单浮层联动子菜单，外部直接实例化面板时为空。
+  /// Entry hover callback for submenu coordination in the menu overlay; null
+  /// when the panel is instantiated directly.
+  final void Function(int index, CMenuEntry entry, bool hovered)?
+  onEntryHover;
+
+  /// 条目点击回调；由浮层接管子菜单展开与叶子点击关闭。
+  /// Entry tap callback; the overlay uses it to open submenus and dismiss on
+  /// leaf taps.
+  final void Function(int index, CMenuEntry entry)? onEntryTap;
+
+  /// 面板整体悬浮进出回调。
+  /// Hover enter/exit callback for the whole panel.
+  final ValueChanged<bool>? onHoverChanged;
+
+  /// 条目定位 key 构造器，用于计算子菜单锚点。
+  /// Key builder for entries, used to measure submenu anchors.
+  final Key? Function(int index)? entryKeyBuilder;
 
   /// 当前活动菜单实例，重复右键时先移除再开新。
   /// Current open menu; re-right-click drops it before opening a new one.
@@ -169,56 +222,20 @@ class CContextMenuPanel extends StatelessWidget {
 
     entry = OverlayEntry(
       builder: (ctx) {
-        final motion = ctx.cMotion;
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: barrierHitTestBehavior,
-                onTap: close,
-                onSecondaryTapDown: onSecondaryTapDown == null
-                    ? null
-                    : (details) {
-                        close();
-                        onSecondaryTapDown(details);
-                      },
-              ),
-            ),
-            Positioned.fill(
-                child: CustomSingleChildLayout(
-                  delegate: _MenuLayoutDelegate(
-                    pointer: localPosition,
-                    anchorRect: localAnchorRect,
-                    anchorGap: anchorGap,
-                  ),
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: CPopTransition(
-                    open: !closing,
-                    enter: CPopSpec(
-                      duration: motion.trans,
-                      curve: motion.ease,
-                      offset: const Offset(0, -4),
-                      scale: 0.96,
-                    ),
-                    exit: CPopSpec(
-                      duration: motion.micro,
-                      curve: motion.ease,
-                      offset: const Offset(0, -4),
-                      scale: 0.96,
-                    ),
-                    onExited: finalize,
-                    child: CContextMenuPanel(
-                      entries: entries,
-                      onDismiss: close,
-                      minWidth: minWidth,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+        return Material(
+          type: MaterialType.transparency,
+          child: _ContextMenuOverlay(
+            entries: entries,
+            open: !closing,
+            onDismiss: close,
+            onExited: finalize,
+            minWidth: minWidth,
+            pointer: localPosition,
+            anchorRect: localAnchorRect,
+            anchorGap: anchorGap,
+            barrierHitTestBehavior: barrierHitTestBehavior,
+            onSecondaryTapDown: onSecondaryTapDown,
+          ),
         );
       },
     );
@@ -237,7 +254,7 @@ class CContextMenuPanel extends StatelessWidget {
       0.0,
       double.infinity,
     );
-    return ConstrainedBox(
+    final panel = ConstrainedBox(
       constraints: BoxConstraints(
         minWidth: minWidth.clamp(0.0, maxWidth),
         maxWidth: maxWidth,
@@ -247,7 +264,7 @@ class CContextMenuPanel extends StatelessWidget {
         child: CGlassSurface(
           borderRadius: radii.borderMd,
           boxShadow: shadows.pop,
-          padding: const EdgeInsets.all(6),
+          padding: const EdgeInsets.all(_panelPadding),
           // 内容超过可用高度（贴控件定位时以视口为限）后面板内滚动
           // Content scrolls inside the panel once it exceeds the available
           // height (capped to the viewport when anchored to a widget).
@@ -256,8 +273,8 @@ class CContextMenuPanel extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final entry in entries)
-                  if (entry.isSeparator)
+                for (var index = 0; index < entries.length; index++)
+                  if (entries[index].isSeparator)
                     Container(
                       height: 1,
                       margin: EdgeInsets.symmetric(
@@ -268,11 +285,22 @@ class CContextMenuPanel extends StatelessWidget {
                     )
                   else
                     _MenuItemTile(
-                      entry: entry,
+                      key: entryKeyBuilder?.call(index),
+                      entry: entries[index],
                       onTap: () {
+                        final entry = entries[index];
+                        final handler = onEntryTap;
+                        if (handler != null) {
+                          handler(index, entry);
+                          return;
+                        }
                         onDismiss();
                         entry.onTap?.call();
                       },
+                      onHoverChanged: onEntryHover == null
+                          ? null
+                          : (hovered) =>
+                                onEntryHover!(index, entries[index], hovered),
                     ),
               ],
             ),
@@ -280,31 +308,63 @@ class CContextMenuPanel extends StatelessWidget {
         ),
       ),
     );
+    final hoverChanged = onHoverChanged;
+    if (hoverChanged == null) {
+      return panel;
+    }
+    return MouseRegion(
+      onEnter: (_) => hoverChanged(true),
+      onExit: (_) => hoverChanged(false),
+      child: panel,
+    );
   }
 }
 
 class _MenuItemTile extends StatelessWidget {
-  const _MenuItemTile({required this.entry, required this.onTap});
+  const _MenuItemTile({
+    super.key,
+    required this.entry,
+    required this.onTap,
+    this.onHoverChanged,
+  });
 
   final CMenuEntry entry;
   final VoidCallback onTap;
+  final ValueChanged<bool>? onHoverChanged;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final radii = context.cRadii;
     final sp = context.cSpacings;
+    final enabled = entry.enabled;
     final danger = entry.danger;
 
-    final fg = danger ? colors.danger : colors.ink;
-    final iconColor = danger ? colors.danger : colors.ink2;
+    final fg = !enabled
+        ? colors.faint
+        : danger
+        ? colors.danger
+        : colors.ink;
+    final iconColor = !enabled
+        ? colors.faint
+        : danger
+        ? colors.danger
+        : colors.ink2;
+    final textStyle = Theme.of(context).textTheme.bodyMedium!.copyWith(
+      fontSize: 13,
+      height: CTextTheme.lhTight,
+      color: fg,
+    );
 
     return CRowTile(
       height: 32,
       radius: radii.borderSm,
-      hoverTint: danger ? colors.dangerSoft : colors.stateHover,
-      splashColor: fg.withValues(alpha: 0.14),
-      onTap: onTap,
+      hoverTint: enabled
+          ? (danger ? colors.dangerSoft : colors.stateHover)
+          : null,
+      splashColor: enabled ? fg.withValues(alpha: 0.14) : null,
+      onTap: enabled ? onTap : null,
+      onHoverChanged: enabled ? onHoverChanged : null,
       padding: EdgeInsets.symmetric(horizontal: sp.sp2),
       child: Row(
         children: [
@@ -320,12 +380,421 @@ class _MenuItemTile extends StatelessWidget {
               entry.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 13, color: fg),
+              style: textStyle,
             ),
           ),
+          if (entry.hasSubmenu) ...[
+            SizedBox(width: sp.sp1),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: sp.iconSm,
+              color: iconColor,
+            ),
+          ],
         ],
       ),
     );
+  }
+}
+
+/// 子菜单锚点：父条目路径与展开时的面板、条目矩形（Overlay 局部坐标）。
+/// Submenu anchor: parent entry path plus panel and item rects at open time
+/// (overlay-local coordinates).
+class _SubmenuAnchor {
+  const _SubmenuAnchor({
+    required this.path,
+    required this.parentPanelRect,
+    required this.itemRect,
+  });
+
+  final List<int> path;
+  final Rect parentPanelRect;
+  final Rect itemRect;
+
+  bool sameGeometry(_SubmenuAnchor other) {
+    return _samePath(path, other.path) &&
+        parentPanelRect == other.parentPanelRect &&
+        itemRect == other.itemRect;
+  }
+}
+
+bool _samePath(List<int> a, List<int> b) {
+  if (a.length != b.length) {
+    return false;
+  }
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool _isPrefixPath(List<int> prefix, List<int> path) {
+  if (prefix.length > path.length) {
+    return false;
+  }
+  for (var i = 0; i < prefix.length; i++) {
+    if (prefix[i] != path[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/// 菜单浮层：托管根面板、子菜单与遮罩。
+/// Menu overlay: hosts the root panel, submenus and the barrier.
+class _ContextMenuOverlay extends StatefulWidget {
+  const _ContextMenuOverlay({
+    required this.entries,
+    required this.open,
+    required this.onDismiss,
+    required this.onExited,
+    required this.minWidth,
+    required this.pointer,
+    required this.anchorRect,
+    required this.anchorGap,
+    required this.barrierHitTestBehavior,
+    required this.onSecondaryTapDown,
+  });
+
+  final List<CMenuEntry> entries;
+  final bool open;
+  final VoidCallback onDismiss;
+  final VoidCallback onExited;
+  final double minWidth;
+  final Offset pointer;
+  final Rect? anchorRect;
+  final double anchorGap;
+  final HitTestBehavior barrierHitTestBehavior;
+  final void Function(TapDownDetails details)? onSecondaryTapDown;
+
+  @override
+  State<_ContextMenuOverlay> createState() => _ContextMenuOverlayState();
+}
+
+class _ContextMenuOverlayState extends State<_ContextMenuOverlay> {
+  /// 指针离开面板后关闭子菜单的延时，留出移入子菜单的过桥时间。
+  /// Delay before closing submenus after leaving a panel, so the pointer can
+  /// bridge into the submenu.
+  static const Duration _hoverCloseDelay = Duration(milliseconds: 160);
+  static const double _submenuGap = 4;
+
+  final GlobalKey _stackKey = GlobalKey();
+  final GlobalKey _rootPanelKey = GlobalKey();
+  final Map<String, GlobalKey> _itemKeys = {};
+  final Map<String, GlobalKey> _panelKeys = {};
+
+  final List<_SubmenuAnchor> _submenus = [];
+  Timer? _closeTimer;
+
+  @override
+  void dispose() {
+    _closeTimer?.cancel();
+    super.dispose();
+  }
+
+  String _pathKey(List<int> path) => path.join('.');
+
+  Rect? _rectInOverlay(GlobalKey? key) {
+    final stackBox = _stackKey.currentContext?.findRenderObject();
+    final box = key?.currentContext?.findRenderObject();
+    if (stackBox is! RenderBox ||
+        box is! RenderBox ||
+        !stackBox.hasSize ||
+        !box.hasSize) {
+      return null;
+    }
+    final topLeft = box.localToGlobal(Offset.zero, ancestor: stackBox);
+    return topLeft & box.size;
+  }
+
+  /// 解析指定条目路径对应的子菜单条目列表。
+  /// Resolves the submenu entries for the given entry path.
+  List<CMenuEntry> _entriesOf(List<int> path) {
+    CMenuEntry? entry;
+    for (var i = 0; i < path.length; i++) {
+      final entries = i == 0
+          ? widget.entries
+          : entry?.children ?? const <CMenuEntry>[];
+      final index = path[i];
+      if (index < 0 || index >= entries.length) {
+        return const [];
+      }
+      entry = entries[index];
+    }
+    return entry?.children ?? const [];
+  }
+
+  void _cancelClose() {
+    _closeTimer?.cancel();
+    _closeTimer = null;
+  }
+
+  void _scheduleClose() {
+    _cancelClose();
+    if (_submenus.isEmpty) {
+      return;
+    }
+    _closeTimer = Timer(_hoverCloseDelay, () {
+      _closeTimer = null;
+      if (!mounted || _submenus.isEmpty) {
+        return;
+      }
+      setState(_submenus.clear);
+    });
+  }
+
+  void _handlePanelHoverChanged(bool hovered) {
+    if (hovered) {
+      _cancelClose();
+      return;
+    }
+    _scheduleClose();
+  }
+
+  /// 更新当前展开的子菜单链：保留条目路径的祖先分支，子菜单条目则展开自身。
+  /// Updates the open submenu chain: keeps ancestors of the hovered entry path
+  /// and opens the hovered entry's own submenu.
+  void _updateSubmenus(List<int> itemPath, CMenuEntry entry) {
+    final updated = <_SubmenuAnchor>[];
+    var hasSelf = false;
+    for (final submenu in _submenus) {
+      if (_samePath(submenu.path, itemPath)) {
+        if (entry.hasSubmenu) {
+          updated.add(submenu);
+          hasSelf = true;
+        }
+        continue;
+      }
+      if (_isPrefixPath(submenu.path, itemPath)) {
+        updated.add(submenu);
+      }
+    }
+    if (entry.hasSubmenu && !hasSelf) {
+      final parentPath = itemPath.sublist(0, itemPath.length - 1);
+      final panelKey = parentPath.isEmpty
+          ? _rootPanelKey
+          : _panelKeys[_pathKey(parentPath)];
+      final itemKey = _itemKeys[_pathKey(itemPath)];
+      final parentRect = _rectInOverlay(panelKey);
+      final itemRect = _rectInOverlay(itemKey);
+      if (parentRect != null && itemRect != null) {
+        updated.add(
+          _SubmenuAnchor(
+            path: List<int>.unmodifiable(itemPath),
+            parentPanelRect: parentRect,
+            itemRect: itemRect,
+          ),
+        );
+      }
+    }
+    if (updated.length == _submenus.length) {
+      var unchanged = true;
+      for (var i = 0; i < updated.length; i++) {
+        if (!updated[i].sameGeometry(_submenus[i])) {
+          unchanged = false;
+          break;
+        }
+      }
+      if (unchanged) {
+        return;
+      }
+    }
+    setState(() {
+      _submenus
+        ..clear()
+        ..addAll(updated);
+    });
+  }
+
+  void _handleEntryHover(List<int> itemPath, CMenuEntry entry, bool hovered) {
+    if (!hovered || !entry.enabled) {
+      return;
+    }
+    _cancelClose();
+    _updateSubmenus(itemPath, entry);
+  }
+
+  void _handleEntryTap(List<int> itemPath, CMenuEntry entry) {
+    if (!entry.enabled) {
+      return;
+    }
+    if (entry.hasSubmenu) {
+      _cancelClose();
+      _updateSubmenus(itemPath, entry);
+      return;
+    }
+    widget.onDismiss();
+    entry.onTap?.call();
+  }
+
+  Widget _buildSubmenu(BuildContext context, _SubmenuAnchor submenu) {
+    final motion = context.cMotion;
+    final panelPathKey = _pathKey(submenu.path);
+    final panelKey = _panelKeys.putIfAbsent(panelPathKey, GlobalKey.new);
+    return Positioned.fill(
+      child: CustomSingleChildLayout(
+        delegate: _SubmenuLayoutDelegate(
+          parentPanelRect: submenu.parentPanelRect,
+          itemRect: submenu.itemRect,
+          gap: _submenuGap,
+          panelPadding: CContextMenuPanel._panelPadding,
+        ),
+        child: CPopTransition(
+          key: ValueKey(panelPathKey),
+          open: true,
+          enter: CPopSpec(
+            duration: motion.trans,
+            curve: motion.ease,
+            offset: const Offset(-4, 0),
+            scale: 0.96,
+          ),
+          child: CContextMenuPanel._interactive(
+            key: panelKey,
+            entries: _entriesOf(submenu.path),
+            onDismiss: widget.onDismiss,
+            minWidth: widget.minWidth,
+            onEntryHover: (index, entry, hovered) => _handleEntryHover(
+              [...submenu.path, index],
+              entry,
+              hovered,
+            ),
+            onEntryTap: (index, entry) =>
+                _handleEntryTap([...submenu.path, index], entry),
+            onHoverChanged: _handlePanelHoverChanged,
+            entryKeyBuilder: (index) => _itemKeys.putIfAbsent(
+              _pathKey([...submenu.path, index]),
+              GlobalKey.new,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final motion = context.cMotion;
+    final enterSpec = CPopSpec(
+      duration: motion.trans,
+      curve: motion.ease,
+      offset: const Offset(0, -4),
+      scale: 0.96,
+    );
+    final exitSpec = CPopSpec(
+      duration: motion.micro,
+      curve: motion.ease,
+      offset: const Offset(0, -4),
+      scale: 0.96,
+    );
+    return Stack(
+      key: _stackKey,
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: widget.barrierHitTestBehavior,
+            onTap: widget.onDismiss,
+            onSecondaryTapDown: widget.onSecondaryTapDown == null
+                ? null
+                : (details) {
+                    widget.onDismiss();
+                    widget.onSecondaryTapDown!(details);
+                  },
+          ),
+        ),
+        Positioned.fill(
+          child: CustomSingleChildLayout(
+            delegate: _MenuLayoutDelegate(
+              pointer: widget.pointer,
+              anchorRect: widget.anchorRect,
+              anchorGap: widget.anchorGap,
+            ),
+            child: CPopTransition(
+              open: widget.open,
+              enter: enterSpec,
+              exit: exitSpec,
+              onExited: widget.onExited,
+              child: CContextMenuPanel._interactive(
+                key: _rootPanelKey,
+                entries: widget.entries,
+                onDismiss: widget.onDismiss,
+                minWidth: widget.minWidth,
+                onEntryHover: (index, entry, hovered) =>
+                    _handleEntryHover([index], entry, hovered),
+                onEntryTap: (index, entry) => _handleEntryTap([index], entry),
+                onHoverChanged: _handlePanelHoverChanged,
+                entryKeyBuilder: (index) =>
+                    _itemKeys.putIfAbsent('$index', GlobalKey.new),
+              ),
+            ),
+          ),
+        ),
+        if (widget.open)
+          for (final submenu in _submenus) _buildSubmenu(context, submenu),
+      ],
+    );
+  }
+}
+
+/// 子菜单定位：优先贴在父面板右侧，放不下翻到左侧，并限制在视口内。
+/// Submenu positioning: prefers the right side of the parent panel, flips to
+/// the left when tight, and stays inside the viewport.
+class _SubmenuLayoutDelegate extends SingleChildLayoutDelegate {
+  const _SubmenuLayoutDelegate({
+    required this.parentPanelRect,
+    required this.itemRect,
+    required this.gap,
+    required this.panelPadding,
+  });
+
+  final Rect parentPanelRect;
+  final Rect itemRect;
+  final double gap;
+  final double panelPadding;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
+    return BoxConstraints(
+      maxWidth: constraints.maxWidth,
+      maxHeight: constraints.maxHeight,
+    );
+  }
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final maxLeft = (size.width - childSize.width).clamp(0.0, double.infinity);
+    final right = parentPanelRect.right + gap;
+    final left = parentPanelRect.left - gap - childSize.width;
+    double x;
+    if (right <= maxLeft) {
+      x = right;
+    } else if (left >= 0) {
+      x = left;
+    } else {
+      final spaceRight = size.width - parentPanelRect.right;
+      final spaceLeft = parentPanelRect.left;
+      x = spaceRight >= spaceLeft ? right : left;
+    }
+    x = x.clamp(0.0, maxLeft);
+    final maxTop = (size.height - childSize.height).clamp(
+      0.0,
+      double.infinity,
+    );
+    // 面板有上内边距，上移同量让首项与父条目对齐。
+    // The panel has top padding; shift up by the same amount to align the
+    // first row with the parent item.
+    final y = (itemRect.top - panelPadding).clamp(0.0, maxTop);
+    return Offset(x, y);
+  }
+
+  @override
+  bool shouldRelayout(_SubmenuLayoutDelegate oldDelegate) {
+    return oldDelegate.parentPanelRect != parentPanelRect ||
+        oldDelegate.itemRect != itemRect ||
+        oldDelegate.gap != gap ||
+        oldDelegate.panelPadding != panelPadding;
   }
 }
 

@@ -155,6 +155,28 @@ void showPageMenu(
         onTap: () => toast.show(l10n.toastCopied, type: CToastType.ok),
       ),
       CMenuEntry.item(
+        label: l10n.commonExport,
+        icon: const Icon(Icons.file_download_outlined),
+        children: [
+          CMenuEntry.item(
+            label: l10n.commonExportJson,
+            icon: const Icon(Icons.data_object),
+            onTap: () => toast.show(l10n.toastCopied, type: CToastType.ok),
+          ),
+          CMenuEntry.item(
+            label: l10n.commonExportText,
+            icon: const Icon(Icons.text_snippet_outlined),
+            onTap: () => toast.show(l10n.toastCopied, type: CToastType.ok),
+          ),
+          CMenuEntry.separator(),
+          CMenuEntry.item(
+            label: l10n.commonDisabledAction,
+            icon: const Icon(Icons.lock_outline),
+            enabled: false,
+          ),
+        ],
+      ),
+      CMenuEntry.item(
         label: l10n.commonPin,
         icon: const Icon(Icons.push_pin),
         onTap: () => toast.show(l10n.toastPinned, type: CToastType.ok),

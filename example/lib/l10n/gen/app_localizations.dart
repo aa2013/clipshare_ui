@@ -155,6 +155,30 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get commonDelete;
 
+  /// No description provided for @commonExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export as'**
+  String get commonExport;
+
+  /// No description provided for @commonExportJson.
+  ///
+  /// In en, this message translates to:
+  /// **'Export as JSON'**
+  String get commonExportJson;
+
+  /// No description provided for @commonExportText.
+  ///
+  /// In en, this message translates to:
+  /// **'Export as Text'**
+  String get commonExportText;
+
+  /// No description provided for @commonDisabledAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable action'**
+  String get commonDisabledAction;
+
   /// No description provided for @commonSelectAll.
   ///
   /// In en, this message translates to:
@@ -1190,7 +1214,7 @@ abstract class AppLocalizations {
   /// No description provided for @contextMenuDesc.
   ///
   /// In en, this message translates to:
-  /// **'Right-click a list row to open the menu: icon items, separator and danger action; click blank area or press Esc to close'**
+  /// **'Right-click a list row to open the menu: icon items, submenu with hover/tap expansion, disabled item, separator and danger action; click blank area or press Esc to close'**
   String get contextMenuDesc;
 
   /// No description provided for @contextMenuRowTitle.
@@ -1208,7 +1232,7 @@ abstract class AppLocalizations {
   /// No description provided for @contextMenuNote.
   ///
   /// In en, this message translates to:
-  /// **'The menu includes icons, a separator and a danger item; picking an item reports via toast.'**
+  /// **'Hover or tap the Export as item to expand its submenu; disabled entries are dimmed and ignore input.'**
   String get contextMenuNote;
 
   /// No description provided for @deviceTitle.
