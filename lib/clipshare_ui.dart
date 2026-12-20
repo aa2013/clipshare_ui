@@ -15,6 +15,7 @@ export 'src/widgets/bottom_nav.dart';
 export 'src/widgets/button.dart';
 export 'src/widgets/card.dart';
 export 'src/widgets/center_splash.dart';
+export 'src/widgets/backdrop_snapshot.dart';
 export 'src/widgets/checkbox.dart';
 export 'src/widgets/chip.dart';
 export 'src/widgets/chip_row.dart';
