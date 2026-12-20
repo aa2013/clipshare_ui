@@ -1,3 +1,22 @@
+## 1.3.0
+
+* 新增右键菜单禁用项与多级子菜单：`CMenuEntry.item` 支持 `enabled: false` 置灰且不响应点击与悬浮，或传 `children` 展开子菜单；子菜单支持多级嵌套，桌面端悬浮展开、触屏轻点展开，空间不足时自动换边并限高滚动。
+* 新增弹出层关闭后的内存释放：新增 `drainFrames()` / `removeOverlayEntry()`，弹层关闭后补跑几帧，促使引擎释放模糊、透明动画用过的整窗大小临时缓存；提示、菜单、popover、底部面板、toast 等库内弹层已自动处理。
+* 新增 `CGlassOpaqueBackdropScope`：用于声明下方是不透明背景，范围内的玻璃卡片跳过实时模糊但保留毛玻璃配色。
+* 新增 `CBackdropSnapshotBoundary` / `CBackdropSnapshot`：弹窗打开前可调用 `captureBlurred` 把当前画面截成一张小尺寸模糊图，遮罩直接显示这张图，不再实时模糊整个窗口。
+* 优化 `CMeshBackground`：背景预生成图的分辨率改为设备像素的 1/4，整张图的显存占用约降到原来的 1/16。
+* 优化不透明面板内的玻璃卡片：背后是不透明底色时实时模糊没有可见效果，现在跳过模糊直接按毛玻璃配色显示，省掉一次整窗大小的临时渲染。
+* 优化 `CGlassSurface` 阴影：面板底色完全不透明时阴影直接绘制在面板下方，不再为阴影生成一块面板大小的临时图层。
+
+---
+* Added disabled entries and multi-level submenus to the context menu: `CMenuEntry.item` accepts `enabled: false` to gray out an item and ignore clicks and hover, or `children` to open a submenu; submenus support multiple levels, open on hover on desktop or tap on touch devices, and flip sides and scroll when space runs out.
+* Added memory release after overlays close: new `drainFrames()` and `removeOverlayEntry()` run a few extra frames after an overlay disappears so the engine frees the full-window temporary caches left by blur and opacity animations; built-in tooltips, menus, popovers, sheets, toasts, and other overlays handle this automatically.
+* Added `CGlassOpaqueBackdropScope`: declares that the background below is opaque, so glass cards inside skip live blur while keeping the frosted tint.
+* Added `CBackdropSnapshotBoundary` / `CBackdropSnapshot`: before opening an overlay, `captureBlurred` captures the current screen into a small blurred image, and the scrim shows that image directly instead of blurring the whole window live.
+* Optimized `CMeshBackground`: background images are now generated at 1/4 of the device resolution, cutting their GPU memory to about 1/16.
+* Optimized glass cards inside opaque panels: when the background behind them is opaque, live blur has no visible effect, so they skip blur and keep the frosted tint, saving a full-window temporary render.
+* Optimized `CGlassSurface` shadows: for a fully opaque fill, shadows are painted directly beneath the panel without creating a panel-sized temporary layer.
+
 ## 1.2.0
 
 * 新增 `CChipRow.wholeItemViewport`：条目溢出时将视口宽度收缩到完整 chip 边界（向下取整），被裁切部分不超过 `fadeExtent` 时保持原宽度。
