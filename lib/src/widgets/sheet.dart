@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/surface_scope.dart';
 import '../theme/theme_context.dart';
+import 'frame_drain.dart';
 import 'overlay.dart';
 
 /// 移动端底部面板，带顶部握把。
@@ -94,6 +95,7 @@ class _CSheetState extends State<CSheet> with SingleTickerProviderStateMixin {
   void initState() {
     super.initState();
     _controller = AnimationController(vsync: this, value: 0);
+    _controller.addStatusListener(_onSettled);
     // 首帧保持收起，挂载后再播放打开动画。
     // Keeps the first frame hidden and starts opening after mounting.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -116,8 +118,23 @@ class _CSheetState extends State<CSheet> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    if (_controller.value > 0) {
+      // 面板仍可见时被直接卸载，没有机会等到动画归位，在这里排水。
+      // The sheet was unmounted while still visible and will never settle; drain here.
+      drainFrames();
+    }
     _controller.dispose();
     super.dispose();
+  }
+
+  /// 开合动画到位时排水，让遮罩模糊与进场图层占用的整页离屏纹理到期。
+  /// Drains once the open/close animation settles so the window-sized offscreen
+  /// textures used by the scrim blur and the entering layers expire.
+  void _onSettled(AnimationStatus status) {
+    if (status != AnimationStatus.completed && status != AnimationStatus.dismissed) {
+      return;
+    }
+    drainFrames();
   }
 
   /// 播放到目标进度；打开、回弹与关闭共用同一时长与缓动。

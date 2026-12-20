@@ -6,6 +6,7 @@ import 'package:flutter/services.dart'
     show HardwareKeyboard, KeyDownEvent, LogicalKeyboardKey;
 
 import '../theme/theme_context.dart';
+import 'frame_drain.dart';
 import 'glass_surface.dart';
 import 'pop_transition.dart';
 
@@ -274,18 +275,28 @@ class _CPopoverState extends State<CPopover> {
   void _finalizeClose() {
     _cancelHoverClose();
     HardwareKeyboard.instance.removeHandler(_onKey);
-    _entry?.remove();
-    _entry = null;
+    _removeEntry();
     _closing = false;
     if (mounted) setState(() {});
+  }
+
+  /// 移除当前浮层并排水，让面板模糊读背景用的整页离屏纹理到期。
+  /// Removes the current overlay entry and drains so the window-sized offscreen
+  /// texture read by the panel blur expires.
+  void _removeEntry() {
+    final entry = _entry;
+    if (entry == null) {
+      return;
+    }
+    _entry = null;
+    removeOverlayEntry(entry);
   }
 
   @override
   void dispose() {
     _cancelHoverClose();
     HardwareKeyboard.instance.removeHandler(_onKey);
-    _entry?.remove();
-    _entry = null;
+    _removeEntry();
     super.dispose();
   }
 

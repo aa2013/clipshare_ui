@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 
 import '../theme/text_theme.dart';
 import '../theme/theme_context.dart';
+import 'frame_drain.dart';
 import 'glass_surface.dart';
 import 'pop_transition.dart';
 import 'row_tile.dart';
@@ -131,7 +132,7 @@ class CContextMenuPanel extends StatelessWidget {
     }
     _activeEntry = null;
     _activeOverlay = null;
-    entry.remove();
+    removeOverlayEntry(entry);
   }
 
   /// 遮罩层的命中行为。
@@ -217,7 +218,7 @@ class CContextMenuPanel extends StatelessWidget {
         _activeEntry = null;
         _activeOverlay = null;
       }
-      entry.remove();
+      removeOverlayEntry(entry);
     }
 
     entry = OverlayEntry(

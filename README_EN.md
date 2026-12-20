@@ -18,7 +18,7 @@ ClipShare UI is the pure Flutter design system and business-agnostic component p
 - **Complete component set**: 50+ components covering surfaces/cards, buttons, inputs, selection, date/month/time/color pickers, dialogs, drawers, bottom sheets, sidebars, bottom navigation, menus, tooltips, toasts, skeletons, progress, etc.
 - **Platform-aware sizing**: `CControlSizes` switches control heights, icons, and calendar sizes between touch (mobile) and compact (desktop) platforms.
 - **Unified text menus**: `CTextField` / `CSelectableText` use `CContextMenuPanel` on desktop and keep the system selection toolbar on mobile.
-- **Pre-blurred backdrop sampling**: `CMeshBackground` bakes the base/glows and a pre-blurred backdrop; `CGlassMeshBackdrop` enables direct sampling for a subtree instead of per-surface `BackdropFilter`s.
+- **Pre-blurred backdrop sampling**: `CMeshBackground` bakes the base/glows and a pre-blurred backdrop; `CGlassMeshBackdrop` enables direct sampling for a subtree instead of per-surface `BackdropFilter`s; baked images are generated at 1/4 of the device resolution.
 - **Example & tests**: `example/` covers every component section; `test/` provides 30+ widget tests.
 
 ## Requirements
@@ -186,7 +186,8 @@ Default sigmas: `glassSigma` 10, `glassSigmaSm` 5, `scrimSigma` 5, `dialogSigma`
 ### Surface Scope and Pre-blurred Backdrop
 
 - **`CSurfaceScope`**: declares the neutral hover color (`neutralHoverColor`) on the current surface for a subtree. `CDialogPanel`, `CDrawerPanel`, `CSheet`, and other blue-violet gradient panels wrap their subtree with `colors.brandHoverBg`; plain buttons and icon buttons inside read from it, falling back to `stateHover` outside a scope.
-- **`CMeshBackground` + `CGlassMeshBackdrop`**: `CMeshBackground` bakes the base/glows and pre-blurred result into images and provides `CGlassBackdropData` downward. Only a subtree wrapped by `CGlassMeshBackdrop` lets its `CGlassSurface`s sample those two pre-baked images (`CGlassBackdropScope`) without double-blur overhead. Overlays and menus are mounted on the `Overlay` outside that subtree and keep using live `BackdropFilter`.
+- **`CMeshBackground` + `CGlassMeshBackdrop`**: `CMeshBackground` bakes the base/glows and pre-blurred result into images and provides `CGlassBackdropData` downward. Only a subtree wrapped by `CGlassMeshBackdrop` lets its `CGlassSurface`s sample those two pre-baked images (`CGlassBackdropScope`) without double-blur overhead. Both baked images are generated at 1/4 of the device resolution; the stage drains frames once its size or DPR stops changing and frame activity such as startup loading has ended. Overlays and menus are mounted on the `Overlay` outside that subtree and keep using live `BackdropFilter`.
+- **`CGlassOpaqueBackdropScope`**: marks a subtree whose backdrop is a fully opaque fill. A `CGlassSurface` with an opaque solid or gradient fill provides this scope automatically; glass surfaces inside still take their tint from the blur-enabled tokens but skip the live `BackdropFilter`, since blurring that fill changes nothing visible. Glass cards nested inside opaque dialog or drawer panels therefore no longer capture extra window-sized offscreen textures.
 
 ```dart
 Stack(
@@ -299,10 +300,12 @@ CThemeTuner(
 | --- | --- | --- |
 | `CCard` | Borderless surface card | `padding` (`CCardPadding.none/sm/md`), `customPadding`, `tone` (`CCardTone.plain/glass`), `borderRadius`, `color`, `useBlur`, `ripple`, `onTap`, `onLongPress`, `onSecondaryTapDown` |
 | `CGlassSurface` | Frosted glass container | `borderRadius`, `sigma`, `small`, `color`, `gradient`, `boxShadow`, `padding`, `useBlur`, `clipBehavior` |
-| `CMeshBackground` | Stage background: base color + radial brand glows; bakes the pre-blurred backdrop | `glows`, `base`, `child` |
+| `CMeshBackground` | Stage background: base color + radial brand glows; bakes the pre-blurred backdrop at 1/4 device resolution | `glows`, `base`, `child` |
 | `CMeshGlow` | Single radial gradient glow | `center`, `color`, `radius`, `falloff` |
 | `CGlassMeshBackdrop` | Enables pre-blurred backdrop sampling for a subtree | `child` |
 | `CGlassBackdropScope` / `CGlassBackdropData` | Inherited scope/data that exposes the pre-blurred backdrop | `image`, `dpr`, `sigma`, `saturation`, `originKey` |
+| `CGlassOpaqueBackdropScope` | Marks a subtree whose backdrop is an opaque fill; glass surfaces inside skip the live blur | `child` |
+| `drainFrames` / `removeOverlayEntry` | Schedules empty frames so window-sized offscreen textures expire; removes an overlay entry and drains | `frames`, `entry` |
 | `CSurfaceScope` | Declares the neutral hover color for a panel surface | `neutralHoverColor`; read via `CSurfaceScope.maybeOf(context)` |
 | `CCenterSplash` | Center-expanding press feedback for custom clickable regions | `child`, `onTap`, `splashColor`, `hoverColor`, `customBorder`, `borderRadius` |
 | `CRangeBand` / `CRangeBandEdge` | Range band with arc-cut ends | `color`, `heightFactor`, `edge` (`none/start/end`), `cutRadius` |
@@ -402,6 +405,8 @@ Supported `CToastController` severities: `CToastType.info` / `ok` / `warn` / `er
 - **Bottom sheet drag dismiss**: `CSheet` enables grip dragging only when `onClose` is provided; pass `scrollable: false` when the body contains its own scrollables (lists/editors) so it scrolls in the remaining height.
 - **Date localization**: pickers do not embed multi-language copy; week headers follow `MaterialLocalizations` and week start follows `firstDayOfWeekIndex`.
 - **Toast lifecycle**: a single `CToastController` should be mounted by only one `CToastHost`; the host supplies the ticker driving countdowns, which mute when leaving `TickerMode`. `CToastHost` defaults to `Alignment.bottomCenter`; pass `Alignment.topCenter` for top placement.
+- **Offscreen texture draining**: blur and opacity animations leave window-sized offscreen textures, and the engine only expires them while frames are rendered. `drainFrames()` schedules 8 empty frames to release them. Library overlays (tooltips, popovers, menus, sheets, toasts, `COverlay`) drain themselves after exit and after their open/close animation, and `CMeshBackground` drains once the stage size settles and frame activity stops; hosts call `drainFrames()` after their own route or drawer transitions and remove self-managed entries with `removeOverlayEntry(entry)`.
+- **Opaque panels cast shadows without an offscreen layer**: when the `CGlassSurface` fill color or gradient is fully opaque, its `boxShadow` is painted directly beneath the panel; a translucent panel keeps its shadows above the panel with the panel area knocked out, which is the only case that uses a panel-sized offscreen layer.
 - **Theme application**: `CTheme`'s `ThemeData` already contains all extensions; if the caller rewrites the theme, keep `extensions` intact (or use `CTheme.fromConfig`), otherwise components fall back to default tokens.
 
 ## Example & Tests

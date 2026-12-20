@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/theme_context.dart';
+import 'frame_drain.dart';
 
 /// 浮层遮罩档位。
 /// Overlay scrim variant.
@@ -50,6 +51,9 @@ class COverlay extends StatelessWidget {
           opacity: open ? 1.0 : 0.0,
           duration: motion.overlay,
           curve: motion.ease,
+          // 透明度动画结束后排水，让透明度图层占用的整页离屏纹理到期。
+          // Drains once the opacity animation ends so the window-sized offscreen texture of the opacity layer expires.
+          onEnd: drainFrames,
           child: Stack(
             fit: StackFit.expand,
             children: [

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show SelectedContent;
 
 import '../theme/theme_context.dart';
+import 'frame_drain.dart';
 import 'glass_surface.dart';
 import 'pop_transition.dart';
 
@@ -59,9 +60,20 @@ class _CSelectionMenuState extends State<CSelectionMenu> {
   }
 
   void _finalizeHide() {
-    _entry?.remove();
-    _entry = null;
+    _removeEntry();
     _closing = false;
+  }
+
+  /// 移除当前浮层并排水，让菜单模糊读背景用的整页离屏纹理到期。
+  /// Removes the current overlay entry and drains so the window-sized offscreen
+  /// texture read by the menu blur expires.
+  void _removeEntry() {
+    final entry = _entry;
+    if (entry == null) {
+      return;
+    }
+    _entry = null;
+    removeOverlayEntry(entry);
   }
 
   void _show() {
@@ -213,8 +225,7 @@ class _CSelectionMenuState extends State<CSelectionMenu> {
 
   @override
   void dispose() {
-    _entry?.remove();
-    _entry = null;
+    _removeEntry();
     super.dispose();
   }
 }

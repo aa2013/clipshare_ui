@@ -3,6 +3,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../theme/theme_context.dart';
 import 'button.dart';
+import 'frame_drain.dart';
 import 'glass_surface.dart';
 import 'pop_transition.dart';
 import 'ring_progress.dart';
@@ -273,9 +274,25 @@ class _CToastHostState extends State<CToastHost>
     widget.controller._onTick(elapsed);
   }
 
+  /// 上一次通知时队列是否为空，用来识别最后一条通知离开的时刻。
+  /// Whether the queue was empty at the previous notification; identifies when the last toast leaves.
+  var _wasEmpty = true;
+
+  /// 最后一条通知退场后排水，让气泡模糊读背景用的整页离屏纹理到期。
+  /// Drains once the last toast has left so the window-sized offscreen texture
+  /// read by the bubble blur expires.
+  void _handleControllerChanged() {
+    final isEmpty = widget.controller.items.isEmpty;
+    if (isEmpty && !_wasEmpty) {
+      drainFrames();
+    }
+    _wasEmpty = isEmpty;
+  }
+
   @override
   void initState() {
     super.initState();
+    widget.controller.addListener(_handleControllerChanged);
     widget.controller.bindTicker(_ticker);
   }
 
@@ -283,13 +300,16 @@ class _CToastHostState extends State<CToastHost>
   void didUpdateWidget(covariant CToastHost oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_handleControllerChanged);
       oldWidget.controller.unbindTicker(_ticker);
+      widget.controller.addListener(_handleControllerChanged);
       widget.controller.bindTicker(_ticker);
     }
   }
 
   @override
   void dispose() {
+    widget.controller.removeListener(_handleControllerChanged);
     widget.controller.unbindTicker(_ticker);
     _ticker.dispose();
     super.dispose();

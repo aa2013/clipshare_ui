@@ -48,6 +48,14 @@ class CGlassSurface extends StatelessWidget {
     final resolvedColor = gradient == null
         ? (color ?? colors.resolveGlassBg(blurEnabled))
         : null;
+    // 面板填充不透明时自身范围内的背景被完全盖住：自己的模糊不必做，
+    // 后代玻璃面也只需在这块填充上着色。
+    // With an opaque fill the backdrop within the panel bounds is fully covered:
+    // its own blur is unnecessary and descendants only tint over this fill.
+    final fillGradient = gradient;
+    final opaqueFill = fillGradient != null
+        ? fillGradient.colors.every((color) => color.a == 1)
+        : resolvedColor != null && resolvedColor.a == 1;
 
     Widget content = DecoratedBox(
       decoration: BoxDecoration(
@@ -58,7 +66,15 @@ class CGlassSurface extends StatelessWidget {
       child: padding != null ? Padding(padding: padding!, child: child) : child,
     );
 
-    if (blurEnabled && resolvedSigma > 0) {
+    if (opaqueFill) {
+      content = CGlassOpaqueBackdropScope(child: content);
+    }
+
+    // 填充不透明或位于不透明背景范围内时，实时抓取模糊没有可见收益：保留模糊态着色，跳过离屏。
+    // With an opaque fill, or inside an opaque backdrop scope, a live capture
+    // brings no visible change: keep the blur-enabled tint and skip the offscreen.
+    final skipBlur = opaqueFill || CGlassOpaqueBackdropScope.maybeOf(context) != null;
+    if (blurEnabled && resolvedSigma > 0 && !skipBlur) {
       final margin = (resolvedSigma * 3).clamp(24.0, 96.0);
       final staticBackdrop = CGlassBackdropScope.maybeOf(context);
       final useStaticBackdrop = staticBackdrop != null &&
@@ -106,27 +122,26 @@ class CGlassSurface extends StatelessWidget {
         offset + shadow.blurSigma * 3 + shadow.spreadRadius.abs() + 1,
       );
     });
+    final shadow = Positioned(
+      left: -shadowExtent,
+      top: -shadowExtent,
+      right: -shadowExtent,
+      bottom: -shadowExtent,
+      child: IgnorePointer(
+        child: CustomPaint(
+          painter: _CGlassShadowPainter(
+            borderRadius: resolvedRadius,
+            shadows: boxShadow!,
+            inset: shadowExtent,
+            opaque: opaqueFill,
+          ),
+        ),
+      ),
+    );
     return Stack(
       clipBehavior: Clip.none,
       fit: StackFit.passthrough,
-      children: [
-        clipped,
-        Positioned(
-          left: -shadowExtent,
-          top: -shadowExtent,
-          right: -shadowExtent,
-          bottom: -shadowExtent,
-          child: IgnorePointer(
-            child: CustomPaint(
-              painter: _CGlassShadowPainter(
-                borderRadius: resolvedRadius,
-                shadows: boxShadow!,
-                inset: shadowExtent,
-              ),
-            ),
-          ),
-        ),
-      ],
+      children: opaqueFill ? [shadow, clipped] : [clipped, shadow],
     );
   }
 }
@@ -136,11 +151,20 @@ class _CGlassShadowPainter extends CustomPainter {
     required this.borderRadius,
     required this.shadows,
     required this.inset,
+    required this.opaque,
   });
 
   final BorderRadius borderRadius;
   final List<BoxShadow> shadows;
   final double inset;
+
+  /// 面板填充是否不透明。为真时阴影位于面板下方，直接绘制；
+  /// 否则阴影位于面板上方，须先画进离屏图层再抠掉面板范围，免得把半透明面板染暗。
+  /// Whether the panel fill is opaque. When true the shadows sit beneath the
+  /// panel and are painted directly; otherwise they sit above it and must be
+  /// drawn into an offscreen layer with the panel area cleared, so a
+  /// translucent fill is not darkened.
+  final bool opaque;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -150,24 +174,35 @@ class _CGlassShadowPainter extends CustomPainter {
       size.width - inset * 2,
       size.height - inset * 2,
     );
-    if (panelBounds.isEmpty) return;
+    if (panelBounds.isEmpty) {
+      return;
+    }
 
     final panel = borderRadius.toRRect(panelBounds);
-    canvas.saveLayer(Offset.zero & size, Paint());
-    for (final shadow in shadows) {
-      final shadowPanel = panel
-          .inflate(shadow.spreadRadius)
-          .shift(shadow.offset);
-      canvas.drawRRect(shadowPanel, shadow.toPaint());
+    if (opaque) {
+      _paintShadows(canvas, panel);
+      return;
     }
+    canvas.saveLayer(Offset.zero & size, Paint());
+    _paintShadows(canvas, panel);
     canvas.drawRRect(panel, Paint()..blendMode = BlendMode.clear);
     canvas.restore();
+  }
+
+  /// 逐个绘制外阴影。
+  /// Paints each outer shadow.
+  void _paintShadows(Canvas canvas, RRect panel) {
+    for (final shadow in shadows) {
+      final shadowPanel = panel.inflate(shadow.spreadRadius).shift(shadow.offset);
+      canvas.drawRRect(shadowPanel, shadow.toPaint());
+    }
   }
 
   @override
   bool shouldRepaint(covariant _CGlassShadowPainter oldDelegate) {
     if (oldDelegate.borderRadius != borderRadius ||
         oldDelegate.inset != inset ||
+        oldDelegate.opaque != opaque ||
         oldDelegate.shadows.length != shadows.length) {
       return true;
     }
@@ -341,7 +376,9 @@ class _RenderCGlassStaticBackdrop extends RenderBox {
       size.width * dpr,
       size.height * dpr,
     );
-    final paint = Paint()..filterQuality = FilterQuality.none;
+    // 预模糊背景图可低于设备分辨率，按双线性采样放大。
+    // The pre-blurred backdrop may be below device resolution; sample it bilinearly.
+    final paint = Paint()..filterQuality = FilterQuality.low;
     context.canvas.drawImageRect(image, source, offset & size, paint);
   }
 }

@@ -28,6 +28,7 @@ export 'src/widgets/dialog_panel.dart';
 export 'src/widgets/drawer.dart';
 export 'src/widgets/empty.dart';
 export 'src/widgets/fold.dart';
+export 'src/widgets/frame_drain.dart';
 export 'src/widgets/glass_backdrop.dart';
 export 'src/widgets/glass_surface.dart';
 export 'src/widgets/icon_button.dart';

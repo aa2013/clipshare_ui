@@ -61,12 +61,13 @@ class CGlassBackdropData extends InheritedWidget {
     required super.child,
   });
 
-  /// 已按 DPR 烘焙、包含饱和度的背景图。
-  /// Backdrop image baked at the device pixel ratio, saturation included.
+  /// 包含饱和度的预模糊背景图。
+  /// Pre-blurred backdrop image, saturation included.
   final ui.Image image;
 
-  /// 烘焙时使用的设备像素比。
-  /// Device pixel ratio used for baking.
+  /// 背景图每个逻辑像素对应的图片像素数，即设备像素比乘以烘焙缩放。
+  /// Image pixels per logical pixel in the backdrop image: the device pixel
+  /// ratio times the bake scale.
   final double dpr;
 
   /// 烘焙时使用的模糊半径与饱和度，用于与卡片参数比对。
@@ -142,7 +143,12 @@ class CGlassBackdropScope extends InheritedWidget {
   });
 
   final ui.Image image;
+
+  /// 背景图每个逻辑像素对应的图片像素数，即设备像素比乘以烘焙缩放。
+  /// Image pixels per logical pixel in the backdrop image: the device pixel
+  /// ratio times the bake scale.
   final double dpr;
+
   final double sigma;
   final double saturation;
   final GlobalKey originKey;
@@ -158,5 +164,32 @@ class CGlassBackdropScope extends InheritedWidget {
         oldWidget.sigma != sigma ||
         oldWidget.saturation != saturation ||
         oldWidget.originKey != originKey;
+  }
+}
+
+/// 标记子树下方为不透明填充面的范围。
+///
+/// 范围内的玻璃面背后只有这块纯色或渐变填充，实时抓取背景做模糊没有可见收益：
+/// 着色仍按模糊态取色，只跳过实时背景滤镜。填充完全不透明的 [CGlassSurface]
+/// 会自动提供该范围；已知背景是不透明填充的容器也可以自行包一层。
+/// Marks a subtree whose backdrop is a fully opaque fill.
+///
+/// Inside this scope a glass surface only has that solid or gradient fill behind
+/// it, so capturing a live blur changes nothing visible: the tint still uses the
+/// blur-enabled color while the live backdrop filter is skipped. A
+/// [CGlassSurface] with a fully opaque fill provides this scope automatically;
+/// containers that know their backdrop is an opaque fill may wrap one too.
+class CGlassOpaqueBackdropScope extends InheritedWidget {
+  const CGlassOpaqueBackdropScope({super.key, required super.child});
+
+  /// 返回上层的不透明背景范围；不在范围内时为 null。
+  /// Returns the enclosing opaque backdrop scope, or null when outside one.
+  static CGlassOpaqueBackdropScope? maybeOf(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<CGlassOpaqueBackdropScope>();
+  }
+
+  @override
+  bool updateShouldNotify(CGlassOpaqueBackdropScope oldWidget) {
+    return false;
   }
 }

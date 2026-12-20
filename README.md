@@ -18,7 +18,7 @@ ClipShare UI 是 ClipShare 使用的纯 Flutter 设计系统与无业务组件�
 - **完整组件集**：50+ 组件，覆盖表面卡片、按钮、输入、选择、日期/月份/时间/取色器、弹窗、抽屉、底部面板、侧栏、底部导航、菜单、提示、toast、骨架、进度等。
 - **平台自适应尺寸**：`CControlSizes` 按触控平台（移动端）与紧凑平台（桌面端）切换控件高度、图标与日历尺寸。
 - **统一文本菜单**：`CTextField` / `CSelectableText` 在桌面端使用 `CContextMenuPanel`，移动端沿用系统选择工具栏。
-- **预模糊背景采样**：`CMeshBackground` 烘焙底色、光晕与预模糊背景，`CGlassMeshBackdrop` 为子树开启直接采样，避免逐面 `BackdropFilter`。
+- **预模糊背景采样**：`CMeshBackground` 烘焙底色、光晕与预模糊背景，`CGlassMeshBackdrop` 为子树开启直接采样，避免逐面 `BackdropFilter`；烘焙图按设备像素的 1/4 分辨率生成。
 - **示例与测试**：`example/` 覆盖全部组件分区，`test/` 提供 30+ widget 测试。
 
 ## 环境要求
@@ -186,7 +186,8 @@ final gradient = material.resolveGradient(null);
 ### 底材作用域与预模糊背景
 
 - **`CSurfaceScope`**：向子树声明当前表面上的中性 hover 色（`neutralHoverColor`）。`CDialogPanel`、`CDrawerPanel`、`CSheet` 等蓝紫渐变面板会以 `colors.brandHoverBg` 包裹子树，内部 plain 按钮与图标按钮据此取色；不在作用域内时回退 `stateHover`。
-- **`CMeshBackground` + `CGlassMeshBackdrop`**：`CMeshBackground` 把底色/光晕与预模糊结果烘焙成图并向下提供 `CGlassBackdropData`；仅当子树被 `CGlassMeshBackdrop` 包裹时，其内部 `CGlassSurface` 才会采样这两张预烘焙背景图（`CGlassBackdropScope`），无双层模糊开销。弹层、菜单挂在 `Overlay` 上位于该子树之外，继续使用实时 `BackdropFilter`。
+- **`CMeshBackground` + `CGlassMeshBackdrop`**：`CMeshBackground` 把底色/光晕与预模糊结果烘焙成图并向下提供 `CGlassBackdropData`；仅当子树被 `CGlassMeshBackdrop` 包裹时，其内部 `CGlassSurface` 才会采样这两张预烘焙背景图（`CGlassBackdropScope`），无双层模糊开销。两张烘焙图按设备像素的 1/4 分辨率生成；舞台尺寸或 DPR 停止变化、且首屏加载等帧活动结束后自动排水。弹层、菜单挂在 `Overlay` 上位于该子树之外，继续使用实时 `BackdropFilter`。
+- **`CGlassOpaqueBackdropScope`**：标记子树下方是不透明填充面。填充完全不透明的 `CGlassSurface`（纯色或渐变）会自动提供该作用域；范围内的玻璃面背后只有这块填充，实时模糊没有可见收益，因此仍按模糊态取色、只跳过实时 `BackdropFilter`。弹窗、抽屉等不透明渐变面板内的玻璃卡片因此不再额外抓取整窗离屏纹理。
 
 ```dart
 Stack(
@@ -299,10 +300,12 @@ CThemeTuner(
 | --- | --- | --- |
 | `CCard` | 无边框表面卡片 | `padding`（`CCardPadding.none/sm/md`）、`customPadding`、`tone`（`CCardTone.plain/glass`）、`borderRadius`、`color`、`useBlur`、`ripple`、`onTap`、`onLongPress`、`onSecondaryTapDown` |
 | `CGlassSurface` | 毛玻璃容器 | `borderRadius`、`sigma`、`small`、`color`、`gradient`、`boxShadow`、`padding`、`useBlur`、`clipBehavior` |
-| `CMeshBackground` | 舞台背景：底色 + 径向品牌光晕，可伴随烘焙预模糊背景 | `glows`、`base`、`child` |
+| `CMeshBackground` | 舞台背景：底色 + 径向品牌光晕，可伴随烘焙预模糊背景；烘焙图按 1/4 设备分辨率生成 | `glows`、`base`、`child` |
 | `CMeshGlow` | 单团径向渐变光晕 | `center`、`color`、`radius`、`falloff` |
 | `CGlassMeshBackdrop` | 为子树开启预模糊背景采样 | `child` |
 | `CGlassBackdropScope` / `CGlassBackdropData` | 预模糊背景的提供/读取作用域与数据 | `image`、`dpr`、`sigma`、`saturation`、`originKey` |
+| `CGlassOpaqueBackdropScope` | 声明子树下方为不透明填充面，范围内玻璃面跳过实时模糊 | `child` |
+| `drainFrames` / `removeOverlayEntry` | 调度空帧让整页离屏纹理到期；移除浮层条目并排水 | `frames`、`entry` |
 | `CSurfaceScope` | 声明面板内中性交互 hover 色 | `neutralHoverColor`；静态读取 `CSurfaceScope.maybeOf(context)` |
 | `CCenterSplash` | 居中扩散圈按压反馈（自定义可点区域用） | `child`、`onTap`、`splashColor`、`hoverColor`、`customBorder`、`borderRadius` |
 | `CRangeBand` / `CRangeBandEdge` | 区间淡底带，端点沿圆弧收边 | `color`、`heightFactor`、`edge`（`none/start/end`）、`cutRadius` |
@@ -402,6 +405,8 @@ CThemeTuner(
 - **底部面板拖拽关闭**：`CSheet` 只有传了 `onClose` 才启用握把拖拽；正文含自滚动区域（列表/编辑器）时传 `scrollable: false` 由正文自行滚动。
 - **日期本地化**：选择器本身不内置多语言文案；周表头跟 `MaterialLocalizations`，周起始日跟 `firstDayOfWeekIndex`。
 - **toast 生命周期**：同一 `CToastController` 只应由一个 `CToastHost` 挂载；宿主提供 ticker 驱动倒计时，离开 `TickerMode` 会静音。`CToastHost` 默认 `Alignment.bottomCenter`，顶部落点传 `Alignment.topCenter`。
+- **离屏纹理排水**：带模糊或透明度动画的界面会留下整页离屏纹理，引擎只在出帧时让其到期。`drainFrames()` 连续调度 8 个空帧促其释放。库内浮层（提示、popover、菜单、底部面板、toast、`COverlay`）在退场后及开合动画结束后自行排水，`CMeshBackground` 在舞台尺寸稳定且帧活动停下后排水；宿主自建的路由弹窗、抽屉在进出场过渡结束后调用 `drainFrames()`，自管的 `OverlayEntry` 用 `removeOverlayEntry(entry)` 移除。
+- **不透明面板的阴影不开离屏图层**：`CGlassSurface` 的填充色或渐变完全不透明时，`boxShadow` 直接画在面板下方；半透明面板的阴影仍画在面板之上并抠掉面板范围，只有这种情况会用到面板大小的离屏图层。
 - **主题生效**：`CTheme` 的 `ThemeData` 已包含全部扩展；如果调用方自行改写主题，需同时保留 `extensions`（或直接使用 `CTheme.fromConfig`），否则组件会回退默认 token。
 
 ## 示例与测试
@@ -420,7 +425,7 @@ flutter run -d windows
 flutter test
 ```
 
-测试覆盖了上下文菜单定位/关闭、日期与月份/时间选择器、滑块、提示、toast、抽屉、弹窗、侧栏、玻璃预模糊采样等关键交互。组件尺寸按 `defaultTargetPlatform` 分触控/桌面两套，写尺寸断言时请按需设定 `debugDefaultTargetPlatformOverride`。
+测试覆盖了上下文菜单定位/关闭、日期与月份/时间选择器、滑块、提示、toast、抽屉、弹窗、侧栏、玻璃预模糊采样、排水调度等关键交互。组件尺寸按 `defaultTargetPlatform` 分触控/桌面两套，写尺寸断言时请按需设定 `debugDefaultTargetPlatformOverride`。
 
 ## 项目结构
 

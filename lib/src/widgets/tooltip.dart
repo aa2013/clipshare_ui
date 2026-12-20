@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/theme_context.dart';
+import 'frame_drain.dart';
 import 'glass_surface.dart';
 
 /// 气泡提示方位。
@@ -204,7 +205,7 @@ class _CTooltipState extends State<CTooltip> {
       // 插入后首帧前或临时卸载时移除也要真正从列表摘掉，否则会残留无法再移除的僵尸浮层。
       // Remove whenever the entry is still listed; mounted only means it is currently built.
       // Skipping removal before the first build or while unbuilt leaks a permanent zombie entry.
-      entry.remove();
+      removeOverlayEntry(entry);
     });
   }
 

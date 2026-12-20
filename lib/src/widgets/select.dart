@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/theme_context.dart';
+import 'frame_drain.dart';
 import 'glass_surface.dart';
 import 'pop_transition.dart';
 import 'row_tile.dart';
@@ -473,7 +474,7 @@ class _CSelectState<T> extends State<CSelect<T>> {
     // synchronously would reenter MouseTracker, so defer removal to the end of the frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (entry.mounted) {
-        entry.remove();
+        removeOverlayEntry(entry);
       }
     });
   }
@@ -488,7 +489,7 @@ class _CSelectState<T> extends State<CSelect<T>> {
       // Disposal can also happen during mouse device updates; removing the overlay synchronously reenters MouseTracker.
       scheduleMicrotask(() {
         if (entry.mounted) {
-          entry.remove();
+          removeOverlayEntry(entry);
         }
       });
     }
