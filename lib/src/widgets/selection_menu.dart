@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show SelectedContent;
 
@@ -5,6 +7,7 @@ import '../theme/theme_context.dart';
 import 'frame_drain.dart';
 import 'glass_surface.dart';
 import 'pop_transition.dart';
+import 'transient_overlay.dart';
 
 /// 划词菜单动作项。
 /// An action item in the selection menu.
@@ -45,6 +48,7 @@ class _CSelectionMenuState extends State<CSelectionMenu> {
 
   final GlobalKey _panelKey = GlobalKey();
   OverlayEntry? _entry;
+  CTransientOverlayHandle? _handle;
   Offset _anchor = Offset.zero;
   SelectedContent? _lastContent;
   SelectableRegionState? _region;
@@ -73,7 +77,28 @@ class _CSelectionMenuState extends State<CSelectionMenu> {
       return;
     }
     _entry = null;
+    final handle = _handle;
+    _handle = null;
+    handle?.markRemoved();
     removeOverlayEntry(entry);
+  }
+
+  /// 跳过退场动画立即移除划词菜单；移除动作延后到微任务，避开指针事件分发。
+  /// Removes the selection menu immediately without the exit animation; removal
+  /// is deferred to a microtask so pointer dispatch is not reentered.
+  void _dismissNow() {
+    final entry = _entry;
+    if (entry == null) {
+      return;
+    }
+    _closing = false;
+    _entry = null;
+    final handle = _handle;
+    _handle = null;
+    scheduleMicrotask(() {
+      handle?.markRemoved();
+      removeOverlayEntry(entry);
+    });
   }
 
   void _show() {
@@ -82,8 +107,13 @@ class _CSelectionMenuState extends State<CSelectionMenu> {
       _entry!.markNeedsBuild();
       return;
     }
+    final overlay = Overlay.of(context);
     _entry = OverlayEntry(builder: _buildMenu);
-    Overlay.of(context).insert(_entry!);
+    overlay.insert(_entry!);
+    _handle = CTransientOverlay.register(
+      overlay: overlay,
+      dismissNow: _dismissNow,
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _entry?.markNeedsBuild();
     });

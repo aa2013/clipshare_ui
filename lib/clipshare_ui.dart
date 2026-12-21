@@ -64,6 +64,7 @@ export 'src/widgets/theme_tuner.dart';
 export 'src/widgets/time_picker.dart';
 export 'src/widgets/toast_host.dart';
 export 'src/widgets/toc.dart';
+export 'src/widgets/transient_overlay.dart';
 export 'src/widgets/tooltip.dart';
 export 'src/widgets/xfer_bar.dart';
 export 'src/widgets/year_grid.dart';

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/theme_context.dart';
 import 'frame_drain.dart';
 import 'glass_surface.dart';
+import 'transient_overlay.dart';
 
 /// 气泡提示方位。
 /// Tooltip placement side.
@@ -85,6 +86,7 @@ class _CTooltipState extends State<CTooltip> {
 
   final LayerLink _link = LayerLink();
   OverlayEntry? _entry;
+  CTransientOverlayHandle? _handle;
 
   /// 显示前等待定时器，悬停与长按共用。
   /// Wait-before-show timer shared by hover and long press.
@@ -148,6 +150,10 @@ class _CTooltipState extends State<CTooltip> {
         builder: (overlayContext) => _buildPanel(overlayContext, tipKey),
       );
       _entry = entry;
+      _handle = CTransientOverlay.register(
+        overlay: overlay,
+        dismissNow: _hide,
+      );
       overlay.insert(entry);
       WidgetsBinding.instance.addPostFrameCallback((_) => _flipIfNeeded(tipKey, entry));
     });
@@ -201,6 +207,9 @@ class _CTooltipState extends State<CTooltip> {
         return;
       }
       _entry = null;
+      final handle = _handle;
+      _handle = null;
+      handle?.markRemoved();
       // 只要 entry 仍在 Overlay 列表里就必须移除；mounted 只是当前有没有被构建，
       // 插入后首帧前或临时卸载时移除也要真正从列表摘掉，否则会残留无法再移除的僵尸浮层。
       // Remove whenever the entry is still listed; mounted only means it is currently built.

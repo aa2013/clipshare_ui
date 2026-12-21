@@ -1,3 +1,12 @@
+## 1.3.1
+
+* 新增 `CTransientOverlay`：登记菜单、弹层、下拉、划词菜单与提示等瞬态浮层，并提供 `needsCleanFrame(context)` / `dismissAndWait(context)`，在捕获背景快照前可立即收起浮层并等待下一帧绘制出干净背景，避免浮层残影被烘焙进快照。
+* 优化上下文菜单、`CPopover`、`CSelect`、`CSelectionMenu`、`CTooltip` 的浮层移除流程：接入瞬态浮层登记，支持跳过退场动画立即收起并同步清理登记。
+
+---
+* Added `CTransientOverlay`: registers transient overlays such as context menus, popovers, dropdowns, selection menus, and tooltips, and exposes `needsCleanFrame(context)` / `dismissAndWait(context)` so snapshot hosts can dismiss overlays immediately and wait for the next frame to paint a clean backdrop without overlay ghosts.
+* Improved overlay removal for the context menu, `CPopover`, `CSelect`, `CSelectionMenu`, and `CTooltip`: they now register as transient overlays and support immediate dismissal without the exit animation while cleaning up their registration.
+
 ## 1.3.0
 
 * 新增右键菜单禁用项与多级子菜单：`CMenuEntry.item` 支持 `enabled: false` 置灰且不响应点击与悬浮，或传 `children` 展开子菜单；子菜单支持多级嵌套，桌面端悬浮展开、触屏轻点展开，空间不足时自动换边并限高滚动。

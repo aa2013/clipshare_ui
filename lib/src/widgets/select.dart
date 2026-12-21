@@ -9,6 +9,7 @@ import 'frame_drain.dart';
 import 'glass_surface.dart';
 import 'pop_transition.dart';
 import 'row_tile.dart';
+import 'transient_overlay.dart';
 
 /// 选项描述项。
 /// A select option descriptor.
@@ -68,6 +69,7 @@ class _CSelectState<T> extends State<CSelect<T>> {
   final Map<int, GlobalKey> _rowKeys = {};
 
   OverlayEntry? _entry;
+  CTransientOverlayHandle? _handle;
   int _active = -1;
   bool _hovered = false;
   bool _closing = false;
@@ -335,6 +337,10 @@ class _CSelectState<T> extends State<CSelect<T>> {
       },
     );
     overlay.insert(_entry!);
+    _handle = CTransientOverlay.register(
+      overlay: overlay,
+      dismissNow: _dismissNow,
+    );
     setState(() {});
     if (keyboard && _active >= 0) {
       WidgetsBinding.instance.addPostFrameCallback(
@@ -458,10 +464,33 @@ class _CSelectState<T> extends State<CSelect<T>> {
     _entry?.markNeedsBuild();
   }
 
+  /// 跳过退场动画立即移除下拉浮层；移除动作延后到微任务，避开指针事件分发。
+  /// Removes the dropdown immediately without the exit animation; removal is
+  /// deferred to a microtask so pointer dispatch is not reentered.
+  void _dismissNow() {
+    final entry = _entry;
+    if (entry == null) {
+      return;
+    }
+    _entry = null;
+    _closing = false;
+    final handle = _handle;
+    _handle = null;
+    if (mounted) {
+      setState(() => _active = -1);
+    }
+    scheduleMicrotask(() {
+      handle?.markRemoved();
+      removeOverlayEntry(entry);
+    });
+  }
+
   void _finalizeClose() {
     final entry = _entry;
     _entry = null;
     _closing = false;
+    final handle = _handle;
+    _handle = null;
     if (mounted) {
       setState(() {});
     }
@@ -473,9 +502,8 @@ class _CSelectState<T> extends State<CSelect<T>> {
     // The exit animation may still sit inside a mouse device update; removing an overlay with MouseRegion
     // synchronously would reenter MouseTracker, so defer removal to the end of the frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (entry.mounted) {
-        removeOverlayEntry(entry);
-      }
+      handle?.markRemoved();
+      removeOverlayEntry(entry);
     });
   }
 
@@ -483,14 +511,15 @@ class _CSelectState<T> extends State<CSelect<T>> {
   void dispose() {
     final entry = _entry;
     _entry = null;
+    final handle = _handle;
+    _handle = null;
     _focusNode.dispose();
     if (entry != null) {
       // 销毁也可能发生在鼠标设备更新阶段；同步移除浮层会触发 MouseTracker 重入。
       // Disposal can also happen during mouse device updates; removing the overlay synchronously reenters MouseTracker.
       scheduleMicrotask(() {
-        if (entry.mounted) {
-          removeOverlayEntry(entry);
-        }
+        handle?.markRemoved();
+        removeOverlayEntry(entry);
       });
     }
     super.dispose();

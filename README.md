@@ -189,6 +189,7 @@ final gradient = material.resolveGradient(null);
 - **`CMeshBackground` + `CGlassMeshBackdrop`**：`CMeshBackground` 把底色/光晕与预模糊结果烘焙成图并向下提供 `CGlassBackdropData`；仅当子树被 `CGlassMeshBackdrop` 包裹时，其内部 `CGlassSurface` 才会采样这两张预烘焙背景图（`CGlassBackdropScope`），无双层模糊开销。两张烘焙图按设备像素的 1/4 分辨率生成；舞台尺寸或 DPR 停止变化、且首屏加载等帧活动结束后自动排水。弹层、菜单挂在 `Overlay` 上位于该子树之外，继续使用实时 `BackdropFilter`。
 - **`CGlassOpaqueBackdropScope`**：标记子树下方是不透明填充面。填充完全不透明的 `CGlassSurface`（纯色或渐变）会自动提供该作用域；范围内的玻璃面背后只有这块填充，实时模糊没有可见收益，因此仍按模糊态取色、只跳过实时 `BackdropFilter`。弹窗、抽屉等不透明渐变面板内的玻璃卡片因此不再额外抓取整窗离屏纹理。
 - **`CBackdropSnapshotBoundary` + `CBackdropSnapshot`**：把窗口根内容包在边界内，浮层打开前用 `CBackdropSnapshotBoundary.captureBlurred(context, sigma:)` 冻结当前画面并把模糊一次性烘焙进 1/4 逻辑尺寸的小图（`capture` 只返回未模糊原图），遮罩改用 `CBackdropSnapshot` 直接绘制这张预烘焙图，不再用实时 `BackdropFilter` 读回整窗背景；`opacity` 通过绘制参数调制透明度，不产生整窗不透明度层。捕获失败时调用方应回退实时模糊；快照由调用方释放。
+- **`CTransientOverlay`**：登记菜单、弹层、下拉、提示等瞬态浮层；宿主在捕获背景快照前用 `needsCleanFrame(context)` 判断画面是否仍含浮层或刚移除尚未重绘，需要时调用 `dismissAndWait(context)` 立即收起浮层并等待下一帧绘制出干净背景，避免浮层残影被烘焙进快照。
 
 ```dart
 Stack(
@@ -307,6 +308,7 @@ CThemeTuner(
 | `CGlassBackdropScope` / `CGlassBackdropData` | 预模糊背景的提供/读取作用域与数据 | `image`、`dpr`、`sigma`、`saturation`、`originKey` |
 | `CGlassOpaqueBackdropScope` | 声明子树下方为不透明填充面，范围内玻璃面跳过实时模糊 | `child` |
 | `CBackdropSnapshotBoundary` / `CBackdropSnapshot` | 根背景快照边界与预烘焙模糊层；浮层遮罩用冻结画面替代实时 `BackdropFilter` | `child`；`image`、`opacity`；`capture(context, scale:)`、`captureBlurred(context, sigma:)` |
+| `CTransientOverlay` | 瞬态浮层登记与干净帧协调，供背景快照宿主避免烘焙正在退场的浮层 | `register(overlay:, dismissNow:)`、`needsCleanFrame(context)`、`dismissAndWait(context)` |
 | `drainFrames` / `removeOverlayEntry` | 调度空帧让整页离屏纹理到期；移除浮层条目并排水 | `frames`、`entry` |
 | `CSurfaceScope` | 声明面板内中性交互 hover 色 | `neutralHoverColor`；静态读取 `CSurfaceScope.maybeOf(context)` |
 | `CCenterSplash` | 居中扩散圈按压反馈（自定义可点区域用） | `child`、`onTap`、`splashColor`、`hoverColor`、`customBorder`、`borderRadius` |

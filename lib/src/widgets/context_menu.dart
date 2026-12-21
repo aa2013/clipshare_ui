@@ -9,6 +9,7 @@ import 'frame_drain.dart';
 import 'glass_surface.dart';
 import 'pop_transition.dart';
 import 'row_tile.dart';
+import 'transient_overlay.dart';
 
 /// 上下文菜单条目。
 /// Context menu entry.
@@ -114,6 +115,10 @@ class CContextMenuPanel extends StatelessWidget {
   /// Overlay that hosts the current menu, used to dismiss per window.
   static OverlayState? _activeOverlay;
 
+  /// 当前活动菜单的立即移除入口。
+  /// Immediate detach callback of the current menu.
+  static VoidCallback? _activeDetach;
+
   /// 立即关闭 [context] 所属 Overlay 中打开的菜单，无退场动画。
   ///
   /// 供窗口隐藏等没有点击事件的场景复用；Overlay 不一致时不处理，
@@ -130,9 +135,7 @@ class CContextMenuPanel extends StatelessWidget {
     if (overlay == null || !identical(_activeOverlay, overlay)) {
       return;
     }
-    _activeEntry = null;
-    _activeOverlay = null;
-    removeOverlayEntry(entry);
+    _activeDetach?.call();
   }
 
   /// 遮罩层的命中行为。
@@ -179,9 +182,10 @@ class CContextMenuPanel extends StatelessWidget {
       (globalPosition == null) != (anchorRect == null),
       'Provide exactly one of globalPosition and anchorRect.',
     );
-    _activeEntry?.remove();
+    _activeDetach?.call();
     _activeEntry = null;
     _activeOverlay = null;
+    _activeDetach = null;
 
     final overlay = Overlay.of(context);
     _activeOverlay = overlay;
@@ -205,20 +209,43 @@ class CContextMenuPanel extends StatelessWidget {
         ? anchorRect.shift(-overlayOrigin)
         : anchorRect;
     var closing = false;
+    var detached = false;
     late OverlayEntry entry;
-    void close() {
-      if (closing) return;
-      closing = true;
-      entry.markNeedsBuild();
-    }
+    late CTransientOverlayHandle overlayHandle;
 
-    void finalize() {
+    /// 从 Overlay 移除菜单并清理登记；重复调用只执行一次。
+    void detach() {
+      if (detached) {
+        return;
+      }
+      detached = true;
       closing = false;
       if (identical(_activeEntry, entry)) {
         _activeEntry = null;
         _activeOverlay = null;
+        _activeDetach = null;
       }
+      overlayHandle.markRemoved();
       removeOverlayEntry(entry);
+    }
+
+    void close() {
+      if (closing) {
+        return;
+      }
+      closing = true;
+      entry.markNeedsBuild();
+    }
+
+    /// 跳过退场动画立即移除菜单；移除动作延后到微任务，避开指针事件分发。
+    /// Removes the menu immediately without the exit animation; removal is
+    /// deferred to a microtask so pointer dispatch is not reentered.
+    void requestDismissNow() {
+      if (detached) {
+        return;
+      }
+      closing = true;
+      scheduleMicrotask(detach);
     }
 
     entry = OverlayEntry(
@@ -229,7 +256,7 @@ class CContextMenuPanel extends StatelessWidget {
             entries: entries,
             open: !closing,
             onDismiss: close,
-            onExited: finalize,
+            onExited: detach,
             minWidth: minWidth,
             pointer: localPosition,
             anchorRect: localAnchorRect,
@@ -240,7 +267,12 @@ class CContextMenuPanel extends StatelessWidget {
         );
       },
     );
+    overlayHandle = CTransientOverlay.register(
+      overlay: overlay,
+      dismissNow: requestDismissNow,
+    );
     _activeEntry = entry;
+    _activeDetach = detach;
     overlay.insert(entry);
   }
 

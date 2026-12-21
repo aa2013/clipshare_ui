@@ -9,6 +9,7 @@ import '../theme/theme_context.dart';
 import 'frame_drain.dart';
 import 'glass_surface.dart';
 import 'pop_transition.dart';
+import 'transient_overlay.dart';
 
 /// 弹层触发方式。
 /// Popover trigger mode.
@@ -75,6 +76,7 @@ class _CPopoverState extends State<CPopover> {
 
   final LayerLink _link = LayerLink();
   OverlayEntry? _entry;
+  CTransientOverlayHandle? _handle;
   bool _closing = false;
   Timer? _hoverCloseTimer;
 
@@ -255,6 +257,10 @@ class _CPopoverState extends State<CPopover> {
       },
     );
     _entry = entry;
+    _handle = CTransientOverlay.register(
+      overlay: overlay,
+      dismissNow: _dismissNow,
+    );
     overlay.insert(entry);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && identical(_entry, entry) && entry.mounted) {
@@ -280,6 +286,29 @@ class _CPopoverState extends State<CPopover> {
     if (mounted) setState(() {});
   }
 
+  /// 跳过退场动画立即移除浮层；移除动作延后到微任务，避开指针事件分发。
+  /// Removes the overlay immediately without the exit animation; removal is
+  /// deferred to a microtask so pointer dispatch is not reentered.
+  void _dismissNow() {
+    final entry = _entry;
+    if (entry == null) {
+      return;
+    }
+    _cancelHoverClose();
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    _closing = false;
+    final handle = _handle;
+    _entry = null;
+    _handle = null;
+    scheduleMicrotask(() {
+      handle?.markRemoved();
+      removeOverlayEntry(entry);
+    });
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   /// 移除当前浮层并排水，让面板模糊读背景用的整页离屏纹理到期。
   /// Removes the current overlay entry and drains so the window-sized offscreen
   /// texture read by the panel blur expires.
@@ -289,6 +318,9 @@ class _CPopoverState extends State<CPopover> {
       return;
     }
     _entry = null;
+    final handle = _handle;
+    _handle = null;
+    handle?.markRemoved();
     removeOverlayEntry(entry);
   }
 
