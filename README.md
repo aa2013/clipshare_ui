@@ -14,6 +14,7 @@ ClipShare UI 是 ClipShare 使用的纯 Flutter 设计系统与无业务组件�
 - **主题 token 层**：`AppColors`、`CRadii`、`CSpacings`、`CControlSizes`、`CShadows`、`CMotion`、`CMaterialConfig`、`CTextTheme` 均经由 `ThemeExtension` 注册，支持亮暗切换与插值。
 - **亮暗主题预设**：`CTheme.light()` / `CTheme.dark()`，默认取值与 `clipshare-design` 的 `tokens.md` 对齐。
 - **材质效果全局开关**：毛玻璃与渐变统一由 `CMaterialConfig.useBlur` / `useGradient` 控制，关闭时按降级定义回退实色，单个组件参数可覆盖。
+- **菜单图标悬浮动画**：`CMaterialConfig.menuIconHoverAnimation` 控制 `CContextMenuPanel` 条目悬浮时图标的弹性缩放动画，默认关闭，由应用层按需开启。
 - **运行时主题调色**：`CThemeTuner` + `CThemeConfig`，支持带版本号的 JSON 导入导出。
 - **完整组件集**：50+ 组件，覆盖表面卡片、按钮、输入、选择、日期/月份/时间/取色器、弹窗、抽屉、底部面板、侧栏、底部导航、菜单、提示、toast、骨架、进度等。
 - **平台自适应尺寸**：`CControlSizes` 按触控平台（移动端）与紧凑平台（桌面端）切换控件高度、图标与日历尺寸。
@@ -159,7 +160,7 @@ final theme = CTheme.fromConfig(brightness: Brightness.light, config: config);
 | 扩展 | 默认预设 | 主要内容 |
 | --- | --- | --- |
 | `AppColors` | `AppColors.light` / `.dark` | 表面、文字、分隔线、品牌、状态、开关、遮罩、玻璃、舞台色 |
-| `CMaterialConfig` | `.standard` / `.degraded` | `useBlur`、`useGradient`、各类 blur sigma、饱和度 |
+| `CMaterialConfig` | `.standard` / `.degraded` | `useBlur`、`useGradient`、`menuIconHoverAnimation`、各类 blur sigma、饱和度 |
 | `CRadii` | `CRadii.standard` | `sm` `md` `lg` `overlay` `xl` `full` 及 `borderXx` 便捷值 |
 | `CSpacings` | `CSpacings.standard` | `sp1`–`sp12`、`iconSm` `iconMd` `iconLg` |
 | `CShadows` | `CShadows.light` / `.dark` | `pop`、`overlay`、`window` 三档阴影列表 |
@@ -376,7 +377,7 @@ CThemeTuner(
 | `CSheet` | 移动端底部面板，顶部握把可拖动关闭；传 `onClose` 才启用手势，松手进度 < 0.5 或向下速度 > 700 px/s 回调 `onClose`，否则回弹 | `open`、`child`、`onClose`、`maxHeightRatio`（0.76）、`maxWidth`、`scrollable`、`useBlur`、`useGradient` |
 | `CPopover` / `CPopoverTrigger` | 锚定触发件的毛玻璃弹层；下方空间不足时翻上，外部点击/滚动/Esc 关闭；`hover` 模式移出延时收起 | `triggerBuilder`、`contentBuilder`、`gap`、`minWidth`、`maxWidth`、`maxHeight`、`alignEnd`、`trigger`、`padding`、`color`、`sigma`、`borderRadius` |
 | `CTooltip` / `CTooltipPlacement` | 轻量毛玻璃气泡提示；hover/聚焦显示，四方位自动翻转；`overlayResolver` 供不在 `Navigator` `Overlay` 子树内的调用方（如窗口标题栏）指定浮层宿主 | `message` / `rich`、`child`、`placement`、`waitDuration`、`showDuration`（1500ms）、`exitDuration`（100ms）、`disabled`、`overlayResolver` |
-| `CContextMenuPanel` / `CMenuEntry` | 毛玻璃上下文菜单；静态 `show(context, ...)` 定位并挂载，`dismissActiveIn(context)` 用于窗口隐藏等场景立即关闭；支持指针角锚定与控件贴靠两种定位、禁用条目与悬浮/点击展开的多级子菜单 | `entries`、`onDismiss`、`minWidth`（150）、`globalPosition` / `anchorRect`、`anchorGap`、`barrierHitTestBehavior`、`onSecondaryTapDown`；条目：`CMenuEntry.item(label, icon, danger, enabled, onTap, children)` / `CMenuEntry.separator()` |
+| `CContextMenuPanel` / `CMenuEntry` | 毛玻璃上下文菜单；静态 `show(context, ...)` 定位并挂载，`dismissActiveIn(context)` 用于窗口隐藏等场景立即关闭；支持指针角锚定与控件贴靠两种定位、禁用条目与悬浮/点击展开的多级子菜单 | `entries`、`onDismiss`、`minWidth`（150）、`globalPosition` / `anchorRect`、`anchorGap`、`barrierHitTestBehavior`、`onSecondaryTapDown`；条目悬浮图标弹性缩放由 `CMaterialConfig.menuIconHoverAnimation` 控制（默认关闭）；条目：`CMenuEntry.item(label, icon, danger, enabled, onTap, children)` / `CMenuEntry.separator()` |
 | `CSelectionMenu` / `CSelectionAction` | 包裹可选文本，选区松手后在其上方浮出毛玻璃操作菜单；空白点击/Esc/选区消失关闭 | `actions`（`label`、`onPressed`、`icon`、`danger`、`selectAll`）、`child` |
 | `CPickerDialog` / `CPickerOption` / `CPickerGroup` | 可搜索单选/多选选择弹窗；支持扁平选项与分组折叠、可创建新项、确认异步失败保持打开 | `open`、`title`、`options` / `groups`、`selected`、`multiple`、`searchable`、`creatable`、`onCommit`（`FutureOr<bool>` = 成功） 、`onClose` 及多组文案参数 |
 | `CPickerFooter` / `CPickerField` / `CPickerFieldContent` / `CPickerFieldValue` | 选择器的碎件：底部取消/确认行、整体触发壳（底色/波纹/深一档 hover）、字段内容与带图标/空态的值 | 按下方示例组合 |

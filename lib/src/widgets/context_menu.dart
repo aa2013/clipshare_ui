@@ -353,7 +353,7 @@ class CContextMenuPanel extends StatelessWidget {
   }
 }
 
-class _MenuItemTile extends StatelessWidget {
+class _MenuItemTile extends StatefulWidget {
   const _MenuItemTile({
     super.key,
     required this.entry,
@@ -366,7 +366,77 @@ class _MenuItemTile extends StatelessWidget {
   final ValueChanged<bool>? onHoverChanged;
 
   @override
+  State<_MenuItemTile> createState() => _MenuItemTileState();
+}
+
+class _MenuItemTileState extends State<_MenuItemTile>
+    with SingleTickerProviderStateMixin {
+  /// 图标悬浮弹性缩放：过冲、回落、小反弹、归位四段，总时长约 0.5s。
+  /// Icon hover bounce: overshoot, dip, small rebound, settle; about 0.5s.
+  static const Duration _bounceDuration = Duration(milliseconds: 480);
+  static const double _overshootScale = 1.12;
+  static const double _dipScale = 0.97;
+  static const double _reboundScale = 1.04;
+
+  late final AnimationController _bounceController = AnimationController(
+    vsync: this,
+    duration: _bounceDuration,
+  );
+
+  late final Animation<double> _bounceScale = TweenSequence<double>([
+    TweenSequenceItem(
+      tween: Tween<double>(
+        begin: 1.0,
+        end: _overshootScale,
+      ).chain(CurveTween(curve: Curves.easeOut)),
+      weight: 35,
+    ),
+    TweenSequenceItem(
+      tween: Tween<double>(
+        begin: _overshootScale,
+        end: _dipScale,
+      ).chain(CurveTween(curve: Curves.easeInOut)),
+      weight: 27,
+    ),
+    TweenSequenceItem(
+      tween: Tween<double>(
+        begin: _dipScale,
+        end: _reboundScale,
+      ).chain(CurveTween(curve: Curves.easeInOut)),
+      weight: 27,
+    ),
+    TweenSequenceItem(
+      tween: Tween<double>(
+        begin: _reboundScale,
+        end: 1.0,
+      ).chain(CurveTween(curve: Curves.easeInOut)),
+      weight: 11,
+    ),
+  ]).animate(_bounceController);
+
+  @override
+  void dispose() {
+    _bounceController.dispose();
+    super.dispose();
+  }
+
+  /// 由主题开关控制：悬浮进入播放一次弹性动画，离开立刻复位，无退场动画。
+  /// Gated by the theme switch: play the bounce once on hover enter, reset
+  /// immediately on exit without a reverse animation.
+  void _handleHoverChanged(bool hovered) {
+    if (context.cMaterial.menuIconHoverAnimation) {
+      if (hovered) {
+        _bounceController.forward(from: 0);
+      } else {
+        _bounceController.value = 0;
+      }
+    }
+    widget.onHoverChanged?.call(hovered);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final entry = widget.entry;
     final colors = context.appColors;
     final radii = context.cRadii;
     final sp = context.cSpacings;
@@ -396,15 +466,18 @@ class _MenuItemTile extends StatelessWidget {
           ? (danger ? colors.dangerSoft : colors.stateHover)
           : null,
       splashColor: enabled ? fg.withValues(alpha: 0.14) : null,
-      onTap: enabled ? onTap : null,
-      onHoverChanged: enabled ? onHoverChanged : null,
+      onTap: enabled ? widget.onTap : null,
+      onHoverChanged: enabled ? _handleHoverChanged : null,
       padding: EdgeInsets.symmetric(horizontal: sp.sp2),
       child: Row(
         children: [
           if (entry.icon != null) ...[
-            IconTheme(
-              data: IconThemeData(size: sp.iconSm, color: iconColor),
-              child: entry.icon!,
+            ScaleTransition(
+              scale: _bounceScale,
+              child: IconTheme(
+                data: IconThemeData(size: sp.iconSm, color: iconColor),
+                child: entry.icon!,
+              ),
             ),
             SizedBox(width: sp.sp3),
           ],

@@ -8,6 +8,7 @@ class CMaterialConfig extends ThemeExtension<CMaterialConfig> {
   const CMaterialConfig({
     this.useBlur = true,
     this.useGradient = true,
+    this.menuIconHoverAnimation = false,
     this.glassSigma = 10,
     this.glassSigmaSm = 5,
     this.scrimSigma = 5,
@@ -17,6 +18,11 @@ class CMaterialConfig extends ThemeExtension<CMaterialConfig> {
 
   final bool useBlur;
   final bool useGradient;
+
+  /// 上下文菜单条目悬浮时图标是否播放弹性缩放动画，默认关闭。
+  /// Whether context menu entry icons play a bounce-scale animation on hover;
+  /// disabled by default.
+  final bool menuIconHoverAnimation;
 
   final double glassSigma;
   final double glassSigmaSm;
@@ -39,6 +45,7 @@ class CMaterialConfig extends ThemeExtension<CMaterialConfig> {
   CMaterialConfig copyWith({
     bool? useBlur,
     bool? useGradient,
+    bool? menuIconHoverAnimation,
     double? glassSigma,
     double? glassSigmaSm,
     double? scrimSigma,
@@ -48,6 +55,8 @@ class CMaterialConfig extends ThemeExtension<CMaterialConfig> {
     return CMaterialConfig(
       useBlur: useBlur ?? this.useBlur,
       useGradient: useGradient ?? this.useGradient,
+      menuIconHoverAnimation:
+          menuIconHoverAnimation ?? this.menuIconHoverAnimation,
       glassSigma: glassSigma ?? this.glassSigma,
       glassSigmaSm: glassSigmaSm ?? this.glassSigmaSm,
       scrimSigma: scrimSigma ?? this.scrimSigma,
@@ -62,6 +71,9 @@ class CMaterialConfig extends ThemeExtension<CMaterialConfig> {
     return CMaterialConfig(
       useBlur: t < 0.5 ? useBlur : other.useBlur,
       useGradient: t < 0.5 ? useGradient : other.useGradient,
+      menuIconHoverAnimation: t < 0.5
+          ? menuIconHoverAnimation
+          : other.menuIconHoverAnimation,
       glassSigma: lerpDouble(glassSigma, other.glassSigma, t)!,
       glassSigmaSm: lerpDouble(glassSigmaSm, other.glassSigmaSm, t)!,
       scrimSigma: lerpDouble(scrimSigma, other.scrimSigma, t)!,
@@ -73,6 +85,7 @@ class CMaterialConfig extends ThemeExtension<CMaterialConfig> {
   Map<String, dynamic> toJson() => {
     'useBlur': useBlur,
     'useGradient': useGradient,
+    'menuIconHoverAnimation': menuIconHoverAnimation,
     'glassSigma': glassSigma,
     'glassSigmaSm': glassSigmaSm,
     'scrimSigma': scrimSigma,
@@ -97,6 +110,9 @@ class CMaterialConfig extends ThemeExtension<CMaterialConfig> {
       useGradient: json['useGradient'] is bool
           ? json['useGradient'] as bool
           : fallback.useGradient,
+      menuIconHoverAnimation: json['menuIconHoverAnimation'] is bool
+          ? json['menuIconHoverAnimation'] as bool
+          : fallback.menuIconHoverAnimation,
       glassSigma: readDouble('glassSigma', fallback.glassSigma),
       glassSigmaSm: readDouble('glassSigmaSm', fallback.glassSigmaSm),
       scrimSigma: readDouble('scrimSigma', fallback.scrimSigma),

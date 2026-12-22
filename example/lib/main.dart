@@ -52,6 +52,7 @@ class _ClipShareUiExampleAppState extends State<ClipShareUiExampleApp> {
       material: _config.material.copyWith(
         useBlur: _glass,
         useGradient: _gradient,
+        menuIconHoverAnimation: true,
       ),
     );
     return MaterialApp(
