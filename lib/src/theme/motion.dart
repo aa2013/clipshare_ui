@@ -36,7 +36,7 @@ class CMotion extends ThemeExtension<CMotion> {
     trans: Duration(milliseconds: 250),
     transLg: Duration(milliseconds: 300),
     overlay: Duration(milliseconds: 300),
-    page: Duration(milliseconds: 350),
+    page: Duration(milliseconds: 200),
     indicator: Duration(milliseconds: 350),
     ripple: Duration(milliseconds: 500),
     ease: Cubic(0.2, 0.8, 0.2, 1.0),
