@@ -62,6 +62,31 @@ void main() {
     expect(find.byType(RawImage), findsOneWidget);
   });
 
+  testWidgets('快照层不拦截指针事件，下层点击目标仍可命中', (tester) async {
+    final image = await _testImage();
+    addTearDown(image.dispose);
+    var tapped = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Stack(
+          fit: StackFit.expand,
+          children: [
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                tapped = true;
+              },
+              child: const SizedBox.expand(),
+            ),
+            CBackdropSnapshot(image: image),
+          ],
+        ),
+      ),
+    );
+    await tester.tapAt(const Offset(10, 10));
+    expect(tapped, isTrue);
+  });
+
   testWidgets('快照层的不透明度调制到绘制结果', (tester) async {
     final image = await _testImage();
     addTearDown(image.dispose);

@@ -212,16 +212,22 @@ class CBackdropSnapshot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final alpha = opacity.clamp(0.0, 1.0);
-    return ClipRect(
-      child: RawImage(
-        image: image,
-        fit: BoxFit.fill,
-        filterQuality: FilterQuality.medium,
-        // 白色按 alpha 调制，逐像素乘算图像通道与透明度，不引入额外图层。
-        // White modulates by alpha, multiplying image channels and alpha
-        // per pixel without introducing an extra layer.
-        color: Color.fromRGBO(255, 255, 255, alpha),
-        colorBlendMode: BlendMode.modulate,
+    // 背景快照只负责绘制，不参与命中测试：RawImage 默认会拦截整块区域，
+    // 盖在弹窗路由上层时会挡住下层遮罩的点击关闭。
+    // Draw-only layer: RawImage hits itself by default, which would let an
+    // overlay snapshot swallow taps meant for the barrier beneath it.
+    return IgnorePointer(
+      child: ClipRect(
+        child: RawImage(
+          image: image,
+          fit: BoxFit.fill,
+          filterQuality: FilterQuality.medium,
+          // 白色按 alpha 调制，逐像素乘算图像通道与透明度，不引入额外图层。
+          // White modulates by alpha, multiplying image channels and alpha
+          // per pixel without introducing an extra layer.
+          color: Color.fromRGBO(255, 255, 255, alpha),
+          colorBlendMode: BlendMode.modulate,
+        ),
       ),
     );
   }
