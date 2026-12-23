@@ -15,6 +15,7 @@ class _ChipsSectionState extends State<ChipsSection> {
   int _chip = 0;
   int _seg = 0;
   int _tab = 0;
+  int _scrollSeg = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +83,20 @@ class _ChipsSectionState extends State<ChipsSection> {
                   l10n.chipsTabSent,
                 ],
                 onChanged: (i) => setState(() => _tab = i),
+              ),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 160),
+                child: CSeg.fromStrings(
+                  selectedIndex: _scrollSeg,
+                  stretch: true,
+                  options: [
+                    l10n.chipsSegAll,
+                    l10n.chipsTabHistory,
+                    l10n.chipsTabRecv,
+                    l10n.chipsTabSent,
+                  ],
+                  onChanged: (i) => setState(() => _scrollSeg = i),
+                ),
               ),
             ],
           ),

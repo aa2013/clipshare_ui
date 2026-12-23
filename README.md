@@ -322,7 +322,7 @@ CThemeTuner(
 | `CIconButton` | 纯图标按钮 | `icon`、`onPressed`、`selected`、`size`（`CIconButtonSize.xs/sm/md`）、`tone`、`tooltip`、`iconSize`、`color`、`hoverColor`、`mouseCursor` |
 | `CChip` | 可选/可删标签 chip | `label` / `child`、`leading`、`trailing`、`selected`、`onTap`、`backgroundColor`、`selectedBackgroundColor`、`borderRadius`、`padding`、`onDeleted`、`deleteIcon`、`deleteButtonTooltipMessage` |
 | `CChipRow` / `CChipRowItem` | 横向滚动单选 chip 行 | `items`、`selectedKey`、`onChanged`、`padding`、`chipPadding`、`chipBackgroundColor`、`chipBorderRadius`、`fadeExtent`、`wholeItemViewport` |
-| `CSeg` | 带滑动指示块的分段控件/页签栏；`CSeg.fromStrings` 构造字符串项 | `selectedIndex`、`options`（任意 Widget）、`onChanged`、`tabs`、`disabled`、`stretch` |
+| `CSeg` | 带滑动指示块的分段控件/页签栏，内容超出时横向滚动并自动把选中项滚入视野；`CSeg.fromStrings` 构造字符串项 | `selectedIndex`、`options`（任意 Widget）、`onChanged`、`tabs`、`disabled`、`stretch` |
 | `CSwitch` | 异步状态开关，支持拖拽预览与失败回弹；`onChanged` 返回 `FutureOr<bool>` | `value`、`onChanged`、`disabled`（类型 `CSwitchChanged`） |
 | `CInput` | 无边框填充输入框，支持前后缀与清除钮 | `controller`、`focusNode`、`initialValue`、`placeholder`、`label`、`prefixIcon`、`trailing`、`clearable`、`clearTooltip`、`onClear`、`mono`、`multiline`、`enabled`、`readOnly`、`errorText`、`minLines`、`maxLines`、`autofocus`、`keyboardType`、`inputFormatters`、`fillColor`、`onTap`、`onChanged`、`onSubmitted` |
 | `CTextField` | `TextField` 子类，桌面端右键菜单改为 `CContextMenuPanel` | 沿用 `TextField` 全部参数 |

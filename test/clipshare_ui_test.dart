@@ -735,7 +735,7 @@ void main() {
       final thumbSize = tester.getSize(
         find.descendant(
           of: find.byType(CSeg),
-          matching: find.byType(IgnorePointer),
+          matching: find.byType(AnimatedPositioned),
         ),
       );
       final itemSize = tester.getSize(
@@ -781,7 +781,7 @@ void main() {
         final thumbRect = tester.getRect(
           find.descendant(
             of: find.byType(CSeg),
-            matching: find.byType(IgnorePointer),
+            matching: find.byType(AnimatedPositioned),
           ),
         );
         final rulesRect = tester.getRect(
