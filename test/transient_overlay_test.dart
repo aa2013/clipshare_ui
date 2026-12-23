@@ -188,7 +188,7 @@ void main() {
     expect(image, isNotNull);
     addTearDown(image!.dispose);
     final bytes = await tester.runAsync(
-      () => image.toByteData(format: ui.ImageByteFormat.rawRgba),
+      () => image.image.toByteData(format: ui.ImageByteFormat.rawRgba),
     );
     expect(bytes, isNotNull);
     final data = bytes!.buffer.asUint8List();

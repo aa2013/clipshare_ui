@@ -59,7 +59,8 @@ void main() {
     expect(find.byType(BackdropFilter), findsNothing);
     expect(find.byType(ImageFiltered), findsNothing);
     expect(find.byType(Opacity), findsNothing);
-    expect(find.byType(RawImage), findsOneWidget);
+    expect(find.byType(RawImage), findsNothing);
+    expect(find.byType(CustomPaint), findsWidgets);
   });
 
   testWidgets('快照层不拦截指针事件，下层点击目标仍可命中', (tester) async {
@@ -137,7 +138,7 @@ void main() {
   });
 
   testWidgets('快照边界内可捕获当前画面', (tester) async {
-    ui.Image? captured;
+    CBackdropSnapshotData? captured;
     await _pumpBoundary(tester, (context) {
       captured = CBackdropSnapshotBoundary.capture(context);
     });
@@ -145,12 +146,12 @@ void main() {
     expect(captured, isNotNull);
     // 默认 1/4 采样：尺寸应明显小于测试窗口。
     // Default 1/4 sampling keeps the image much smaller than the test window.
-    expect(captured!.width, lessThan(tester.view.physicalSize.width));
+    expect(captured!.image.width, lessThan(tester.view.physicalSize.width));
   });
 
   testWidgets('快照边界内可捕获并烘焙模糊小图', (tester) async {
-    ui.Image? raw;
-    ui.Image? blurred;
+    CBackdropSnapshotData? raw;
+    CBackdropSnapshotData? blurred;
     await _pumpBoundary(tester, (context) {
       raw = CBackdropSnapshotBoundary.capture(context);
       blurred = CBackdropSnapshotBoundary.captureBlurred(context, sigma: 4);
@@ -161,14 +162,15 @@ void main() {
     });
     expect(blurred, isNotNull);
     expect(raw, isNotNull);
-    final blurredImage = blurred!;
-    final rawImage = raw!;
+    final blurredImage = blurred!.image;
+    final rawImage = raw!.image;
     expect(blurredImage.width, rawImage.width);
     expect(blurredImage.height, rawImage.height);
+    expect(blurred!.pixelRatio, raw!.pixelRatio);
   });
 
   testWidgets('烘焙模糊会把黑白边界过渡成灰阶', (tester) async {
-    ui.Image? blurred;
+    CBackdropSnapshotData? blurred;
     late BuildContext capturedContext;
     // 左黑右白的强对比画面，模糊后分界处应出现中间灰度。
     // A hard black/white split must produce intermediate gray after blurring.
@@ -199,7 +201,7 @@ void main() {
     expect(blurred, isNotNull);
     // toByteData 需要真实异步读取，widget 测试的假异步下会挂起。
     // toByteData needs real async work, which fake-async widget tests do not drive.
-    final bytes = await tester.runAsync(() => blurred!.toByteData(format: ui.ImageByteFormat.rawRgba));
+    final bytes = await tester.runAsync(() => blurred!.image.toByteData(format: ui.ImageByteFormat.rawRgba));
     expect(bytes, isNotNull);
     final data = bytes!.buffer.asUint8List();
     var intermediate = 0;
