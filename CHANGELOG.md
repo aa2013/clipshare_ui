@@ -1,3 +1,20 @@
+## 1.3.2
+
+* 新增 `CSeg` 横向滚动：选项超出可用宽度时按自然宽度排布并可横向滚动，初始选中、选中变化与点击条目时自动把条目滚入完整视野；拉伸模式按内容自然宽度分配剩余空间，带内嵌图标的页签不再溢出。
+* 新增 `CMaterialConfig.menuIconHoverAnimation`：控制上下文菜单条目悬浮时图标的弹性缩放动画，默认关闭，由应用层按需开启。
+* 修复 `CPopover` 打开后父级重建时浮层内容不刷新、沿用旧 `contentBuilder` 数据的问题。
+* 修复 `CBackdropSnapshot` 会拦截指针事件、导致下层遮罩无法点击关闭的问题。
+* 修复 `CBackdropSnapshot` 未按捕获像素比映射源区域、取整尾边被拉满的问题：`captureBlurred` 返回带捕获像素比的 `CBackdropSnapshotData`，`CBackdropSnapshot` 新增 `pixelRatio` 参数。
+* 调整 `CMotion.page` 默认时长由 350ms 缩短为 200ms。
+
+---
+* Added horizontal scrolling to `CSeg`: overflowing options keep natural widths and scroll horizontally, and the selected item is revealed on initial layout, selection change, and tap; stretched mode shares leftover space by natural content width so tabs with inline icons no longer overflow.
+* Added `CMaterialConfig.menuIconHoverAnimation` to control the opt-in bounce-scale animation of context menu entry icons on hover; disabled by default.
+* Fixed open `CPopover` content not refreshing when the parent rebuilds, which kept rendering stale `contentBuilder` data.
+* Fixed `CBackdropSnapshot` swallowing pointer events and blocking taps on the barrier beneath it.
+* Fixed `CBackdropSnapshot` not mapping the source area by capture pixel ratio, which stretched the rounded trailing edge: `captureBlurred` now returns `CBackdropSnapshotData` with capture pixel ratio and `CBackdropSnapshot` takes a `pixelRatio` parameter.
+* Changed the default `CMotion.page` duration from 350ms to 200ms.
+
 ## 1.3.1
 
 * 新增 `CTransientOverlay`：登记菜单、弹层、下拉、划词菜单与提示等瞬态浮层，并提供 `needsCleanFrame(context)` / `dismissAndWait(context)`，在捕获背景快照前可立即收起浮层并等待下一帧绘制出干净背景，避免浮层残影被烘焙进快照。
