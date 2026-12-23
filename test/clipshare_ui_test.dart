@@ -525,6 +525,40 @@ void main() {
       expect(rich.text.style?.fontFamily, family);
     });
 
+    testWidgets('CPopover content updates when parent rebuilds while open', (
+      tester,
+    ) async {
+      var count = 0;
+      late StateSetter setHostState;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CTheme.light(material: const CMaterialConfig(useBlur: false)),
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                setHostState = setState;
+                return CPopover(
+                  triggerBuilder: (context, open, toggle) =>
+                      CButton(label: 'Open', onPressed: toggle),
+                  contentBuilder: (context, close) => Text('Count $count'),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      expect(find.text('Count 0'), findsOneWidget);
+
+      setHostState(() => count = 1);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Count 1'), findsOneWidget);
+      expect(find.text('Count 0'), findsNothing);
+    });
+
     testWidgets('CDialogPanel text keeps the ambient font family', (
       tester,
     ) async {

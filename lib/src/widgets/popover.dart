@@ -79,8 +79,32 @@ class _CPopoverState extends State<CPopover> {
   CTransientOverlayHandle? _handle;
   bool _closing = false;
   Timer? _hoverCloseTimer;
+  bool _entryRebuildScheduled = false;
 
   bool get _open => _entry != null && !_closing;
+
+  @override
+  void didUpdateWidget(CPopover oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _scheduleEntryRebuild();
+  }
+
+  /// 打开状态下父级重建时刷新浮层内容，避免 contentBuilder 闭包持有旧数据。
+  /// Rebuild the open overlay when the parent rebuilds so contentBuilder does
+  /// not keep rendering stale data from its previous closure.
+  void _scheduleEntryRebuild() {
+    if (_entry == null || _closing || _entryRebuildScheduled) {
+      return;
+    }
+    _entryRebuildScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _entryRebuildScheduled = false;
+      if (!mounted) {
+        return;
+      }
+      _entry?.markNeedsBuild();
+    });
+  }
 
   /// 取消待执行的悬浮收起，指针回到触发器或面板时调用。
   /// Cancel the pending hover close when the pointer returns to the trigger or panel.
