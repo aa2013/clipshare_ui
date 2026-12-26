@@ -260,7 +260,6 @@ class _CSheetState extends State<CSheet> with SingleTickerProviderStateMixin {
         return COverlay(
           open: widget.open,
           progress: progress,
-          variant: COverlayVariant.sheet,
           onClose: widget.onClose,
           useBlur: widget.useBlur,
           child: ClipRect(

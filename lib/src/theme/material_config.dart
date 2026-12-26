@@ -12,7 +12,6 @@ class CMaterialConfig extends ThemeExtension<CMaterialConfig> {
     this.glassSigma = 10,
     this.glassSigmaSm = 5,
     this.scrimSigma = 5,
-    this.dialogSigma = 2.5,
     this.glassSaturation = 1.5,
   });
 
@@ -27,7 +26,6 @@ class CMaterialConfig extends ThemeExtension<CMaterialConfig> {
   final double glassSigma;
   final double glassSigmaSm;
   final double scrimSigma;
-  final double dialogSigma;
   final double glassSaturation;
 
   static const CMaterialConfig standard = CMaterialConfig();
@@ -49,7 +47,6 @@ class CMaterialConfig extends ThemeExtension<CMaterialConfig> {
     double? glassSigma,
     double? glassSigmaSm,
     double? scrimSigma,
-    double? dialogSigma,
     double? glassSaturation,
   }) {
     return CMaterialConfig(
@@ -60,7 +57,6 @@ class CMaterialConfig extends ThemeExtension<CMaterialConfig> {
       glassSigma: glassSigma ?? this.glassSigma,
       glassSigmaSm: glassSigmaSm ?? this.glassSigmaSm,
       scrimSigma: scrimSigma ?? this.scrimSigma,
-      dialogSigma: dialogSigma ?? this.dialogSigma,
       glassSaturation: glassSaturation ?? this.glassSaturation,
     );
   }
@@ -77,7 +73,6 @@ class CMaterialConfig extends ThemeExtension<CMaterialConfig> {
       glassSigma: lerpDouble(glassSigma, other.glassSigma, t)!,
       glassSigmaSm: lerpDouble(glassSigmaSm, other.glassSigmaSm, t)!,
       scrimSigma: lerpDouble(scrimSigma, other.scrimSigma, t)!,
-      dialogSigma: lerpDouble(dialogSigma, other.dialogSigma, t)!,
       glassSaturation: lerpDouble(glassSaturation, other.glassSaturation, t)!,
     );
   }
@@ -89,7 +84,6 @@ class CMaterialConfig extends ThemeExtension<CMaterialConfig> {
     'glassSigma': glassSigma,
     'glassSigmaSm': glassSigmaSm,
     'scrimSigma': scrimSigma,
-    'dialogSigma': dialogSigma,
     'glassSaturation': glassSaturation,
   };
 
@@ -116,7 +110,6 @@ class CMaterialConfig extends ThemeExtension<CMaterialConfig> {
       glassSigma: readDouble('glassSigma', fallback.glassSigma),
       glassSigmaSm: readDouble('glassSigmaSm', fallback.glassSigmaSm),
       scrimSigma: readDouble('scrimSigma', fallback.scrimSigma),
-      dialogSigma: readDouble('dialogSigma', fallback.dialogSigma),
       glassSaturation: readDouble('glassSaturation', fallback.glassSaturation),
     );
   }

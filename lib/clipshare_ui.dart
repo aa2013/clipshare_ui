@@ -46,6 +46,7 @@ export 'src/widgets/radio.dart';
 export 'src/widgets/range_band.dart';
 export 'src/widgets/ring_progress.dart';
 export 'src/widgets/row_tile.dart';
+export 'src/widgets/scrim_backdrop.dart';
 export 'src/widgets/seg.dart';
 export 'src/widgets/select.dart';
 export 'src/widgets/selectable_text.dart';

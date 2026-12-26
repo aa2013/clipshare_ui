@@ -75,6 +75,7 @@ class CPickerDialog extends StatefulWidget {
     this.createdLabelBuilder,
     required this.onCommit,
     required this.onClose,
+    this.scrim = true,
   });
 
   final bool open;
@@ -108,6 +109,10 @@ class CPickerDialog extends StatefulWidget {
   /// with actions disabled while the future is pending.
   final FutureOr<bool> Function(List<String> keys) onCommit;
   final VoidCallback onClose;
+
+  /// 是否绘制遮罩；关闭时遮罩交给外层绘制，仅保留空白处点击。
+  /// Whether to draw the scrim; when off the host draws it and only blank-area taps remain.
+  final bool scrim;
 
   @override
   State<CPickerDialog> createState() => _CPickerDialogState();
@@ -245,6 +250,7 @@ class _CPickerDialogState extends State<CPickerDialog> {
       title: widget.title,
       maxHeight: 460,
       onClose: widget.onClose,
+      scrim: widget.scrim,
       body: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

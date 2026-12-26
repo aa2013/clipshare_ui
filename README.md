@@ -182,7 +182,7 @@ final gradient = material.resolveGradient(null);
 - **关渐变**：品牌渐变回退为 `brandFill` 纯色（`resolveBrandGradient(false)`）；面板/弹窗/抽屉渐变回退为渐变起点纯色（`resolveOverlayGradient(false)` / `resolveDialogGradient(false)`）。
 - `AppColors` 提供 `resolveGlassBg`、`resolveCardGlassBg`、`resolvePickerBg`、`resolveScrim`、`resolvePanelBg`、`resolveBrandGradient`、`resolveOverlayGradient`、`resolveDialogGradient`，组件统一通过它们取降级后的值，不自行拼条件。
 
-默认 sigma：`glassSigma` 10、`glassSigmaSm` 5、`scrimSigma` 5、`dialogSigma` 2.5、`glassSaturation` 1.5。
+默认 sigma：`glassSigma` 10、`glassSigmaSm` 5、`scrimSigma` 5、`glassSaturation` 1.5。
 
 ### 底材作用域与预模糊背景
 
@@ -190,6 +190,7 @@ final gradient = material.resolveGradient(null);
 - **`CMeshBackground` + `CGlassMeshBackdrop`**：`CMeshBackground` 把底色/光晕与预模糊结果烘焙成图并向下提供 `CGlassBackdropData`；仅当子树被 `CGlassMeshBackdrop` 包裹时，其内部 `CGlassSurface` 才会采样这两张预烘焙背景图（`CGlassBackdropScope`），无双层模糊开销。两张烘焙图按设备像素的 1/4 分辨率生成；舞台尺寸或 DPR 停止变化、且首屏加载等帧活动结束后自动排水。弹层、菜单挂在 `Overlay` 上位于该子树之外，继续使用实时 `BackdropFilter`。
 - **`CGlassOpaqueBackdropScope`**：标记子树下方是不透明填充面。填充完全不透明的 `CGlassSurface`（纯色或渐变）会自动提供该作用域；范围内的玻璃面背后只有这块填充，实时模糊没有可见收益，因此仍按模糊态取色、只跳过实时 `BackdropFilter`。弹窗、抽屉等不透明渐变面板内的玻璃卡片因此不再额外抓取整窗离屏纹理。
 - **`CBackdropSnapshotBoundary` + `CBackdropSnapshot`**：把窗口根内容包在边界内，浮层打开前用 `CBackdropSnapshotBoundary.captureBlurred(context, sigma:)` 冻结当前画面并把模糊一次性烘焙进 1/4 逻辑尺寸的小图（`capture` 只返回未模糊原图），返回 `CBackdropSnapshotData`（图像 + 捕获像素比）；遮罩改用 `CBackdropSnapshot(image:, pixelRatio:)` 按真实源区域直接绘制这张预烘焙图，不再用实时 `BackdropFilter` 读回整窗背景，也不把 `ceil` 取整的尾边一并拉满；`opacity` 通过绘制参数调制透明度，不产生整窗不透明度层。捕获失败时调用方应回退实时模糊；快照由调用方通过 `dispose()` 释放。
+- **`CScrimBackdrop`**：浮层遮罩的共用背景层，按同一进度绘制背景模糊与遮罩色。传入 `CBackdropSnapshotData` 时直接绘制冻结快照，为空时回退实时 `BackdropFilter`，模糊强度随进度从 0 增长到 `sigma`；遮罩色透明度按进度调制，不用不透明度层包住模糊。只绘制不拦截指针，点击处理由调用方在外层叠加；须放在尺寸有界的宿主内。
 - **`CTransientOverlay`**：登记菜单、弹层、下拉、提示等瞬态浮层；宿主在捕获背景快照前用 `needsCleanFrame(context)` 判断画面是否仍含浮层或刚移除尚未重绘，需要时调用 `dismissAndWait(context)` 立即收起浮层并等待下一帧绘制出干净背景，避免浮层残影被烘焙进快照。
 
 ```dart
@@ -309,6 +310,7 @@ CThemeTuner(
 | `CGlassBackdropScope` / `CGlassBackdropData` | 预模糊背景的提供/读取作用域与数据 | `image`、`dpr`、`sigma`、`saturation`、`originKey` |
 | `CGlassOpaqueBackdropScope` | 声明子树下方为不透明填充面，范围内玻璃面跳过实时模糊 | `child` |
 | `CBackdropSnapshotBoundary` / `CBackdropSnapshot` | 根背景快照边界与预烘焙模糊层；浮层遮罩用冻结画面替代实时 `BackdropFilter` | `child`；`image`、`pixelRatio`、`opacity`；`capture(context, scale:)`、`captureBlurred(context, sigma:)`（返回 `CBackdropSnapshotData`） |
+| `CScrimBackdrop` | 浮层遮罩背景：按进度绘制背景模糊与遮罩色，传 `snapshot` 时画冻结快照、否则回退实时模糊；只绘制不拦截指针 | `progress`、`sigma`、`tint`、`snapshot` |
 | `CTransientOverlay` | 瞬态浮层登记与干净帧协调，供背景快照宿主避免烘焙正在退场的浮层 | `register(overlay:, dismissNow:)`、`needsCleanFrame(context)`、`dismissAndWait(context)` |
 | `drainFrames` / `removeOverlayEntry` | 调度空帧让整页离屏纹理到期；移除浮层条目并排水 | `frames`、`entry` |
 | `CSurfaceScope` | 声明面板内中性交互 hover 色 | `neutralHoverColor`；静态读取 `CSurfaceScope.maybeOf(context)` |
@@ -369,9 +371,9 @@ CThemeTuner(
 
 | 组件 | 说明 | 关键参数 |
 | --- | --- | --- |
-| `COverlay` / `COverlayVariant` | 浮层遮罩与面板宿主：策略式遮罩（`dialog` 用 `dialogSigma`，`drawer`/`sheet` 用 `scrimSigma`），支持外部驱动 `progress` 让遮罩透明度与模糊同步面板 | `open`、`child`、`onClose`、`variant`、`useBlur`、`progress` |
+| `COverlay` | 浮层遮罩与面板宿主：遮罩由 `CScrimBackdrop` 绘制，模糊强度取 `scrimSigma`；未传 `progress` 时按 `motion.overlay` / `motion.ease` 自播进出场，遮罩模糊与面板透明度共用同一插值，传入 `progress` 则由外部进度驱动；`scrim` 关闭后不绘制遮罩，仅保留空白处点击 | `open`、`child`、`onClose`、`useBlur`、`progress`、`scrim` |
 | `CDialogPanel` | 弹窗面板本身（不透明渐变底 + 标题/正文/按钮排版），不含遮罩与进出场；高度受限时正文可滚动，按钮行自动换行右对齐 | `title`、`icon`、`message`、`body`、`actions`、`maxWidth`（480）、`minWidth`、`shrinkWrap`、`maxHeight`、`insetPadding`、`padding`、`titleGap`、`bodyGap`、`actionsGap` |
-| `CDialog` | 居中弹窗 = `COverlay(dialog)` + `CDialogPanel` 的快捷组合 | `open`、`title`、`message`、`body`、`actions`、`onClose`、`width`（400）、`maxHeight` |
+| `CDialog` | 居中弹窗 = `COverlay(dialog)` + `CDialogPanel` 的快捷组合 | `open`、`title`、`message`、`body`、`actions`、`onClose`、`scrim`、`width`（400）、`maxHeight` |
 | `CConfirmDialog` | 确认对话框 | `open`、`title`、`message`、`cancelText`、`confirmText`、`danger`、`onCancel`、`onConfirm` |
 | `CDrawerPanel` | 抽屉面板本身（不透明渐变底 + 标题/正文/底栏），不含遮罩与进出场 | `title`、`child`、`footer`、`onClose`、`closeTooltip` |
 | `CSheet` | 移动端底部面板，顶部握把可拖动关闭；传 `onClose` 才启用手势，松手进度 < 0.5 或向下速度 > 700 px/s 回调 `onClose`，否则回弹 | `open`、`child`、`onClose`、`maxHeightRatio`（0.76）、`maxWidth`、`scrollable`、`useBlur`、`useGradient` |
@@ -379,7 +381,7 @@ CThemeTuner(
 | `CTooltip` / `CTooltipPlacement` | 轻量毛玻璃气泡提示；hover/聚焦显示，四方位自动翻转；`overlayResolver` 供不在 `Navigator` `Overlay` 子树内的调用方（如窗口标题栏）指定浮层宿主 | `message` / `rich`、`child`、`placement`、`waitDuration`、`showDuration`（1500ms）、`exitDuration`（100ms）、`disabled`、`overlayResolver` |
 | `CContextMenuPanel` / `CMenuEntry` | 毛玻璃上下文菜单；静态 `show(context, ...)` 定位并挂载，`dismissActiveIn(context)` 用于窗口隐藏等场景立即关闭；支持指针角锚定与控件贴靠两种定位、禁用条目与悬浮/点击展开的多级子菜单 | `entries`、`onDismiss`、`minWidth`（150）、`globalPosition` / `anchorRect`、`anchorGap`、`barrierHitTestBehavior`、`onSecondaryTapDown`；条目悬浮图标弹性缩放由 `CMaterialConfig.menuIconHoverAnimation` 控制（默认关闭）；条目：`CMenuEntry.item(label, icon, danger, enabled, onTap, children)` / `CMenuEntry.separator()` |
 | `CSelectionMenu` / `CSelectionAction` | 包裹可选文本，选区松手后在其上方浮出毛玻璃操作菜单；空白点击/Esc/选区消失关闭 | `actions`（`label`、`onPressed`、`icon`、`danger`、`selectAll`）、`child` |
-| `CPickerDialog` / `CPickerOption` / `CPickerGroup` | 可搜索单选/多选选择弹窗；支持扁平选项与分组折叠、可创建新项、确认异步失败保持打开 | `open`、`title`、`options` / `groups`、`selected`、`multiple`、`searchable`、`creatable`、`onCommit`（`FutureOr<bool>` = 成功） 、`onClose` 及多组文案参数 |
+| `CPickerDialog` / `CPickerOption` / `CPickerGroup` | 可搜索单选/多选选择弹窗；支持扁平选项与分组折叠、可创建新项、确认异步失败保持打开 | `open`、`title`、`options` / `groups`、`selected`、`multiple`、`searchable`、`creatable`、`onCommit`（`FutureOr<bool>` = 成功） 、`onClose`、`scrim` 及多组文案参数 |
 | `CPickerFooter` / `CPickerField` / `CPickerFieldContent` / `CPickerFieldValue` | 选择器的碎件：底部取消/确认行、整体触发壳（底色/波纹/深一档 hover）、字段内容与带图标/空态的值 | 按下方示例组合 |
 | `CToastHost` / `CToastController` | 毛玻璃通知堆叠宿主与控制器；默认 2.6s 自动消失（`duration: Duration.zero` 常驻）；同 `key` 新条顶替旧条不叠条；带动作时头部倒计时环、悬停暂停，动作最多 2 个 | 宿主：`controller`、`alignment`、`padding`；控制器：`show(message, type, duration, key, actions)`、`dismiss(id)`、`setPaused(id, paused)`、`finalizeDismiss(id)`、`bindTicker(ticker)`、`unbindTicker(ticker)` |
 

@@ -15,6 +15,7 @@ class CDialog extends StatelessWidget {
     this.body,
     required this.actions,
     this.onClose,
+    this.scrim = true,
     this.width = 400,
     this.maxHeight,
   });
@@ -25,6 +26,11 @@ class CDialog extends StatelessWidget {
   final Widget? body;
   final List<Widget> actions;
   final VoidCallback? onClose;
+
+  /// 是否绘制遮罩；关闭时遮罩交给外层绘制，仅保留空白处点击。
+  /// Whether to draw the scrim; when off the host draws it and only blank-area taps remain.
+  final bool scrim;
+
   final double width;
   final double? maxHeight;
 
@@ -34,8 +40,8 @@ class CDialog extends StatelessWidget {
 
     return COverlay(
       open: open,
-      variant: COverlayVariant.dialog,
       onClose: onClose,
+      scrim: scrim,
       child: CDialogPanel(
         title: title,
         message: message,
