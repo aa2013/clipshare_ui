@@ -1,3 +1,15 @@
+## 1.4.0
+
+* 新增 `CScrimBackdrop`：按同一进度绘制浮层遮罩的背景模糊与遮罩色；传入已烘焙模糊的 `CBackdropSnapshotData` 时绘制冻结快照，否则回退实时模糊，强度随进度从 0 增长到 `sigma`。
+* 调整 `COverlay` 的遮罩改由 `CScrimBackdrop` 绘制：自播进出场时模糊强度与面板透明度共用同一插值，不再用不透明度层包住 `BackdropFilter`；新增 `scrim` 参数，关闭后遮罩交给外层绘制、仅保留空白处点击，`CDialog` 与 `CPickerDialog` 同步提供该参数。
+* 移除 `CMaterialConfig.dialogSigma`、`COverlayVariant` 与 `COverlay.variant`：浮层遮罩统一使用 `scrimSigma`，不再按档位取模糊强度。
+
+---
+
+* Added `CScrimBackdrop`: draws an overlay scrim's backdrop blur and tint from one progress. With a blur-baked `CBackdropSnapshotData` it draws the frozen frame; otherwise it falls back to a live blur that grows from 0 to `sigma` with the progress.
+* Changed the `COverlay` scrim to be drawn by `CScrimBackdrop`: during its own enter and exit, blur strength and panel opacity share one value instead of wrapping the `BackdropFilter` in an opacity layer. Added a `scrim` parameter that hands the scrim to the host and keeps only blank-area taps; `CDialog` and `CPickerDialog` expose it as well.
+* Removed `CMaterialConfig.dialogSigma`, `COverlayVariant`, and `COverlay.variant`: overlay scrims use `scrimSigma` and no longer pick the blur strength per variant.
+
 ## 1.3.2
 
 * 新增 `CSeg` 横向滚动：选项超出可用宽度时按自然宽度排布并可横向滚动，初始选中、选中变化与点击条目时自动把条目滚入完整视野；拉伸模式按内容自然宽度分配剩余空间，带内嵌图标的页签不再溢出。
