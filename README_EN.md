@@ -365,7 +365,7 @@ Date picker conventions:
 | `CSidebar` / `CSidebarItem` | Collapsible sidebar shell and item; expands at target width and follows the animation width while collapsing; collapsed items switch to the compact slot with a `CTooltip` | `collapsed`, `body`, `brand`, `footer`, `expandedWidth` (240), `collapsedWidth` (64), `padding`, `backgroundColor`, `bodyScrollable`; item: `collapsed`, `label`, `expanded`, `collapsedChild` |
 | `CBottomNav` / `CBottomNavItem` | Floating glass bottom navigation for mobile | `items`, `selectedIndex`, `onChanged` |
 | `CToc` / `CTocItem` | Numbered text table-of-contents navigation list | `items`, `activeIndex`, `onSelect` |
-| `CFold` | Collapsible section: title/icon + optional trailing action, expandable content | `open`, `onChanged`, `title`, `child`, `icon`, `action`, `caretIcon`, `fill` |
+| `CFold` | Collapsible section: title widget/icon + optional trailing action, expandable content; `title` is a Widget inheriting the fold header text style | `open`, `onChanged`, `title`, `child`, `icon`, `action`, `caretIcon`, `fill` |
 
 ### Overlays, Menus, and Panels
 

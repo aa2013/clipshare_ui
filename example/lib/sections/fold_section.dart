@@ -45,7 +45,11 @@ class _FoldSectionState extends State<FoldSection> {
               CFold(
                 open: _quickOpen,
                 onChanged: (v) => setState(() => _quickOpen = v),
-                title: l10n.foldQuickBar,
+                title: Text(
+                  l10n.foldQuickBar,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 icon: const Icon(Icons.bolt),
                 action: CIconButton(
                   size: CIconButtonSize.sm,
@@ -90,7 +94,11 @@ class _FoldSectionState extends State<FoldSection> {
               CFold(
                 open: _filterOpen,
                 onChanged: (v) => setState(() => _filterOpen = v),
-                title: l10n.foldFilters,
+                title: Text(
+                  l10n.foldFilters,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 icon: const Icon(Icons.filter_alt),
                 child: Column(
                   children: [

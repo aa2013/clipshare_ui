@@ -19,7 +19,10 @@ class CFold extends StatefulWidget {
 
   final bool open;
   final ValueChanged<bool> onChanged;
-  final String title;
+  /// 标题内容：默认继承折叠头文字样式，可传入多行或带状态的组合组件。
+  /// Title content: inherits the fold header text style by default, so multi-line
+  /// or status-bearing composite widgets can be passed in.
+  final Widget title;
   final Widget child;
   final Widget? icon;
   final Widget? action;
@@ -153,15 +156,13 @@ class _CFoldState extends State<CFold> with SingleTickerProviderStateMixin {
                       SizedBox(width: sp.sp2),
                     ],
                     Expanded(
-                      child: Text(
-                        widget.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      child: DefaultTextStyle(
                         style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: colors.ink2,
                         ),
+                        child: widget.title,
                       ),
                     ),
                     if (widget.action != null) ...[

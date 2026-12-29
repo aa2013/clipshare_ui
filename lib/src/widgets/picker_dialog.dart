@@ -296,9 +296,13 @@ class _CPickerDialogState extends State<CPickerDialog> {
                               open: _foldOpen[group.key] ?? true,
                               onChanged: (v) =>
                                   setState(() => _foldOpen[group.key] = v),
-                              title: group.suffix != null
-                                  ? '${group.title} · ${group.suffix}'
-                                  : group.title,
+                              title: Text(
+                                group.suffix != null
+                                    ? '${group.title} · ${group.suffix}'
+                                    : group.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                               icon: group.icon,
                               child: Padding(
                                 padding: EdgeInsets.only(

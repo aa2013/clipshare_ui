@@ -365,7 +365,7 @@ CThemeTuner(
 | `CSidebar` / `CSidebarItem` | 可折叠侧栏外壳与侧栏项；展开按目标宽度布局、收起跟随动画宽度，折叠时项自动切到收起槽位并挂 `CTooltip` | `collapsed`、`body`、`brand`、`footer`、`expandedWidth`（240）、`collapsedWidth`（64）、`padding`、`backgroundColor`、`bodyScrollable`；项：`collapsed`、`label`、`expanded`、`collapsedChild` |
 | `CBottomNav` / `CBottomNavItem` | 移动端悬浮毛玻璃底部导航 | `items`、`selectedIndex`、`onChanged` |
 | `CToc` / `CTocItem` | 带两位编号的文本目录导航列表 | `items`、`activeIndex`、`onSelect` |
-| `CFold` | 可折叠区块：标题/图标 + 可选尾部动作，内容展开/收起 | `open`、`onChanged`、`title`、`child`、`icon`、`action`、`caretIcon`、`fill` |
+| `CFold` | 可折叠区块：标题组件/图标 + 可选尾部动作，内容展开/收起；`title` 为 Widget，默认继承折叠头文字样式 | `open`、`onChanged`、`title`、`child`、`icon`、`action`、`caretIcon`、`fill` |
 
 ### 浮层、菜单与面板
 
