@@ -1,3 +1,11 @@
+## 1.5.0
+
+* 调整 `CFold.title` 由 `String` 改为 `Widget`：标题默认继承折叠头文字样式，可传入多行或带状态标签的组合内容；单行标题请自行传入带 `maxLines`/`ellipsis` 的 `Text`。
+
+---
+
+* Changed `CFold.title` from `String` to `Widget`: the title inherits the fold header text style by default, so multi-line or status-bearing composite content can be passed in; pass a `Text` with `maxLines`/`ellipsis` for single-line titles.
+
 ## 1.4.0
 
 * 新增 `CScrimBackdrop`：按同一进度绘制浮层遮罩的背景模糊与遮罩色；传入已烘焙模糊的 `CBackdropSnapshotData` 时绘制冻结快照，否则回退实时模糊，强度随进度从 0 增长到 `sigma`。
